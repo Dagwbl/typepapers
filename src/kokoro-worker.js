@@ -11,51 +11,37 @@ onnx.wasm.numThreads = 1
 onnx.wasm.proxy = false
 env.allowLocalModels = false
 
-// Some privileged contexts expose no Cache API. IndexedDB keeps the files instead.
-function idbCache() {
-  let db
-  const open = () => db ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('typepapers-kokoro', 1)
-    req.onupgradeneeded = () => req.result.createObjectStore('files')
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
+// Zotero crashes when a privileged page touches the Cache API (DOMCacheThread),
+// so neither Transformers.js nor kokoro-js may use it. Files are stored by the
+// page through Zotero's file API instead. See src/natural.js.
+const replies = new Map()
+let asked = 0
+function ask(op, key, data) {
+  return new Promise(resolve => {
+    const id = ++asked
+    replies.set(id, resolve)
+    self.postMessage({type: 'cache', op, id, key: String(key), data}, data ? [data] : [])
   })
-  const run = (mode, fn) => open().then(d => new Promise((resolve, reject) => {
-    const tx = d.transaction('files', mode), req = fn(tx.objectStore('files'))
-    tx.oncomplete = () => resolve(req.result)
-    tx.onerror = () => reject(tx.error)
-  }))
-  return {
-    async match(key) {
-      try {
-        const data = await run('readonly', s => s.get(String(key)))
-        return data ? new Response(data) : undefined
-      } catch { return undefined }
-    },
-    async put(key, response) {
-      try {
-        const data = await response.arrayBuffer()
-        await run('readwrite', s => s.put(data, String(key)))
-      } catch { /* Not cached. The file downloads again next time. */ }
-    },
-  }
 }
-
-async function chooseCache() {
-  try {
-    await caches.open('typepapers-probe')
-    return
-  } catch { /* Fall back to IndexedDB. */ }
-  env.useBrowserCache = false
-  env.useCustomCache = true
-  env.customCache = idbCache()
-  // kokoro-js reads voice files through the global Cache API.
-  Object.defineProperty(self, 'caches', {value: {open: async () => env.customCache}, configurable: true})
+const fileCache = {
+  async match(key) {
+    const data = await ask('get', key)
+    return data ? new Response(data) : undefined
+  },
+  async put(key, response) {
+    await ask('put', key, await response.arrayBuffer())
+  },
 }
+env.useBrowserCache = false
+env.useFSCache = false
+env.useCustomCache = true
+env.customCache = fileCache
+// kokoro-js opens caches.open('kokoro-voices') for voice files.
+Object.defineProperty(self, 'caches', {value: {open: async () => fileCache}, configurable: true})
 
 let model
 function load() {
-  return model ??= chooseCache().then(() => {
+  return model ??= Promise.resolve().then(() => {
     const files = new Map()
     let shown = -1
     return KokoroTTS.from_pretrained(MODEL, {
@@ -82,6 +68,11 @@ function load() {
 // One request at a time keeps memory flat. Requests queue in order.
 let queue = Promise.resolve()
 self.onmessage = ({data}) => {
+  if (data.type === 'cache-reply') {
+    replies.get(data.id)?.(data.data)
+    replies.delete(data.id)
+    return
+  }
   if (data.type === 'load') { load().catch(() => {}); return }
   if (data.type !== 'speak') return
   queue = queue.then(async () => {
