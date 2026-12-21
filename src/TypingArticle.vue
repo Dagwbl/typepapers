@@ -4,7 +4,9 @@
 import { shallowRef, reactive, watch, toRefs, ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import Workspace from './Workspace.vue'
 import {passageKey} from './learning.mjs'
-import {Sun,Download,Upload} from 'lucide-vue-next'
+import {Sun,Moon,Download,Upload} from 'lucide-vue-next'
+import {useReadAloud} from './readAloud.mjs'
+import {useTheme} from './theme.mjs'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
@@ -13,7 +15,6 @@ import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap,
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
-import ArticleAudio from './ArticleAudio.vue'
 import {onContextMenu,menuOpen} from './menu.js'
 import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint} from './session.mjs'
 import WritingStudio from './WritingStudio.vue'
@@ -32,9 +33,12 @@ const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
+  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:20,serif:false,theme:'system',layout:2})
 const {ignoreCase,mask,size,serif}=toRefs(options)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
+const reader=useReadAloud({sentences:()=>sentences.value,play:playSentenceAudio,stop})
+const {cursor:readingAt,active:reading,spoken}=reader
+const {dark,toggleTheme}=useTheme(options)
 const typed=ref(''), mistake=ref(''), expected=ref(''), misses=ref({})  // misses: sentence offset -> wrong key left in place
 let saveOptions=()=>{}, started=false, announced=false
 function configure(json,remember){
@@ -45,6 +49,8 @@ function configure(json,remember){
     }
   } catch {}
   if(!json?.includes('wordSound'))options.wordSound=options.articleSound
+  // Layout 2 (2026-12-21) tightened the reading column; move the old 25 px default to the new one.
+  if(json&&!/"layout":[2-9]/.test(json)&&options.size===25)options.size=20
   saveOptions=remember
 }
 watch(options,()=>saveOptions(JSON.stringify(options)))
@@ -56,7 +62,7 @@ const target=computed(()=>sentences.value[index.value] || '')
 const done=computed(()=>!!target.value && typed.value===target.value)
 const final=computed(()=>index.value===sentences.value.length-1)
 const workspace=ref()
-function openWorkspace(name='Today',row){
+function openWorkspace(name='Review',row){
   savePracticeData()
   workspace.value?.open(name,row)
 }
@@ -235,7 +241,7 @@ const sourceName=computed(()=>{
   return [name,label?'p. '+label:''].filter(Boolean).join(' · ')
 })
 let paperPosition=0,rememberPaper=()=>{}
-const layout=ref(),player=ref(),book=ref(),notebook=ref(),concise=ref(false),notice=ref('')
+const layout=ref(),book=ref(),notebook=ref(),concise=ref(false),notice=ref('')
 const mistakes=ref([])
 const sound=useKeySounds(options)
 const allRows=computed(()=>sections.value.flatMap(s=>s.rows))
@@ -394,13 +400,26 @@ function pausePractice(){
   stopAudio()
   closeWordLookup()
 }
+// Headphones: read the passage aloud from the current sentence; click a sentence to read from there.
+// Reading aloud always covers the whole body: a section or highlight scope switches to the paper first.
 function listen(){
+  if(reading.value)return reader.end(),focus()
   pausePractice()
-  player.value.open(index.value)
+  const from=target.value
+  if(info.value?.kind!=='paper'&&info.value?.kind!=='custom'&&allRows.value.length){
+    practiceRows(allRows.value,'Paper',{kind:'paper'},undefined,[...doneIds.value])
+    const i=sentences.value.indexOf(from)
+    // After the scope change settles (it ends any earlier reading).
+    return nextTick(()=>reader.start(i>=0?i:index.value))
+  }
+  reader.start(index.value)
 }
+function readFrom(i){reader.start(i)}
+watch(readingAt,i=>{if(i>=0)nextTick(()=>document.querySelector('.line.reading')?.scrollIntoView({block:'center',behavior:'smooth'}))})
+watch([mask,sentences],()=>reader.end())
 function suspendPractice(){
   workspace.value?.suspend()
-  player.value?.pause()
+  reader.end()
   pausePractice()
   savePracticeData()
   syncNote()
@@ -569,7 +588,7 @@ function play(handle=true){
   playSentenceAudio({sentence:target.value,handle,next:sentences.value[index.value+1]})
 }
 function replay(){play();focus()}
-function stopAudio(){stop();announced=false;last=0}
+function stopAudio(){reader.end();stop();announced=false;last=0}
 function positionSentence(smooth=false){
   const main=document.querySelector('main')
   const row=document.getElementById('target')
@@ -628,6 +647,7 @@ function backspace(){
 }
 function type(e){
   if(e.isComposing) return
+  if(reading.value)reader.end()
   layout.value.hide()
   closeWordLookup()
   revealed.value=false
@@ -716,7 +736,7 @@ function findSentence(){
   picker.value.showModal()
 }
 const shortcuts=[
-  ['Alt+Y','Today',()=>openWorkspace()],
+  ['Alt+Y','Review and notebook',()=>openWorkspace()],
   ['Alt+N','Sentence notebook',()=>openWorkspace('Notebook')],
   ['Alt+I','Imitate this sentence',()=>openWorkspace('Imitate',currentRow.value)],
   ['Alt+U','Vocabulary practice',()=>openWorkspace('Words')],
@@ -728,7 +748,7 @@ const shortcuts=[
   ['Alt+M','Library vocabulary',vocabulary],
   ['Alt+Q','Practice queue',showQueue],
   ['Alt+B','Practice report',showReport],
-  ['Alt+L','Listen continuously',listen],
+  ['Alt+L','Read aloud',listen],
   ['Alt+R','Retry sentence',()=>go(index.value)],
   ['Alt+D','Toggle dictation',toggleDictation],
   ['Alt+H','Reveal or hide current word',showWord],
@@ -744,7 +764,7 @@ const shortcuts=[
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
-  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
+  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
 ]
 function key(e){
   if(e.isComposing || menuOpen() || document.querySelector('dialog[open]') || !target.value) return
@@ -792,22 +812,22 @@ function apply(){
   <nav aria-label="Tools">
     <div class="tool-group" role="group" aria-label="Text">
       <button id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
-      <button id="sources" class="labeled" title="Sections and highlights (Alt + S)" @click="chooseSource()"><Layers/><span>Practice from</span></button>
+      <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
       <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
     </div>
     <div class="tool-group" role="group" aria-label="This sentence">
-      <button id="listen" title="Listen continuously (Alt + L)" :disabled="!target" @click="listen"><Headphones/></button>
+      <button id="listen" :class="{selected:reading}" :aria-pressed="reading" :title="reading?'Stop reading aloud (Alt + L)':'Read aloud from this sentence (Alt + L)'" :disabled="!target||mask" @click="listen"><Headphones/></button>
       <button v-if="bridge.library" id="notebook" title="Word notebook (Alt + P)" @click="openNotebook"><BookA/></button>
       <button id="edit" title="Edit text" @click="edit"><PencilLine/></button>
     </div>
     <div class="tool-group" role="group" aria-label="Study">
-      <button v-if="bridge.library?.journal" id="today9" class="labeled" title="Today and writing workspace (Alt + Y)" @click="openWorkspace()"><Sun/><span>Today</span></button>
-      <button id="study" class="labeled" title="Writing practice (Alt + A)" @click="study('Patterns')"><GraduationCap/><span>Writing</span></button>
+      <button id="study" title="Writing practice (Alt + A)" @click="study('Patterns')"><GraduationCap/></button>
       <button id="mistakes" title="Library vocabulary (Alt + M)" @click="vocabulary"><SpellCheck/></button>
       <button v-if="bridge.library" id="queue" title="Practice queue (Alt + Q)" @click="showQueue"><Library/></button>
-      <button id="report" title="Practice report (Alt + B)" @click="showReport"><ChartColumn/></button>
+      <button id="report" title="Practice report and today's progress (Alt + B)" @click="showReport"><ChartColumn/></button>
     </div>
     <div class="tool-group" role="group" aria-label="Help and settings">
+      <button id="theme" :title="dark?'Switch to light theme':'Switch to dark theme'" @click="toggleTheme();focus()"><Sun v-if="dark"/><Moon v-else/></button>
       <button id="keys" title="Keyboard shortcuts (Alt + K)" @click="help.showModal()"><Keyboard/></button>
       <button id="settings-button" title="Practice settings" @click="settings.showModal();stop()"><Settings2/></button>
     </div>
@@ -839,7 +859,7 @@ function apply(){
     <div class="eyebrow">{{sourceName}}</div>
     <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>
-    <div v-else class="article-content" :class="{dictation:mask,serif}">
+    <div v-else class="article-content" :class="{dictation:mask,serif,'reading-mode':reading}">
       <input ref="input" class="mobile-input" id="input" aria-label="Type the current sentence"
         @beforeinput="e=>{if(e.inputType==='deleteContentBackward'){e.preventDefault();backspace()}}" autocomplete="off" spellcheck="false" autocapitalize="off"
         @input="type" @focus="focused=true" @blur="focused=false;last=0"/>
@@ -849,10 +869,10 @@ function apply(){
           <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
           <div v-else-if="!mask||item.ids.includes(index)" class="para">
           <template v-for="id in item.ids" :key="id">
-            <div v-if="id===index" class="line sentence" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake}" id="target" :aria-label="mask?'Dictation':target">
+            <div v-if="id===index" class="line sentence" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
-                <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="onArticleWordClick($event,word.word)">
+                <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
                   <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                   <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
                 </span>
@@ -864,7 +884,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
               </span>
             </div>
-            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id]]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id)}" @click.stop="go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></div>
+            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id)]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></div>
           </template>
           </div>
           </template>
@@ -878,7 +898,9 @@ function apply(){
 <template #footer>
 <footer v-if="target">
   <div class="hint" role="status">
-    <span v-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
+    <span v-if="reading&&audioError" class="error">{{audioError}}</span>
+    <span v-else-if="reading" class="spoken-hint"><Headphones/>Reading aloud · Sentence {{readingAt+1}} of {{sentences.length}} · Click any sentence to read from there · Esc or start typing to stop</span>
+    <span v-else-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
@@ -891,7 +913,7 @@ function apply(){
     <i></i>
     <button id="prev" title="Previous sentence (Alt + Left)" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
     <button id="play" :class="{selected:speaking}" title="Replay sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
-    <button v-if="speaking" title="Stop reading" @click="stop();focus()"><Square/></button>
+    <button v-if="speaking&&!reading" title="Stop reading" @click="stop();focus()"><Square/></button>
     <button v-else title="Toggle automatic read-aloud" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><VolumeX v-if="!options.articleSound"/><span v-else class="auto">Auto</span></button>
     <button id="repeat" title="Retry sentence" @click="go(index)"><RotateCcw/></button>
     <button id="lookup" title="Look up current word (Alt + W)" @click.stop="lookupCurrent"><BookOpen/></button>
@@ -905,7 +927,7 @@ function apply(){
 </PracticeLayout>
 <div v-if="notice" class="notice" role="status">{{notice}}</div>
 <ArticleList v-if="bridge.library" ref="queue" :library="bridge.library" :section="currentRow?.section" @pause="pausePractice" @focus="focus"/>
-<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" @pause="pausePractice" @focus="focus" @restart="restart" @dictate="dictatePassage" :dictation="mask" @resume="firstUnfinished" @go="go" @vocab="vocabulary" @next="queue.next()"/>
+<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" :bridge="bridge" @review="openWorkspace('Review')" @pause="pausePractice" @focus="focus" @restart="restart" @dictate="dictatePassage" :dictation="mask" @resume="firstUnfinished" @go="go" @vocab="vocabulary" @next="queue.next()"/>
 <dialog ref="analysis" class="study-dialog" @close="focus">
   <h2>Sentence analysis<button title="Close" @click="analysis.close()"><X/></button></h2>
   <div class="example">{{sample}}</div>
@@ -917,7 +939,6 @@ function apply(){
 </dialog>
 <WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash"/>
 <Mistakes ref="book" :library="bridge.library" :example="example" :items="globalWords" :context="mistakeContext" @focus="focus" @pause="pausePractice" @practice="practiceMistakes" @change="saveGlobal" @speak="playWordAudio"/>
-<ArticleAudio ref="player" :sentences="sentences" :settings="options" :play="playSentenceAudio" :stop="stop" :error="audioError" :status="naturalStatus" @focus="focus"/>
 <Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="vocabulary" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
@@ -1000,7 +1021,8 @@ function apply(){
   <label>Uppercase abbreviations<input type="checkbox" v-model="options.abbreviations"></label>
   </div>
   <div v-show="settingTab==='Display'" role="tabpanel">
-  <label>Text size · {{size}} px<input type="range" min="18" max="36" v-model.number="size"></label>
+  <label>Theme<select v-model="options.theme"><option value="system">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>Text size · {{size}} px<input type="range" min="16" max="32" v-model.number="size"></label>
   <label>Serif typeface<input type="checkbox" v-model="serif"></label>
   <label>Outline beside the text<input type="checkbox" v-model="options.outline"></label>
   <label>Translation language<select v-model="options.language"><option v-for="(name,id) in languages" :value="id" :key="id">{{name}}</option></select></label>

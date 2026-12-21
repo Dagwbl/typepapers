@@ -55,3 +55,7 @@ Runtime Web 1.22 WebAssembly runtime by Microsoft (MIT, licenses/ONNXRuntime.txt
 The Kokoro-82M model and voices (Apache-2.0, hexgrad) download on first use from
 https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX and are not included.
 See src/kokoro-worker.js and src/natural.js.
+
+Fonts, added 2026-12-21. content/fonts/ bundles Inter (The Inter Project Authors,
+licenses/Inter.txt) and Source Serif 4 (Adobe, licenses/SourceSerif4.txt), both under the
+SIL Open Font License 1.1, as packaged by Fontsource.

@@ -19,7 +19,7 @@ function save(){
   if(!active||!group.value)return
   const key=group.value
   if(store.value.read('sessions',key)?.revision!==revision){
-    active=false;error.value='Another tab changed this review. Reopen Today to resume it.';return
+    active=false;error.value='Another tab changed this review. Reopen Review to resume it.';return
   }
   revision=Date.now()+'-'+Math.random()
   const value=isComplete.value?null:{...snapshot(key,name.value),revision,scheduled:scheduled.value,guess:guess.value,checked:checked.value,correct:correct.value}
@@ -105,7 +105,7 @@ defineExpose({start,suspend,save})
 </script>
 <template>
 <section class="exercise9">
-  <div class="line9"><b>{{name}}</b><button @click="suspend();emit('finish')">Back to Today</button></div>
+  <div class="line9"><b>{{name}}</b><button @click="suspend();emit('finish')">Back to Review</button></div>
   <progress :value="session.index" :max="session.items.length"/>
   <p v-if="error" class="error">{{error}}</p>
   <template v-if="card">

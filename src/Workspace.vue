@@ -1,21 +1,18 @@
 <script setup>
 import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
-import {Sun,NotebookPen,BookMarked,Layers,SpellCheck,X,Star} from 'lucide-vue-next'
+import {CalendarCheck,NotebookPen,BookMarked,Layers,SpellCheck,X,Star} from 'lucide-vue-next'
 import DeckPractice from './DeckPractice.vue'
-import {modes,flow,compareDraft,due,patternGroups,sourceID,streak} from './learning.mjs'
-import {dayKey,recentDays,extractPattern} from './study.mjs'
+import {modes,flow,compareDraft,due,patternGroups,sourceID} from './learning.mjs'
+import {dayKey,extractPattern} from './study.mjs'
 import {aggregate} from './academic.mjs'
 import {fingerprint} from './session.mjs'
 const props=defineProps({bridge:Object,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String})
 const emit=defineEmits(['focus','pause','speak','stop','flash','manage'])
-const pages=[['Today',Sun],['Patterns',Layers],['Notebook',BookMarked],['Imitate',NotebookPen],['Words',SpellCheck]]
+const pages=[['Review',CalendarCheck],['Patterns',Layers],['Notebook',BookMarked],['Imitate',NotebookPen],['Words',SpellCheck]]
 const lib=computed(()=>props.bridge.library),store=computed(()=>lib.value.journal)
-const panel=ref(),deck=ref(),page=ref('Today'),message=ref(''),failure=ref(''),loading=ref(false)
-const today=ref({}),goals=ref({}),days=ref([]),chain=ref(0),now=ref(Date.now()),resumeList=ref([])
+const panel=ref(),deck=ref(),page=ref('Review'),message=ref(''),failure=ref(''),loading=ref(false)
+const goals=ref({}),now=ref(Date.now()),resumeList=ref([])
 const words=ref([]),phrases=ref([]),entries=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
-const readDay=key=>props.bridge.study.read('day.'+key)
-const metrics=computed(()=>[['Active minutes',Math.floor((today.value.ms||0)/60000),'minutes'],['Exercises',today.value.cards||0,'cards'],['Imitations',today.value.imitation||0,'imitation']])
-const count=d=>(d.sentences||0)+(d.cards||0)+(d.imitation||0)+(d.cloze||0)-(d.cardCloze||0)
 const drafts=ref([])
 const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,...(v.example?{context:v.example}:{})})
 const sentenceCard=r=>({id:'sentence/'+r.id,kind:'sentence',key:r.id,answer:r.text,source:r.title,state:r.state})
@@ -38,9 +35,6 @@ function refresh(){
   resumeList.value=Object.values(s.read('sessions')).filter(c=>c.index<c.items.length)
   for(const phrase of phrases.value)phrase.state=props.bridge.study.read('card.'+phrase.key)
   goals.value=s.read('goals')
-  today.value=readDay(dayKey())
-  days.value=recentDays().map(k=>({date:k,n:count(readDay(k))}))
-  chain.value=streak(readDay)
   now.value=Date.now()
   words.value=aggregate(lib.value.vocabulary(),lib.value.state).filter(v=>v.status==='active').sort((a,b)=>b.errors-a.errors)
   papers.value=lib.value.describe(lib.value.queue())
@@ -82,19 +76,19 @@ function removeEntry(item){
 function navigate(name){
   if(page.value==='Session')deck.value.suspend()
   flushDraft()
-  if(name==='Today'||name==='Notebook'||name==='Words')refresh()
+  if(name==='Review'||name==='Notebook'||name==='Words')refresh()
   emit('stop')
   message.value=''
   page.value=name
   if(name==='Imitate'&&!model.value)imitate(props.row)
   nextTick(()=>{if(panel.value)panel.value.scrollTop=0})
 }
-function open(name='Today',row){
+function open(name='Review',row){
   emit('pause')
   failure.value=message.value=''
   if(!panel.value.open)panel.value.showModal()
   clearInterval(clock)
-  clock=setInterval(()=>{now.value=Date.now();if(page.value==='Today')refresh()},60000)
+  clock=setInterval(()=>{now.value=Date.now();if(page.value==='Review')refresh()},60000)
   collections.value=lib.value.collections()
   load()
   if(name==='Imitate')imitate(row||props.row)
@@ -106,18 +100,14 @@ function suspend(){
 }
 function close(){
   clearInterval(clock);generation++;scan++;scanning.value=false
-  deck.value?.suspend();flushDraft();page.value='Today';emit('stop');emit('focus')
+  deck.value?.suspend();flushDraft();page.value='Review';emit('stop');emit('focus')
 }
 window.addEventListener('pagehide',suspend)
 onBeforeUnmount(()=>{window.removeEventListener('pagehide',suspend);close()})
-function setGoal(key,value){
-  store.value.put('goals',key,Math.max(1,Math.min(180,Math.round(+value)||1)))
-  refresh()
-}
 function start(key,name,items,scheduled=false,cache=null){
   if(!items.length)return
   const prior=store.value.read('sessions',key)
-  if(!cache&&prior&&!window.confirm('Replace the unfinished '+prior.mode+' session? Cancel to keep it and resume from Today.'))return
+  if(!cache&&prior&&!window.confirm('Replace the unfinished '+prior.mode+' session? Cancel to keep it and resume from Review.'))return
   navigate('Session')
   deck.value.start(key,name,items,scheduled,cache)
 }
@@ -234,12 +224,8 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
   <div class="body9">
     <p v-if="failure" class="error" role="alert">{{failure}}</p>
     <p v-if="message" class="success" role="status">{{message}}</p>
-    <template v-if="page==='Today'">
-      <div class="line9"><h2>Today's practice</h2><small>{{chain}} day streak · {{new Date(now).toLocaleDateString()}}</small></div>
-      <div class="tiles9">
-        <div v-for="[label,n,key] in metrics" :key="key"><small>{{label}}</small><b>{{n}} <small>/ {{goals[key]}}</small></b><progress :max="goals[key]" :value="n"/></div>
-      </div>
-      <details><summary>Daily goals</summary><div class="line9"><label v-for="[label,n,key] in metrics" :key="key">{{label}} <input type="number" min="1" max="180" :value="goals[key]" @change="setGoal(key,$event.target.value)"></label></div></details>
+    <template v-if="page==='Review'">
+      <div class="line9"><h2>Review</h2><small>Daily goals and this week are in the practice report</small></div>
       <div class="card9 line9" v-for="c in resumeList" :key="c.dictId"><b>{{c.mode}} · {{c.index}} / {{c.items.length}}</b><button class="primary resume9" @click="resume(c)">Resume →</button></div>
       <details v-if="drafts.length"><summary>Writing drafts · {{drafts.length}}</summary>
         <button v-for="entry in drafts" :key="entry.model.id" class="paper-item" @click="imitate(entry.model)">{{entry.draft.slice(0,110)}} →</button>
@@ -252,8 +238,6 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
           <button :disabled="!dueSentences.length" @click="start('sentences','Sentence review',flow(dueSentences,'dictation'),true)">{{dueSentences.length}} {{dueSentences.length===1?'sentence':'sentences'}}</button>
         </div>
       </div>
-      <div class="line9"><h3>This week</h3><small>Practice activity</small></div>
-      <div class="days9"><div v-for="d in days" :key="d.date" :class="{selected:d.n}">{{d.date.slice(5)}}<b>{{d.n}}</b></div></div>
       <div class="card9 line9"><span>{{title}}</span><button @click="panel.close()">Continue typing →</button></div>
       <button v-for="p in papers.filter(p=>p.key!==lib.key&&p.completed<p.total).slice(0,4)" :key="p.key" class="paper-item" @click="lib.open(lib.queue(),p.key,'Paper');panel.close()">{{p.title}} · {{p.completed}} / {{p.total}}</button>
     </template>
@@ -326,7 +310,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <button v-for="v in filteredWords.slice(0,100)" :key="v.word" class="paper-item" @click="startWords([v])"><span>{{v.word}}</span><small>{{v.errors}} errors · {{v.sources.length}} PDFs</small>Practice →</button>
     </template>
     <p v-if="page==='Session'&&audioError" class="error">{{audioError}}</p>
-    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Today')"/>
+    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Review')"/>
   </div>
 </dialog>
 </template>

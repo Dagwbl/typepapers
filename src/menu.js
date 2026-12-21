@@ -50,7 +50,7 @@ export function onContextMenu(e,row,actions){
     {label:Number.isInteger(row.page)?'Open PDF · p. '+(row.label||row.page+1):'Open PDF',onClick:actions.openPDF},
   ]
   return ContextMenu.showContextMenu({x:e.clientX,y:e.clientY,items,minWidth:210,maxHeight:window.innerHeight-16,
-    theme:matchMedia('(prefers-color-scheme: dark)').matches?'default dark':'default',
+    theme:document.documentElement.dataset.theme==='dark'?'default dark':'default',
     onClose:()=>setTimeout(actions.focus,0)})
 }
 export const menuOpen=()=>ContextMenu.isAnyContextMenuOpen()
