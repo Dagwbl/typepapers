@@ -10,7 +10,7 @@ import {useTheme} from './theme.mjs'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
-import {spans,advance,simple,summary,aggregate,mark,newRun} from './academic.mjs'
+import {spans,advance,simple,summary,aggregate,mark,newRun,citations,visibleWords} from './academic.mjs'
 import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, Cloud } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
@@ -33,7 +33,7 @@ const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:20,serif:false,theme:'system',layout:2})
+  outline:true,syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:20,serif:false,theme:'system',layout:2})
 const {ignoreCase,mask,size,serif}=toRefs(options)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 const reader=useReadAloud({sentences:()=>sentences.value,play:playSentenceAudio,stop})
@@ -212,12 +212,14 @@ const typedLines=computed(()=>{
 const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
 const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.value)/10:100)
 const time=computed(()=>[Math.floor(elapsed.value/60000),Math.floor(elapsed.value/1000)%60].map(x=>String(x).padStart(2,'0')).join(':'))
-const words=computed(()=>Array.from(target.value.matchAll(/\S+/g), m=>{
-  const end=m.index+m[0].length
-  return {start:m.index,word:m[0],input:typed.value.slice(m.index,end),type:'word',nextSpace:end<target.value.length,
-    current:typed.value.length>=m.index && typed.value.length<=end,space:typed.value.length===end,
-    wrong:mistake.value && typed.value.length>=m.index && typed.value.length<=end ? mistake.value : '',
-    misses:Object.fromEntries(Object.entries(misses.value).filter(([k])=>k>=m.index&&k<end).map(([k,v])=>[k-m.index,v])),
+// Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
+const hidden=text=>options.hideCitations?citations(text):[]
+function contextWords(text){return visibleWords(text,hidden(text)).map(w=>({start:w.start,text:w.word+(w.nextSpace?' ':'')}))}
+const words=computed(()=>visibleWords(target.value,hidden(target.value)).map(({start,end,word,nextSpace})=>{
+  return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,
+    current:typed.value.length>=start && typed.value.length<=end,space:typed.value.length===end,
+    wrong:mistake.value && typed.value.length>=start && typed.value.length<=end ? mistake.value : '',
+    misses:Object.fromEntries(Object.entries(misses.value).filter(([k])=>k>=start&&k<end).map(([k,v])=>[k-start,v])),
     spaceMiss:misses.value[end]}
 }))
 const results=computed(()=>{
@@ -884,7 +886,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
               </span>
             </div>
-            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id)]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></div>
+            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>
           </template>
           </div>
           </template>
@@ -1025,6 +1027,8 @@ function apply(){
   <label>Text size · {{size}} px<input type="range" min="16" max="32" v-model.number="size"></label>
   <label>Serif typeface<input type="checkbox" v-model="serif"></label>
   <label>Outline beside the text<input type="checkbox" v-model="options.outline"></label>
+  <label>Hide citation markers<input type="checkbox" v-model="options.hideCitations"></label>
+  <p>Hides markers such as [12] or (Smith et al., 2020) in the text and skips them while you type. Citations used as part of the sentence, as in "shown in [12]", stay. Read aloud never reads markers.</p>
   <label>Translation language<select v-model="options.language"><option v-for="(name,id) in languages" :value="id" :key="id">{{name}}</option></select></label>
   <label>Dictation<input type="checkbox" v-model="mask"></label>
   <p>Dictation plays each sentence aloud. Press Alt + H to reveal the current word.</p>

@@ -1,5 +1,6 @@
 import {ref, shallowRef} from 'vue'
 import {isNatural, synthesize, prepare, playClip, naturalStatus} from './natural.js'
+import {uncited} from './academic.mjs'
 
 // TypeWords sentence/handle contract, with local voices instead of recording URLs.
 export function usePlaySentenceAudio(settings) {
@@ -24,6 +25,8 @@ export function usePlaySentenceAudio(settings) {
   }
   function playSentenceAudio(event) {
     stop()
+    // Citation markers like "[12]" break the flow of listening, so they are never read.
+    if (!event.word) event = {...event, sentence: event.sentence && uncited(event.sentence), next: event.next && uncited(event.next)}
     audioError.value = ''
     if (!event.sentence || (!event.handle && !settings.articleSound)) return
     const id=generation

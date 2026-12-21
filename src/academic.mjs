@@ -6,22 +6,58 @@ const rules=[
  ['numbers',/(?<![\p{L}\d-])[-+−]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?(?:\s*(?:±|[-–—])\s*[-+]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?)?(?![\p{L}\d])/gu],
  ['abbreviations',/\b[A-Z]{2,}(?:-\d+)?\b/g]
 ]
-export function spans(text,settings){
-  const ranges=[]
-  for(const [name,re] of rules)if(settings[name]){
-    for(const m of text.matchAll(re)){
-      let end=m.index+m[0].length
-      if(text[end]===' ')end++
-      const start=text[m.index-1]===' '&&(end===text.length||/[.,;:!?]/.test(text[end]))&&text[end-1]!==' '?m.index-1:m.index
-      ranges.push([start,end])
-    }
-  }
+// Widen a match so removing it leaves one space: "steel [4]." -> "steel." and "steel [4] and" -> "steel and".
+function widen(text,index,length){
+  let end=index+length
+  if(text[end]===' ')end++
+  const start=text[index-1]===' '&&(end===text.length||/[.,;:!?)]/.test(text[end]))&&text[end-1]!==' '?index-1:index
+  return [start,end]
+}
+function merge(ranges){
   const result=[]
   for(const r of ranges.sort((a,b)=>a[0]-b[0])){
     const prior=result.at(-1)
     if(prior&&r[0]<=prior[1])prior[1]=Math.max(prior[1],r[1])
-    else result.push(r)
+    else result.push([...r])
   }
+  return result
+}
+// In-text citation markers that can go without changing the sentence: "[4]", "[2, 5–7]",
+// "(Smith et al., 2020; Lee 2019)". A numbered citation used as a noun stays: "as shown in [4]".
+const numbered=/\[\s*\d{1,3}[a-z]?(?:\s*(?:[,;]|[-–—]|and)\s*\d{1,3}[a-z]?)*\s*\]/g
+const author="\\p{Lu}[\\p{L}.'’&\\- ]{0,60}?,?\\s+(?:19|20)\\d{2}[a-z]?(?:,\\s*(?:19|20)\\d{2}[a-z]?)*"
+const authorYear=new RegExp("\\((?:(?:e\\.\\s?g\\.|see|cf\\.|i\\.\\s?e\\.)[,\\s]+)?"+author+"(?:;\\s*"+author+")*\\)","gu")
+const narrative=/(?:^|\b(?:in|see|from|by|of|to|and|or|with|cf\.|refs?\.|references?|works?|studies|study)\s*)$/i
+export function citations(text){
+  const found=[]
+  for(const m of text.matchAll(numbered)){
+    if(narrative.test(text.slice(Math.max(0,m.index-24),m.index).trimEnd()))continue
+    found.push(widen(text,m.index,m[0].length))
+  }
+  for(const m of text.matchAll(authorYear))found.push(widen(text,m.index,m[0].length))
+  return merge(found)
+}
+// Words of a sentence with hidden ranges left out, keeping their offsets in the full text.
+export function visibleWords(text,hidden=[]){
+  const inside=i=>hidden.some(([a,b])=>a<=i&&i<b)
+  const masked=hidden.length?Array.from(text,(c,i)=>inside(i)?' ':c).join(''):text
+  const words=Array.from(masked.matchAll(/\S+/g),m=>({start:m.index,end:m.index+m[0].length,word:m[0]}))
+  words.forEach((w,i)=>{
+    const next=words[i+1]?.start??text.length
+    w.nextSpace=next>w.end&&Array.from(text.slice(w.end,next)).some((c,k)=>c===' '&&!inside(w.end+k))
+  })
+  return words
+}
+// The sentence as read aloud: citation markers are noise when listening.
+export function uncited(text){
+  return visibleWords(text,citations(text)).map(w=>w.word+(w.nextSpace?' ':'')).join('').trim()
+}
+export function spans(text,settings){
+  const ranges=settings.hideCitations?citations(text):[]
+  for(const [name,re] of rules)if(settings[name]){
+    for(const m of text.matchAll(re))ranges.push(widen(text,m.index,m[0].length))
+  }
+  const result=merge(ranges)
   // Never award credit for an entirely automatic line.
   return result.length===1&&result[0][0]===0&&result[0][1]===text.length?[]:result
 }
