@@ -147,7 +147,7 @@ npm run build   # compile src/ into addon/content/
 
 The `addon/` folder is the complete plugin. To package it locally, run `./build.ps1` in PowerShell 7, or zip the contents of `addon/` into `Type-Papers.xpi`.
 
-Every push is built, tested, and packaged by GitHub Actions. To publish a release, raise the version in `addon/manifest.json` and merge to `main`. The workflow then creates a GitHub Release with `Type-Papers.xpi` and `updates.json`. Pushing a matching tag such as `v0.9.2` also works.
+Every push is built, tested, and packaged by GitHub Actions. Every commit to main publishes a pre-release such as `v0.9.3-pre.42`, and installed copies of Zotero offer it as an update under **Tools → Plugins**. To publish a full release, raise the version in addon/manifest.json and merge it into main. Pushing a matching tag such as `v0.9.3` also works. The ten newest pre-releases are kept. Installs of v0.9.0 or earlier have no working update address, so install a newer version once by hand.
 
 The bundled dictionary is already generated. To rebuild it, download `ecdict.csv` from the ECDICT revision listed in `addon/NOTICE.txt`, then run `node dictionary.mjs path/to/ecdict.csv`.
 
