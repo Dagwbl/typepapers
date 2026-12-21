@@ -172,7 +172,7 @@ const paragraphs=computed(()=>{
     const row=list[i],prev=list[i-1]
     if(row.sec!=null&&(!prev||prev.sec!==row.sec)){
       const head=sections.value[row.sec]
-      if(head&&head.name!=='Paper')out.push({kind:'heading',key:'h'+i,level:head.level||1,text:[head.number,head.name].filter(Boolean).join(' ')})
+      if(head&&head.name!=='Paper')out.push({kind:'heading',key:'h'+i,level:head.level||1,number:head.number||'',text:head.name})
     }
     if(i===i0){out.push({kind:'current',key:'current'});continue}
     const group=out.at(-1)
@@ -244,6 +244,26 @@ const activeHeading=computed(()=>{
   if(sec==null||info.value?.kind==='custom')return -1
   return outlineItems.value.findLast(h=>h.section===sec)?.key??-1
 })
+// Chapters fold: the one being typed opens by itself, and a click on its arrow overrides that.
+const folds=ref({})
+const outlineView=computed(()=>{
+  const items=outlineItems.value
+  if(!items.length)return {rows:[],typed:0,total:0,percent:0}
+  const top=Math.min(...items.map(h=>h.level))
+  let chapter=null
+  const rows=items.map((h,i)=>{
+    const parent=h.level<=top
+    if(parent)chapter=h.key
+    return {...h,depth:Math.min(h.level-top,3),parent,chapter,children:parent&&items[i+1]?.level>h.level}
+  })
+  const current=rows.find(r=>r.key===activeHeading.value)?.chapter
+  const open=c=>folds.value[c]??c===current
+  let typed=0,total=0
+  for(const r of rows)if(r.parent){typed+=r.typed;total+=r.total}
+  return {rows:rows.map(r=>({...r,open:open(r.chapter),current:r.chapter===current})).filter(r=>r.parent||r.open),
+    typed,total,percent:total?Math.floor(typed/total*100):0}
+})
+function toggleChapter(h){folds.value={...folds.value,[h.key]:!h.open}}
 function jumpOutline(h){
   if(h.first==null)return
   if(info.value?.kind!=='paper')practiceRows(allRows.value,'Paper',{kind:'paper'})
@@ -757,11 +777,22 @@ function apply(){
 </template>
 <template #practice>
 <div class="practice-body">
-<aside v-if="outlineOpen" class="outline" aria-label="Outline">
-  <h3>Outline</h3>
-  <button v-for="h in outlineItems" :key="h.key" :class="['level'+Math.min(h.level,4),{active:h.key===activeHeading,complete:h.typed===h.total}]" :title="h.label+' · '+h.typed+' of '+h.total+' sentences typed'" @click="jumpOutline(h);focus()">
-    <span>{{h.label}}</span><small>{{h.typed===h.total?'✓':h.typed+'/'+h.total}}</small>
-  </button>
+<aside v-if="outlineOpen" class="outline" aria-label="Contents">
+  <div class="outline-head">
+    <div><span>Contents</span><small>{{outlineView.percent}}%</small></div>
+    <div class="outline-meter" role="progressbar" aria-label="Sentences typed in this paper" :aria-valuenow="outlineView.typed" :aria-valuemax="outlineView.total"><div :style="{width:outlineView.percent+'%'}"></div></div>
+    <small>{{outlineView.typed}} of {{outlineView.total}} sentences typed</small>
+  </div>
+  <ol>
+    <li v-for="h in outlineView.rows" :key="h.key" :class="['depth'+h.depth,{chapter:h.parent,active:h.key===activeHeading,complete:h.typed===h.total,started:h.typed>0,current:h.current&&h.parent}]">
+      <button class="outline-link" :aria-current="h.key===activeHeading?'location':null" :title="h.label+' · '+h.typed+' of '+h.total+' sentences typed'" @click="jumpOutline(h);focus()">
+        <span class="num">{{h.number}}</span><span class="name">{{h.name}}</span>
+        <Check v-if="h.typed===h.total" class="done"/><small v-else-if="h.parent">{{h.typed}}/{{h.total}}</small>
+      </button>
+      <button v-if="h.children" class="outline-fold" :class="{open:h.open}" :aria-expanded="h.open" :aria-label="(h.open?'Collapse ':'Expand ')+h.label" @click.stop="toggleChapter(h)"><ChevronRight/></button><span v-else-if="h.parent" class="outline-fold" aria-hidden="true"></span>
+      <div v-if="h.parent&&h.typed&&h.typed<h.total" class="outline-bar"><div :style="{width:h.typed/h.total*100+'%'}"></div></div>
+    </li>
+  </ol>
 </aside>
 <main @scroll="closeWordLookup" @click="focus" :style="{'--size':size+'px'}">
   <div class="typing-article">
@@ -775,7 +806,7 @@ function apply(){
       <article :class="{focused}">
         <div class="section">
           <template v-for="item in paragraphs" :key="item.key">
-          <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)">{{item.text}}</h3>
+          <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
           <span v-else-if="item.kind==='current'" class="sentence" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake}" id="target" :aria-label="mask?'Dictation':target">
             <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
               <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="onArticleWordClick($event,word.word)">
