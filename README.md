@@ -12,7 +12,7 @@ Download [Type-Papers.xpi from the latest GitHub release](https://github.com/Dag
 
 Every commit is also built automatically on GitHub Actions. To try an unreleased version, open the latest run on the [Actions tab](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml), download the **Type-Papers-…** artifact and unzip it to get **Type-Papers.xpi**.
 
-To publish a release, set the same version in addon/manifest.json, commit, then push a matching tag such as `v0.9.1`. The workflow checks that the tag and version match, then creates the GitHub Release with Type-Papers.xpi attached.
+To publish a release, raise the version in addon/manifest.json and merge it into main. The workflow creates the GitHub Release with Type-Papers.xpi and updates.json attached. Pushing a matching tag such as `v0.9.2` also works. Zotero checks updates.json from the latest release and offers the new version under **Tools → Plugins**. Installs of v0.9.0 or earlier have no working update address, so install v0.9.1 once by hand. Later versions then update automatically.
 
 The reader uses the open PDF. A library parent item uses its best attachment. If the wrong file opens, select the PDF directly.
 

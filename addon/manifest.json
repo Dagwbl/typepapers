@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
   "name": "Type Papers",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Practice academic writing sentence by sentence from local PDFs.",
   "icons": {"48":"content/icon.svg","96":"content/icon.svg"},
   "applications": {"zotero": {
     "id": "typepapers@typepapers.local",
-    "update_url": "https://typepapers.invalid/updates.json",
+    "update_url": "https://github.com/Dagwbl/typepapers/releases/latest/download/updates.json",
     "strict_min_version": "10.0",
     "strict_max_version": "10.*"
   }}
