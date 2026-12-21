@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
 
@@ -39,9 +41,26 @@ jobs:
             git diff --stat -- addon/content
           fi
 
-      - name: Read the plugin version
+      - name: Choose the release version
         id: version
-        run: echo "version=$(node -p "require('./addon/manifest.json').version")" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(node -p "require('./addon/manifest.json').version")
+          tag="v$version"
+          prerelease=false
+          # On main, a version that already has a release becomes a pre-release of the next patch,
+          # e.g. 0.9.2 -> 0.9.3pre42 (tag v0.9.3-pre.42). Zotero sorts 0.9.3pre42 below 0.9.3.
+          if [ "$GITHUB_REF" = refs/heads/main ] && gh release view "$tag" >/dev/null 2>&1; then
+            next=$(node -p "const p='$version'.split('.').map(Number); p[2]=(p[2]||0)+1; p.join('.')")
+            version="${next}pre${GITHUB_RUN_NUMBER}"
+            tag="v${next}-pre.${GITHUB_RUN_NUMBER}"
+            prerelease=true
+            node -e "const f='addon/manifest.json',fs=require('fs'),m=JSON.parse(fs.readFileSync(f));m.version='$version';fs.writeFileSync(f,JSON.stringify(m,null,2)+'\\n')"
+          fi
+          echo "Building $version ($tag)"
+          { echo "version=$version"; echo "tag=$tag"; echo "prerelease=$prerelease"; } >> "$GITHUB_OUTPUT"
 
       - name: Check the tag matches the plugin version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,7 +76,7 @@ jobs:
         run: |
           mkdir -p dist
           (cd addon && zip -r -X ../dist/Type-Papers.xpi .)
-          node scripts/updates-json.mjs dist/Type-Papers.xpi dist/updates.json "$GITHUB_REPOSITORY"
+          node scripts/updates-json.mjs dist/Type-Papers.xpi dist/updates.json "$GITHUB_REPOSITORY" "${{ steps.version.outputs.tag }}"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -68,7 +87,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    # Runs when main gets a new version number in addon/manifest.json, or when a v* tag is pushed.
+    # Every push to main publishes a release: a full one when addon/manifest.json has a new
+    # version, otherwise a pre-release. A pushed v* tag also publishes a full release.
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
@@ -83,17 +103,43 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: v${{ needs.build.outputs.version }}
+          TAG: ${{ needs.build.outputs.tag }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            if [ "$GITHUB_REF_TYPE" = tag ]; then
-              gh release upload "$TAG" Type-Papers.xpi updates.json --clobber
-            else
-              echo "Release $TAG already exists. Raise the version in addon/manifest.json to publish a new one."
-            fi
+            # Only a re-pushed v* tag gets here: refresh its files.
+            gh release upload "$TAG" Type-Papers.xpi updates.json --clobber
+          elif [ "$PRERELEASE" = true ]; then
+            gh release create "$TAG" Type-Papers.xpi updates.json \
+              --target "$GITHUB_SHA" \
+              --title "Type Papers $TAG" \
+              --notes "Automatic pre-release built from $GITHUB_SHA." \
+              --prerelease
           else
             gh release create "$TAG" Type-Papers.xpi updates.json \
               --target "$GITHUB_SHA" \
               --title "Type Papers $TAG" \
               --generate-notes
           fi
+
+      - name: Point Zotero's update check at this build
+        if: needs.build.outputs.prerelease == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Installed copies read updates.json from the latest full release.
+          latest=$(gh release view --json tagName --jq .tagName)
+          gh release upload "$latest" updates.json --clobber
+
+      - name: Keep only the ten newest pre-releases
+        if: needs.build.outputs.prerelease == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 200 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease)] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
+          while read -r old; do
+            gh release delete "$old" --yes --cleanup-tag
+          done
