@@ -33,3 +33,10 @@ export function del(input, ignoreSymbol,ranges=[]) {
   }
   return input.slice(0,Math.max(0,end-1))
 }
+
+// Accept a wrong key in place: move past the expected character at offset, as a right key would.
+export function passWrong(sentence, offset, settings, ranges=spans(sentence,settings)) {
+  let stringIndex=advance(ranges,offset+1)
+  while (settings.ignoreSymbol && /\p{P}/u.test(sentence[stringIndex]??'')) stringIndex=advance(ranges,stringIndex+1)
+  return sentence.slice(0,stringIndex)
+}

@@ -26,3 +26,12 @@ test('strict mode requires the end punctuation',()=>{
   assert.equal(enter('End.', 'End').input,'End')
   assert.equal(enter('End.', 'End',{ignoreSymbol:true}).input,'End.')
 })
+
+test('passWrong moves past the expected character, as a right key would', async () => {
+  const {passWrong, onTyping} = await import('../src/typing.mjs')
+  const s = {ignoreSymbol:false, skipSpace:false, ignoreCase:false}
+  const r = onTyping('cat sat', 'c', 'x', s, [])
+  assert.equal(r.wrong, 'x')
+  assert.equal(passWrong('cat sat', r.offset, s, []), 'ca')
+  assert.equal(passWrong('cat, sat', 2, {...s, ignoreSymbol:true}, []), 'cat,')
+})

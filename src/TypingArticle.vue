@@ -22,7 +22,7 @@ import WordLookupPopover from './WordLookupPopover.vue'
 import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
 import {useTranslation,languages} from './translation'
 import {getShortcutKey} from './shortcuts.mjs'
-import {onTyping, del} from './typing.mjs'
+import {onTyping, del, passWrong} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {NATURAL_VOICES,NATURAL_PREFIX,prepare,warmUp} from './natural.js'
 import Space from './Space.vue'
@@ -31,10 +31,10 @@ const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,
-  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
+  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
 const {ignoreCase,mask,size,serif}=toRefs(options)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
-const typed=ref(''), mistake=ref(''), expected=ref('')
+const typed=ref(''), mistake=ref(''), expected=ref(''), misses=ref({})  // misses: sentence offset -> wrong key left in place
 let saveOptions=()=>{}, started=false, announced=false
 function configure(json,remember){
   try {
@@ -193,7 +193,9 @@ const words=computed(()=>Array.from(target.value.matchAll(/\S+/g), m=>{
   const end=m.index+m[0].length
   return {start:m.index,word:m[0],input:typed.value.slice(m.index,end),type:'word',nextSpace:end<target.value.length,
     current:typed.value.length>=m.index && typed.value.length<=end,space:typed.value.length===end,
-    wrong:mistake.value && typed.value.length>=m.index && typed.value.length<=end ? mistake.value : ''}
+    wrong:mistake.value && typed.value.length>=m.index && typed.value.length<=end ? mistake.value : '',
+    misses:Object.fromEntries(Object.entries(misses.value).filter(([k])=>k>=m.index&&k<end).map(([k,v])=>[k-m.index,v])),
+    spaceMiss:misses.value[end]}
 }))
 const results=computed(()=>{
   const q=query.value.trim().toLowerCase()
@@ -574,7 +576,7 @@ function go(i,persist=true,automatic=false){
   recorded=false
   index.value=i
   message.value=''
-  typed.value=target.value.slice(0,advance(ranges.value,0));mistake.value=''
+  typed.value=target.value.slice(0,advance(ranges.value,0));mistake.value='';misses.value={}
   if(!automatic) last=0
   if(persist) save(i)
   if(started || persist || mask.value || options.autoPlayFirstSentence) { started=true; play(mask.value) }
@@ -601,6 +603,7 @@ function backspace(){
   if(!mistake.value){
     const remaining=del(typed.value,options.ignoreSymbol,ranges.value)
     typed.value=target.value.slice(0,advance(ranges.value,remaining.length))
+    misses.value=Object.fromEntries(Object.entries(misses.value).filter(([k])=>k<typed.value.length))
     if(typed.value.length===advance(ranges.value,0)){run.value.partial=false;if(!run.value.finished.includes(index.value))recorded=false}
   }
   mistake.value=''
@@ -623,12 +626,19 @@ function type(e){
     if(typed.value.length===advance(ranges.value,0) && letter===' ') continue
     const result=onTyping(target.value,typed.value,letter,options,ranges.value)
     attempts.value++
-    mistake.value=result.wrong
     expected.value=result.expected
-    sound(!!mistake.value)
-    if(mistake.value){wrong(result.offset);break}
-    hits.value++
-    typed.value=result.input
+    sound(!!result.wrong)
+    if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset);break}
+    mistake.value=''
+    if(result.wrong){
+      // Leave the wrong key in place, shown in red, and carry on.
+      wrong(result.offset)
+      misses.value={...misses.value,[result.offset]:result.wrong}
+      typed.value=passWrong(target.value,result.offset,options,ranges.value)
+    }else{
+      hits.value++
+      typed.value=result.input
+    }
     if(done.value){
       recordCompletion()
       if(stats.value.complete||final.value){
@@ -826,10 +836,10 @@ function apply(){
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="onArticleWordClick($event,word.word)">
-                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :attempt="attempts"/>
+                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                   <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
                 </span>
-                <Space v-if="word.nextSpace" :is-wrong="false" :is-wait="word.space" :dictation="mask"/>
+                <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space" :dictation="mask"/>
               </span>
               <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
                 <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}
@@ -927,6 +937,7 @@ function apply(){
   <div v-show="settingTab==='Typing'" role="tabpanel">
   <h3>Input</h3>
   <label>Advance automatically<input type="checkbox" v-model="options.autoAdvance"></label>
+  <label>Stop at a wrong key until it is fixed<input type="checkbox" v-model="options.stopOnError"></label>
   <label>Fill punctuation<input type="checkbox" v-model="options.ignoreSymbol"></label>
   <label>Allow skipped spaces<input type="checkbox" v-model="options.skipSpace"></label>
   <label>Ignore capitalization<input type="checkbox" v-model="ignoreCase"></label>

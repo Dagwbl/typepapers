@@ -310,6 +310,7 @@ main{mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 36px),tra
 .sentence .input-right,.sentence .word-complete{color:var(--typed)}
 .input-wrong{color:var(--paper);background:var(--red);border-radius:.18em;padding:0 .03em;box-shadow:0 0 0 1px var(--red);animation:nudge .16s ease-out}
 .input-wrong.blank{display:inline-block;min-width:.42em}
+.sentence .input-missed{color:var(--red);text-decoration:underline 2px;text-underline-offset:.18em}
 .hide{opacity:0}
 @keyframes nudge{30%{transform:translateX(-.06em)}70%{transform:translateX(.06em)}}
 @media(prefers-reduced-motion:reduce){.input-wrong{animation:none}.section .context{transition:none}}
