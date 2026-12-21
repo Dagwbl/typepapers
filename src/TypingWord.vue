@@ -1,6 +1,7 @@
-<!-- Adapted from zyronon/TypeWords, GPL-3.0, 2026-12-20. Local Vue settings and template rendering. -->
+<!-- Adapted from zyronon/TypeWords, GPL-3.0, 2026-12-20. Local Vue settings and template rendering.
+     The accepted input is always a correct prefix of the word. A wrong key shows at the caret
+     until it is replaced by the right one or cleared with Backspace. -->
 <script setup lang="ts">
-import Space from './Space.vue'
 import { computed } from 'vue'
 const props = defineProps<{
   word: {word:string, input:string, type:string}
@@ -8,94 +9,28 @@ const props = defineProps<{
   isHighLight?: boolean
   dictation?: boolean
   ignoreCase?: boolean
+  wrong?: string
+  attempt?: number
 }>()
-function compare(a: string, b: string) {
-  return props.ignoreCase ? a.toLowerCase() === b.toLowerCase() : a === b
-}
 
-const isHide = computed(() => {
-  if (props.dictation && props.word.type === 'word') return 'hide'
-  return ''
-})
+const classNames = computed(() => [
+  props.dictation && props.word.type === 'word' ? 'hide' : '',
+  props.isHighLight && props.word.type === 'word' ? 'highlight-word' : '',
+])
 
-const isHighLight = computed(() => {
-  if (props.isHighLight && props.word.type === 'word') return 'highlight-word'
-  return ''
-})
-
-const classNames = computed(() => {
-  return [isHide.value, isHighLight.value]
-})
-
-const list = computed(() => {
-  let t = []
-  let right = ''
-  let wrong = ''
-  if (props.word.input.length) {
-    if (props.word.input.length === props.word.word.length) {
-      if (
-        props.ignoreCase
-          ? props.word.input.toLowerCase() === props.word.word.toLowerCase()
-          : props.word.input === props.word.word
-      ) {
-        t.push({ type: 'word-complete', val: props.word.input })
-        return t
-      }
-    }
-    props.word.input.split('').forEach((k, i) => {
-      if (k === ' ') {
-        right = wrong = ''
-        t.push({ type: 'space' })
-      } else {
-        if (compare(k, props.word.word[i])) {
-          right += k
-          wrong = ''
-          if (t.length) {
-            let last = t[t.length - 1]
-            if (last.type === 'input-right') {
-              last.val = right
-            } else {
-              t.push({ type: 'input-right', val: right })
-            }
-          } else {
-            t.push({ type: 'input-right', val: right })
-          }
-        } else {
-          wrong += k
-          right = ''
-          if (t.length) {
-            let last = t[t.length - 1]
-            if (last.type === 'input-wrong') {
-              last.val = wrong
-            } else {
-              t.push({ type: 'input-wrong', val: wrong })
-            }
-          } else {
-            t.push({ type: 'input-wrong', val: wrong })
-          }
-        }
-      }
-    })
-    if (props.word.input.length < props.word.word.length) {
-      t.push({ type: 'word-end', val: props.word.word.slice(props.word.input.length) })
-    }
-  } else {
-    //word-end这个class用于光标定位，光标会定位到第一个word-end的位置
-    t.push({ type: 'word-end', val: props.word.word })
-  }
+const parts = computed(() => {
+  const {word, input} = props.word
+  const t: {type:string, val:string}[] = []
+  if (input.length) t.push({ type: input.length >= word.length && !props.wrong ? 'word-complete' : 'input-right', val: input })
+  if (props.wrong) t.push({ type: 'input-wrong', val: props.wrong })
+  // word-end positions the caret: it sits before the first untyped letter.
+  if (input.length < word.length) t.push({ type: 'word-end', val: word.slice(input.length) })
   return t
 })
-
-
 </script>
 <template>
-  <template v-for="(item,i) in list" :key="i">
-    <Space v-if="item.type==='space'" :is-wrong="true"/>
-    <span v-else :class="[item.type, item.type==='word-end' && classNames]">{{ item.val }}</span>
+  <template v-for="item in parts" :key="item.type === 'input-wrong' ? 'wrong' + attempt : item.type">
+    <span v-if="item.type === 'input-wrong'" class="input-wrong" :class="{blank: item.val === ' '}">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
+    <span v-else :class="[item.type, item.type === 'word-end' && classNames]">{{ item.val }}</span>
   </template>
 </template>
-<style scoped>
-.input-right,.word-complete {color:var(--accent)}
-.input-wrong {color:var(--red);background:var(--bad)}
-.hide {opacity:0}
-</style>
