@@ -12,6 +12,8 @@ Download [Type-Papers.xpi from the latest GitHub release](https://github.com/Dag
 
 Every commit is also built automatically on GitHub Actions. To try an unreleased version, open the latest run on the [Actions tab](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml), download the **Type-Papers-…** artifact and unzip it to get **Type-Papers.xpi**.
 
+To publish a release, set the same version in addon/manifest.json, commit, then push a matching tag such as `v0.9.1`. The workflow checks that the tag and version match, then creates the GitHub Release with Type-Papers.xpi attached.
+
 The reader uses the open PDF. A library parent item uses its best attachment. If the wrong file opens, select the PDF directly.
 
 ## New in v0.9
