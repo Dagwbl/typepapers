@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#f6f8fc,#151924);--paper:light-dark(#fff,#212735);--ink:light-dark(#212c43,#e9edf7);--soft:light-dark(#68768f,#aab6cc);--muted:light-dark(#99a5ba,#818da4);--accent:light-dark(#4166de,#92adff);--line:light-dark(#e1e7f1,#343e52);--tint:light-dark(#eaf0ff,#303c59);--red:light-dark(#d43c51,#ff909f);--bad:light-dark(#ffe1e6,#57313e);--typed:light-dark(#2d7a66,#86d0b8);--color-article:var(--accent)}
+:root{color-scheme:light dark;--spoken:light-dark(#b4540a,#f5b545);--bg:light-dark(#f6f8fc,#151924);--paper:light-dark(#fff,#212735);--ink:light-dark(#212c43,#e9edf7);--soft:light-dark(#68768f,#aab6cc);--muted:light-dark(#99a5ba,#818da4);--accent:light-dark(#4166de,#92adff);--line:light-dark(#e1e7f1,#343e52);--tint:light-dark(#eaf0ff,#303c59);--red:light-dark(#d43c51,#ff909f);--bad:light-dark(#ffe1e6,#57313e);--typed:light-dark(#2d7a66,#86d0b8);--color-article:var(--accent)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -144,15 +144,9 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .concise .typing-article{margin-top:32vh}
 .concise .context{opacity:.66}
 .notice{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:9px 16px;background:var(--ink);color:var(--bg);border-radius:10px;z-index:9}
-.read-aloud{display:flex;align-items:center;gap:6px;margin:0 auto 10px;width:max-content;max-width:98%;padding:6px 6px 6px 14px;border:1px solid var(--line);background:var(--paper);border-radius:14px;box-shadow:0 8px 28px #192e6210;text-align:left}
-.read-aloud .lead{color:var(--accent);flex-shrink:0}
-.read-aloud .where{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin-right:8px;min-width:0}
-.read-aloud .where b{font-size:14px}
-.read-aloud .where small{font-size:12px;color:var(--soft)}
-.read-aloud .where small.error{color:var(--red)}
-.read-aloud button{height:36px;min-width:36px;padding:0 8px;justify-content:center}
-.read-aloud select{height:36px;width:76px}
-.section .line.reading{background:var(--tint);color:var(--ink);opacity:1;border-radius:6px;box-shadow:-6px 0 0 var(--tint),6px 0 0 var(--tint)}
+.article-content .section .line.reading,.article-content .section .line.reading .ln::before{color:var(--spoken);opacity:1}
+.section .line.sentence.reading{box-shadow:inset 3px 0 0 var(--spoken)}
+.spoken-hint{color:var(--spoken)}
 .reading-mode .line.context{cursor:pointer}
 .mistakes .study-tabs button{text-transform:capitalize}
 .mistakes .study-line input{max-width:100%}

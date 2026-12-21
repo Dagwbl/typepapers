@@ -14,7 +14,6 @@ import {spans,advance,simple,summary,aggregate,mark,newRun} from './academic.mjs
 import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, Cloud } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
-import ArticleAudio from './ArticleAudio.vue'
 import {onContextMenu,menuOpen} from './menu.js'
 import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint} from './session.mjs'
 import WritingStudio from './WritingStudio.vue'
@@ -382,9 +381,17 @@ function pausePractice(){
   closeWordLookup()
 }
 // Headphones: read the passage aloud from the current sentence; click a sentence to read from there.
+// Reading aloud always covers the whole body: a section or highlight scope switches to the paper first.
 function listen(){
   if(reading.value)return reader.end(),focus()
   pausePractice()
+  const from=target.value
+  if(info.value?.kind!=='paper'&&info.value?.kind!=='custom'&&allRows.value.length){
+    practiceRows(allRows.value,'Paper',{kind:'paper'},undefined,[...doneIds.value])
+    const i=sentences.value.indexOf(from)
+    // After the scope change settles (it ends any earlier reading).
+    return nextTick(()=>reader.start(i>=0?i:index.value))
+  }
   reader.start(index.value)
 }
 function readFrom(i){reader.start(i)}
@@ -871,9 +878,10 @@ function apply(){
 </template>
 <template #footer>
 <footer v-if="target">
-  <ArticleAudio :reader="reader" :total="sentences.length" :settings="options" :error="audioError" :status="naturalStatus"/>
-  <div v-if="!reading" class="hint" role="status">
-    <span v-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
+  <div class="hint" role="status">
+    <span v-if="reading&&audioError" class="error">{{audioError}}</span>
+    <span v-else-if="reading" class="spoken-hint"><Headphones/>Reading aloud · Sentence {{readingAt+1}} of {{sentences.length}} · Click any sentence to read from there · Esc or start typing to stop</span>
+    <span v-else-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
