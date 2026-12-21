@@ -1,5 +1,5 @@
 import {ref, shallowRef} from 'vue'
-import {isNatural, synthesize, playClip, naturalStatus} from './natural.js'
+import {isNatural, synthesize, prepare, playClip, naturalStatus} from './natural.js'
 
 // TypeWords sentence/handle contract, with local voices instead of recording URLs.
 export function usePlaySentenceAudio(settings) {
@@ -49,21 +49,26 @@ export function usePlaySentenceAudio(settings) {
     }
     function speakNatural(pass){
       if(id!==generation)return
-      synthesize(event.sentence, settings.voice, speed()).then(clip=>{
-        if(id!==generation)return
-        stopClip = playClip(clip, volume(), ()=>{
+      const pieces = synthesize(event.sentence, settings.voice, speed())
+      if(event.next) prepare([event.next], settings.voice, speed())
+      function play(k){
+        pieces[k].then(clip=>{
           if(id!==generation)return
-          stopClip=null
-          finish(pass, speakNatural)
+          stopClip = playClip(clip, volume(), ()=>{
+            if(id!==generation)return
+            stopClip=null
+            if(k+1<pieces.length) play(k+1)
+            else finish(pass, speakNatural)
+          })
+        }, err=>{
+          if(id!==generation)return
+          naturalStatus.value=''
+          if(!voices.value.length) return fail('Natural voice unavailable. Check your connection for the first download. '+err.message)
+          speak(pass)
+          audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
         })
-        if(event.next) synthesize(event.next, settings.voice, speed()).catch(()=>{})
-      }, err=>{
-        if(id!==generation)return
-        naturalStatus.value=''
-        if(!voices.value.length) return fail('Natural voice unavailable. Check your connection for the first download. '+err.message)
-        speak(pass)
-        audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
-      })
+      }
+      play(0)
     }
     if (isNatural(settings.voice)) return speakNatural(1)
     if (!voices.value.length) {

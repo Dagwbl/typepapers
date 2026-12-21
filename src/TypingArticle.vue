@@ -24,7 +24,7 @@ import {useTranslation,languages} from './translation'
 import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
-import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
+import {NATURAL_VOICES,NATURAL_PREFIX,prepare,warmUp} from './natural.js'
 import Space from './Space.vue'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
@@ -418,6 +418,12 @@ function queueSave(){
   timer=setTimeout(savePracticeData,250)
 }
 watch([typed,index,attempts,mask,concise,info],queueSave,{flush:'post'})
+// Natural voices take a few seconds per sentence. Prepare the current and next
+// sentence while the reader types, so playback starts at once.
+watch(()=>options.voice,voice=>warmUp(voice),{immediate:true})
+watch([index,sentences,()=>options.voice,()=>options.articleSoundSpeed,()=>options.articleSound],()=>{
+  if(options.articleSound)prepare([target.value,sentences.value[index.value+1]],options.voice,options.articleSoundSpeed)
+})
 window.addEventListener('pagehide',()=>{savePracticeData();syncNote()})
 function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
   if(!items.length)return

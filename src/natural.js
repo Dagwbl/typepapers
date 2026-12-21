@@ -71,24 +71,63 @@ async function answerCache({op, id, key, data}) {
   worker?.postMessage({type: 'cache-reply', id, data: reply}, reply ? [reply] : [])
 }
 
-export function synthesize(text, voice, speed) {
+// Split at clause breaks so the first part of a long sentence plays sooner.
+// Commas inside numbers (1,000) stay. Very short pieces join their neighbour.
+export function splitClauses(text) {
+  const pieces = text.split(/(?<=[;:\u2013\u2014]|,(?!\d))\s+/)
+  const out = []
+  let current = ''
+  for (const piece of pieces) {
+    current = current ? current + ' ' + piece : piece
+    if (current.length >= 40) { out.push(current); current = '' }
+  }
+  if (current) {
+    if (out.length && current.length < 25) out[out.length - 1] += ' ' + current
+    else out.push(current)
+  }
+  return out.length ? out : [text]
+}
+
+// Returns the cached parts for a sentence, creating requests for a new one.
+function parts(text, voice, speed, fresh) {
   const key = voice + '|' + speed + '|' + text
-  if (clips.has(key)) {
-    const clip = clips.get(key)
+  let clip = clips.get(key)
+  if (clip) {
     clips.delete(key)
     clips.set(key, clip)
     return clip
   }
-  const clip = new Promise((resolve, reject) => {
+  clip = splitClauses(text).map(part => {
     const id = ++nextId
-    requests.set(id, {resolve, reject})
-    if (!ready) status.value ||= 'Loading natural voice…'
-    connect().postMessage({type: 'speak', id, text, voice: voice.slice(NATURAL_PREFIX.length), speed})
+    const promise = new Promise((resolve, reject) => requests.set(id, {resolve, reject}))
+    fresh.push({id, text: part, voice: voice.slice(NATURAL_PREFIX.length), speed})
+    return {id, promise}
   })
   clips.set(key, clip)
-  clip.catch(() => clips.delete(key))
+  for (const {promise} of clip) promise.catch(() => { if (clips.get(key) === clip) clips.delete(key) })
   while (clips.size > 24) clips.delete(clips.keys().next().value)
   return clip
+}
+
+// Audio for a sentence the reader is waiting for: one promise per part, in order.
+export function synthesize(text, voice, speed) {
+  const fresh = [], clip = parts(text, voice, speed, fresh)
+  if (!ready) status.value ||= 'Loading natural voice…'
+  connect().postMessage({type: 'speak', ids: clip.map(c => c.id), jobs: fresh})
+  return clip.map(c => c.promise)
+}
+
+// Prepare sentences in the background. A new call replaces the previous batch.
+export function prepare(texts, voice, speed) {
+  if (!isNatural(voice)) return
+  const fresh = [], keep = []
+  for (const text of texts) if (text) for (const c of parts(text, voice, speed, fresh)) keep.push(c.id)
+  connect().postMessage({type: 'prepare', jobs: fresh, keep})
+}
+
+// Load the model and run one short inference before the first sentence.
+export function warmUp(voice) {
+  if (isNatural(voice)) connect().postMessage({type: 'load'})
 }
 
 let context
