@@ -1,0 +1,48 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals} from '../src/study.mjs'
+
+test('patterns preserve connectors and separate contrasting clauses',()=>{
+  const contrast=extractPattern('Although outcomes varied, most participants improved.')
+  assert.equal(contrast.pattern,'Although [prior finding], [contrasting finding].')
+  assert.equal(extractPattern('However, little is known about sleep.').pattern,'However, little is known about [open question].')
+  assert.equal(extractPattern('We found that feedback helps.').category,'Findings')
+  assert.equal(extractPattern('The results indicated that feedback helps.').category,'Findings')
+  assert.equal(extractPattern('To address this gap, we compared two groups.').category,'Motivation')
+  assert.equal(extractPattern('An ordinary sentence.'),null)
+})
+test('cloze blanks the phrase as a unit, never inside another word',()=>{
+  assert.deepEqual(makeCloze({phrase:'in',context:'Findings in context.'}),{before:'Findings ',answer:'in',after:' context.'})
+  const note={phrase:'is consistent with',context:'This is consistent with earlier work.'}
+  const gap=makeCloze(note)
+  assert.equal(gap.before+gap.answer+gap.after,note.context)
+  assert.equal(gap.answer,note.phrase)
+  assert.ok(matchesAnswer('  IS  consistent with ',gap.answer))
+  assert.ok(!matchesAnswer('consistent with',gap.answer))
+})
+test('whole-sentence and paraphrase notes still yield a gap',()=>{
+  assert.equal(makeCloze({phrase:'We found that timing matters.'}).answer,'We found that')
+  const gap=makeCloze({phrase:'a novel method',context:'An alternative approach.'})
+  assert.equal(gap.cue,'An alternative approach.')
+  assert.equal(gap.answer,'method')
+})
+test('recall ratings schedule in increasing order and reset lapses',()=>{
+  const now=new Date(2026,11,31,14).getTime()
+  const first=['again','hard','good','easy'].map(g=>schedule({},g,now))
+  assert.equal(first[0].due,now+600000)
+  assert.deepEqual(first.map(s=>s.days),[0,1,2,4])
+  assert.equal(dayKey(new Date(first[2].due)),'2027-01-02')
+  const second=schedule(first[2],'good',first[2].due)
+  assert.equal(second.days,5)
+  assert.equal(second.reviews,2)
+  assert.equal(schedule(second,'again').days,0)
+  assert.equal(schedule({days:300},'easy').days,365)
+  assert.throws(()=>schedule({},'unknown'))
+})
+test('weekly totals use local dates and count empty days',()=>{
+  const dates=recentDays(new Date(2027,0,2,0,1))
+  assert.equal(dates[0],'2026-12-27')
+  assert.equal(dates[6],'2027-01-02')
+  const result=totals([{sentences:1,ms:30},{},{sentences:2,hits:7,attempts:8,cloze:2,correct:1}])
+  assert.deepEqual(result,{sentences:3,ms:30,hits:7,attempts:8,cloze:2,correct:1,reviews:0})
+})

@@ -1,0 +1,769 @@
+<!-- Adapted from TypeWords TypingArticle.vue (GPL-3.0), 2026-12-20.
+     Replaced Nuxt stores, audio and book controls with a local PDF session. -->
+<script setup>
+import { shallowRef, reactive, watch, toRefs, ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import Workspace from './Workspace.vue'
+import {passageKey} from './learning.mjs'
+import {Sun} from 'lucide-vue-next'
+import ArticleList from './ArticleList.vue'
+import Report from './Report.vue'
+import {extractPattern} from './study.mjs'
+import {spans,advance,simple,summary,aggregate,mark,newRun} from './academic.mjs'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, X, Eye, EyeOff, Search, Check, CornerDownLeft } from 'lucide-vue-next'
+import PracticeLayout from './PracticeLayout.vue'
+import Mistakes from './Mistakes.vue'
+import ArticleAudio from './ArticleAudio.vue'
+import {onContextMenu,menuOpen} from './menu.js'
+import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint} from './session.mjs'
+import WritingStudio from './WritingStudio.vue'
+import {dayKey} from './study.mjs'
+import PaperTools from './PaperTools.vue'
+import WordLookupPopover from './WordLookupPopover.vue'
+import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
+import {useTranslation,languages} from './translation'
+import {getShortcutKey} from './shortcuts.mjs'
+import {onTyping, del} from './typing.mjs'
+import {usePlaySentenceAudio,useKeySounds} from './speech.js'
+import Space from './Space.vue'
+import TypingWord from './TypingWord.vue'
+const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
+const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
+const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
+  autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,
+  references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
+const {ignoreCase,mask,size,serif}=toRefs(options)
+const {playSentenceAudio,stop,speaking,audioError,voices}=usePlaySentenceAudio(options)
+const typed=ref(''), mistake=ref(''), expected=ref('')
+let saveOptions=()=>{}, started=false, announced=false
+function configure(json,remember){
+  try {
+    const values=JSON.parse(json||'{}')
+    for(const key of Object.keys(options)){
+      if(typeof values[key]===typeof options[key]) options[key]=values[key]
+    }
+  } catch {}
+  if(!json?.includes('wordSound'))options.wordSound=options.articleSound
+  saveOptions=remember
+}
+watch(options,()=>saveOptions(JSON.stringify(options)))
+watch(mask,()=>nextTick(()=>positionSentence()))
+watch(()=>options.articleSound, enabled=>{if(!enabled) {stop();audioError.value=""} else announced=false})
+const attempts=ref(0), hits=ref(0), elapsed=ref(0), focused=ref(false)
+let save=()=>{}, raw='', last=0
+const target=computed(()=>sentences.value[index.value] || '')
+const done=computed(()=>!!target.value && typed.value===target.value)
+const final=computed(()=>index.value===sentences.value.length-1)
+const workspace=ref()
+function openWorkspace(name='Today',row){
+  savePracticeData()
+  workspace.value?.open(name,row)
+}
+function favorite(row){
+  if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
+  workspace.value?.saveEntry(row)
+}
+const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref(''),request=ref('')
+const ranges=computed(()=>spans(target.value,options))
+const stats=computed(()=>summary(run.value,sentences.value.length,attempts.value,hits.value,elapsed.value))
+const progress=computed(()=>100*stats.value.completed/(stats.value.total||1))
+const globalWords=ref([]),pattern=computed(()=>extractPattern(sample.value))
+function pickSection(name){
+  const section=sections.value.findIndex(s=>s.name.toLowerCase()===name.toLowerCase())
+  if(!allRows.value.length)return
+  if(name!=='Paper'&&section>=0){
+    const s=sections.value[section]
+    practiceRows(s.rows,s.name,{kind:'section',section})
+  }else{
+    practiceRows(allRows.value,'Paper',{kind:'paper'})
+    if(name!=='Paper')flash('Section unavailable. Showing the whole paper.')
+  }
+}
+function restart(){
+  if(!stats.value.complete&&attempts.value&&!window.confirm('Reset this attempt and start over?'))return
+  run.value=newRun()
+  attempts.value=hits.value=elapsed.value=0
+  go(0,false)
+  save(0)
+  queueSave()
+}
+function firstUnfinished(){
+  const i=sentences.value.findIndex((_,n)=>!run.value.finished.includes(n))
+  if(i>=0&&(i!==index.value||done.value||run.value.partial))go(i)
+}
+function showReport(){if(target.value)report.value.open()}
+function showQueue(){savePracticeData();if(bridge.value.library)queue.value.open()}
+function saveGlobal(item){
+  bridge.value.library?.rate(item.word,item.status,item.state)
+  const local=mistakes.value.find(m=>m.word===item.word)
+  if(local){local.status=item.status;local.state=item.state;saveWords()}
+}
+function vocabulary(){
+  savePracticeData()
+  const lib=bridge.value.library
+  globalWords.value=lib?aggregate(lib.vocabulary(),lib.state):mistakes.value
+  book.value.open()
+}
+function addWord(raw,row,status){
+  const word=raw.toLowerCase()
+  if(!/^[\p{L}][\p{L}'-]{0,71}$/u.test(word)||info.value?.kind==='custom')return flash('Choose a word from a PDF.')
+  const source={id:fingerprint(row.text),page:row.page,key:row.key}
+  const state=bridge.value.library?.state(word)?.state||mistakes.value.find(m=>m.word===word)?.state||{}
+  let item=mistakes.value.find(m=>m.word===word)
+  if(!item){
+    item={word,errors:0,last:Date.now(),source,status,state}
+    mistakes.value.push(item)
+  }else{item.status=status;item.source=source;item.last=Date.now()}
+  saveGlobal(item)
+  flash(status==='active'?'Added to vocabulary':'Word ignored')
+}
+async function example(src){
+  if(src.pdf===bridge.value.library?.key)return mistakeContext({source:src})?.text
+  try{
+    const {text,blocks}=await bridge.value.library.example(src.pdf)
+    return window.parsePaper(text,blocks,true).flatMap(s=>s.rows).find(r=>fingerprint(r.text)===src.id||fingerprint(window.cleanProse(r.text))===src.id)?.text
+  }catch{return ''}
+}
+function analyze(row){sample.value=row.text;analysis.value.showModal()}
+async function grammar(){
+  try{await bridge.value.copy(sample.value);bridge.value.library.grammar()}
+  catch{flash('Could not open grammar service')}
+}
+function menuTranslation(text){hide();request.value=text;consent.value.showModal()}
+
+
+const rows=computed(()=>{
+  const first=Math.max(0,index.value-4)
+  return sentences.value.slice(first,index.value+7).map((text,i)=>({text,id:first+i}))
+})
+const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
+const accuracy=computed(()=>attempts.value?Math.round(100*hits.value/attempts.value):100)
+const time=computed(()=>[Math.floor(elapsed.value/60000),Math.floor(elapsed.value/1000)%60].map(x=>String(x).padStart(2,'0')).join(':'))
+const words=computed(()=>Array.from(target.value.matchAll(/\S+/g), m=>{
+  const end=m.index+m[0].length
+  return {start:m.index,word:m[0],input:typed.value.slice(m.index,end),type:'word',nextSpace:end<target.value.length,
+    current:typed.value.length>=m.index && typed.value.length<=end,space:typed.value.length===end,
+    badSpace:!!mistake.value && typed.value.length===end}
+}))
+const results=computed(()=>{
+  const q=query.value.trim().toLowerCase()
+  const found=[]
+  for(let i=0;i<sentences.value.length && found.length<100;i++){
+    if(/^\d+$/.test(q)?i+1===Number(q):sentences.value[i].toLowerCase().includes(q)) found.push(i)
+  }
+  return found
+})
+function setTitle(value){title.value=value}
+function showError(value){message.value=value}
+const studio=ref(),paperTools=ref(),sections=shallowRef([]),sourceRows=shallowRef([]),scope=ref('Paper')
+const bridge=shallowRef({highlights:async()=>[],writable:false})
+const currentRow=computed(()=>sourceRows.value[index.value])
+const sourceName=computed(()=>{
+  const row=currentRow.value
+  if(!row)return 'Paper practice'
+  const name=scope.value==='Paper'?row.section:scope.value
+  const label=row.label||(Number.isInteger(row.page)?row.page+1:'')
+  return [name,label?'p. '+label:''].filter(Boolean).join(' · ')
+})
+let paperPosition=0,rememberPaper=()=>{}
+const layout=ref(),player=ref(),book=ref(),concise=ref(false),notice=ref('')
+const mistakes=ref([])
+const sound=useKeySounds(options)
+const allRows=computed(()=>sections.value.flatMap(s=>s.rows))
+const originalRows=computed(()=>new Map(allRows.value.map(r=>[fingerprint(r.text),r])))
+const info=shallowRef(null)
+const nextSection=computed(()=>info.value?.kind==='section'?sections.value[info.value.section+1]?.name:null)
+const passage=computed(()=>passageKey(bridge.value.library?.key||'',info.value,signature.value))
+const signature=computed(()=>fingerprint(sentences.value.join('\n')))
+let timer,notifyTimer,dirtyWords=false,starting=false
+function flash(text){
+  notice.value=text
+  clearTimeout(notifyTimer)
+  notifyTimer=setTimeout(()=>notice.value='',3000)
+}
+function saveWords(){
+  dirtyWords=true
+  savePracticeData()
+}
+function wrong(offset){
+  const ledger=run.value
+  ledger.difficult[index.value]=(ledger.difficult[index.value]||0)+1
+  if(info.value?.kind==='custom'||!options.collectWrong)return
+  if(options.sentenceErrors)workspace.value?.saveEntry(currentRow.value,'mistake')
+  const miss=wrongWord(target.value,offset)
+  if(!miss||options.ignoreSimple&&simple.has(miss.word))return
+  const shared=bridge.value.library?.state(miss.word)
+  if(shared?.status==='ignored')return
+  const prior=mistakes.value.find(item=>item.word===miss.word)
+  if(prior&&shared)Object.assign(prior,shared)
+  const row=currentRow.value
+  const entry=recordWrong(mistakes.value,miss.word,{id:fingerprint(row.text),page:row.page,key:row.key})
+  if(entry){
+    if(shared&&!prior)entry.state={...shared.state,due:Date.now(),days:0}
+    ledger.errors[miss.word]=(Object.hasOwn(ledger.errors,miss.word)?ledger.errors[miss.word]:0)+1
+    bridge.value.library?.rate(entry.word,entry.status,entry.state)
+    dirtyWords=true
+  }
+}
+function mistakeContext(item){
+  const id=(item.sources?.find(s=>s.pdf===bridge.value.library?.key)||item.source).id
+  return originalRows.value.get(id)||sourceRows.value.find(r=>fingerprint(r.text)===id||fingerprint(window.cleanProse(r.text))===id)
+}
+function practiceMistakes(items,scheduled){
+  if(workspace.value)return workspace.value.reviewWords(items,scheduled)
+  const cards=items.map(item=>{
+    const row=mistakeContext(item)||(item.example?{text:item.example}:null)
+    const src=item.sources?.find(s=>s.pdf===bridge.value.library?.key)||item.sources?.[0]
+    return {phrase:item.word,context:row?.text||item.word,row,category:'Vocabulary',source:src?.title||title.value,
+      pronounce:()=>playWordAudio(item.word),load:!row&&src?()=>example(src):null,
+      state:item.state,rate:state=>{
+        const shared=bridge.value.library?.state(item.word)
+        if(shared&&((shared.state.reviews||0)!==(item.state.reviews||0)||shared.status!=='active'))return false
+        item.state=state;saveGlobal(item);return true
+      }}
+  })
+  studio.value.drill(cards,scheduled)
+}
+function toggleConciseMode(){
+  concise.value=!concise.value
+  layout.value.hide()
+  focus()
+  nextTick(()=>positionSentence())
+}
+function pausePractice(){
+  stopAudio()
+  closeWordLookup()
+}
+function listen(){
+  pausePractice()
+  player.value.open(index.value)
+}
+function suspendPractice(){
+  workspace.value?.suspend()
+  player.value?.pause()
+  pausePractice()
+  savePracticeData()
+}
+function contextMenu(e,i){
+  pausePractice()
+  const row=sourceRows.value[i]
+  onContextMenu(e,row,{
+    lookup:(node,word)=>onArticleWordClick({currentTarget:node,stopPropagation(){}},word),
+    say:playWordAudio,
+    play:()=>playSentenceAudio({sentence:row.text,handle:true}),
+    favorite:()=>favorite(row),imitate:()=>openWorkspace('Imitate',row),
+    add:(word,status)=>addWord(word,row,status),translate:menuTranslation,analyze:()=>analyze(row),
+    jump:offset=>{
+      go(i)
+      run.value.partial=offset>advance(ranges.value,0)
+      typed.value=row.text.slice(0,advance(ranges.value,offset));queueSave()
+      nextTick(()=>document.querySelector('.current')?.scrollIntoView({block:'center'}))
+    },
+    collect:phrase=>paperTools.value.collect({row,phrase}),
+    cloze:phrase=>studio.value.drill([{row,phrase,context:row.text}]),
+    copy:async text=>{
+      try{
+        if(bridge.value.copy)bridge.value.copy(text)
+        else await navigator.clipboard.writeText(text)
+        flash('Copied')
+      }catch{flash('Could not copy text')}
+    },
+    openPDF:async()=>{
+      try{await bridge.value.openPDF(row.page,row.key)}catch{flash('Could not open the PDF')}
+    },focus
+  })
+}
+function connectPaper(api){
+  bridge.value=api
+  mistakes.value=api.storage?.mistakes()||[]
+}
+
+// TypeWords stores section, sentence, word and statistics together.
+// The offset also preserves a partially typed word without persisting its text.
+function savePracticeData(){
+  clearTimeout(timer)
+  const storage=bridge.value.storage
+  if(!storage)return
+  try{
+    if(dirtyWords){storage.saveWords(mistakes.value);dirtyWords=false}
+    if(starting||!info.value||!target.value||info.value.kind==='custom')return
+    const point={run:run.value,total:sentences.value.length,signature:signature.value,info:info.value,index:index.value,id:fingerprint(target.value),key:currentRow.value.key,
+      offset:typed.value.length,mask:mask.value,concise:concise.value,
+      baseline,recorded,attempts:attempts.value,hits:hits.value,elapsed:elapsed.value}
+    storage.persist(sourceKey(info.value),point)
+  }catch{flash('Could not save progress locally')}
+}
+function queueSave(){
+  if(starting)return
+  clearTimeout(timer)
+  timer=setTimeout(savePracticeData,250)
+}
+watch([typed,index,attempts,mask,concise,info],queueSave,{flush:'post'})
+window.addEventListener('pagehide',savePracticeData)
+function practiceRows(items,label,descriptor={kind:'custom'},point){
+  if(!items.length)return
+  if(!starting)savePracticeData()
+  starting=true
+  hide()
+  if(descriptor.part && !point)descriptor={...descriptor,part:fingerprint(descriptor.part)}
+  const saved=point||bridge.value.storage?.point(sourceKey(descriptor))
+  const restored=resumeWithCitations(items,saved)
+  info.value=descriptor
+  scope.value=label
+  sourceRows.value=items
+  sentences.value=items.map(r=>r.text)
+  run.value=restored?.signature===signature.value&&restored.run?restored.run:newRun()
+  const full=descriptor.kind==='paper'
+  save=full?i=>{paperPosition=i;rememberPaper(i)}:()=>{}
+  if(restored){
+    attempts.value=restored.attempts
+    hits.value=restored.hits
+    elapsed.value=restored.elapsed
+    mask.value=restored.mask
+    concise.value=restored.concise
+  }else{
+    attempts.value=hits.value=elapsed.value=0
+    if(saved)flash('Source changed. Starting a fresh sentence.')
+  }
+  go(restored?.index??(full?Math.min(paperPosition,items.length-1):0),false)
+  if(restored){
+    run.value.partial=!!restored.run?.partial
+    if(!restored.run&&restored.recorded&&restored.input===target.value)mark(run.value,index.value,true)
+    typed.value=target.value.slice(0,advance(ranges.value,restored.input.length))
+    baseline=restored.baseline
+    recorded=restored.recorded&&run.value.finished.includes(index.value)
+    if(typed.value)nextTick(()=>document.querySelector('.current')?.scrollIntoView({block:'nearest'}))
+  }
+  starting=false
+  queueSave()
+}
+async function startPractice(text,position=0,remember=()=>{},blocks=[]){
+  raw=text||''
+  paperPosition=position
+  rememberPaper=remember
+  sections.value=window.parsePaper(raw,blocks,true)
+  if(!sections.value.length && blocks.length)sections.value=window.parsePaper(raw,[],true)
+  const storage=bridge.value.storage
+  const latest=storage?.load()
+  const saved=latest?storage.point(latest):null
+  const desc=saved?.info
+  if(desc?.kind==='section'){
+    const section=sections.value[desc.section]
+    if(section && resumeWithCitations(section.rows,saved))return practiceRows(section.rows,section.name,desc,saved)
+  }
+  if(desc?.kind==='highlights'){
+    try{
+      const annotations=await bridge.value.highlights()
+      let items=window.highlightedRows(annotations,allRows.value,desc.color,desc.expand)
+      if(desc.single)items=items.filter(r=>r.key===desc.single && fingerprint(r.text)===desc.part)
+      if(resumeWithCitations(items,saved))return practiceRows(items,desc.single?'Highlight':'Highlights',desc,saved)
+    }catch{}
+  }
+  if(desc && desc.kind!=='paper')flash('Saved passage unavailable. Returned to the paper.')
+  if(!sections.value.length)return showError('No readable text found. Try highlights, paste a passage using Edit text or use OCR.')
+  practiceRows(allRows.value,'Paper',{kind:'paper'})
+}
+function chooseSource(mode){paperTools.value.choose(mode,info.value||{})}
+
+function collect(){paperTools.value.collect()}
+function study(page){studio.value.open(page)}
+let baseline={attempts:0,hits:0,ms:0},recorded=false
+function recordCompletion(){
+  if(recorded)return
+  recorded=true
+  if(!mark(run.value,index.value,!run.value.partial))return
+  bridge.value.study?.count(dayKey(),{sentences:1,attempts:attempts.value-baseline.attempts,hits:hits.value-baseline.hits,ms:elapsed.value-baseline.ms})
+}
+defineExpose({pickSection,suspendPractice,configure,stopAudio,setTitle,showError,startPractice,connectPaper,chooseSource})
+function focus(){
+  if(!document.querySelector('dialog[open]')) input.value?.focus({preventScroll:true})
+}
+function play(handle=true){
+  announced=true
+  playSentenceAudio({sentence:target.value,handle})
+}
+function replay(){play();focus()}
+function stopAudio(){stop();announced=false;last=0}
+function positionSentence(smooth=false){
+  const main=document.querySelector('main')
+  const row=document.getElementById('target')
+  if(!main || !row) return
+  const area=main.getBoundingClientRect()
+  const rect=row.getBoundingClientRect()
+  const offset=Math.max(18,(area.height-rect.height)*.43)
+  main.scrollBy({top:rect.top-area.top-offset,behavior:smooth?'smooth':'instant'})
+}
+function go(i,persist=true,automatic=false){
+  if(persist&&i!==index.value){
+    if(!done.value)mark(run.value,index.value,false)
+    for(let skipped=index.value+1;skipped<i;skipped++)mark(run.value,skipped,false)
+  }
+  run.value.partial=false
+  closeWordLookup()
+  revealed.value=false
+  const old=document.getElementById('target')?.getBoundingClientRect().top
+  stopAudio()
+  baseline={attempts:attempts.value,hits:hits.value,ms:elapsed.value}
+  recorded=false
+  index.value=i
+  message.value=''
+  typed.value=target.value.slice(0,advance(ranges.value,0));mistake.value=''
+  if(!automatic) last=0
+  if(persist) save(i)
+  if(started || persist || mask.value || options.autoPlayFirstSentence) { started=true; play(mask.value) }
+  nextTick(()=>{
+    focus()
+    const prior=document.querySelector('.prior')
+    if(automatic && prior && old!=null){
+      document.querySelector('main').scrollBy(0,prior.getBoundingClientRect().top-old)
+    }
+    positionSentence(automatic)
+  })
+}
+function nextSentence(automatic=false){
+  if(final.value){
+    if(!done.value)mark(run.value,index.value,false)
+    savePracticeData()
+    return showReport()
+  }
+  go(index.value+1,true,automatic)
+}
+function next(){nextSentence()}
+function backspace(){
+  const wasDone=done.value
+  if(!mistake.value){
+    const remaining=del(typed.value,options.ignoreSymbol,ranges.value)
+    typed.value=target.value.slice(0,advance(ranges.value,remaining.length))
+    if(typed.value.length===advance(ranges.value,0)){run.value.partial=false;if(!run.value.finished.includes(index.value))recorded=false}
+  }
+  mistake.value=''
+  if(wasDone) save(index.value)
+}
+function type(e){
+  if(e.isComposing) return
+  layout.value.hide()
+  closeWordLookup()
+  revealed.value=false
+  const value=e.target.value
+  e.target.value=''
+  if(!value || done.value) return
+  started=true
+  if(!announced) play(false)
+  const now=performance.now()
+  if(last) elapsed.value+=Math.min(10000,now-last)
+  last=now
+  for(const letter of value.normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—−]/g,'-').split('')){
+    if(typed.value.length===advance(ranges.value,0) && letter===' ') continue
+    const result=onTyping(target.value,typed.value,letter,options,ranges.value)
+    attempts.value++
+    mistake.value=result.wrong
+    expected.value=result.expected
+    sound(!!mistake.value)
+    if(mistake.value){wrong(result.offset);break}
+    hits.value++
+    typed.value=result.input
+    if(done.value){
+      recordCompletion()
+      if(stats.value.complete||final.value){
+        if(stats.value.complete&&!run.value.saved&&info.value.kind!=='custom'){
+          run.value.id=Date.now()
+          const {id}=run.value
+          try{bridge.value.library?.report({...stats.value,id,date:id,scope:scope.value,passage:passage.value});run.value.saved=true}
+          catch{flash('Could not save report')}
+        }
+        savePracticeData()
+        showReport()
+      }else if(options.autoAdvance)nextSentence(true)
+      else save(final.value?0:index.value+1)
+      return
+    }
+  }
+  nextTick(()=>{
+    const caret=document.querySelector('.current .word-end, .current .wait:not(.opacity-0)')
+    const main=document.querySelector('main')
+    if(!caret) return
+    const bounds=main.getBoundingClientRect()
+    const rect=caret.getBoundingClientRect()
+    if(rect.bottom>bounds.bottom-16 || rect.top<bounds.top+12)
+      caret.scrollIntoView({block:'center',behavior:'smooth'})
+  })
+}
+const help=ref(), revealed=ref(false)
+const {requested,consent,translated,visible,auto,error,hide,toggle,translate}=useTranslation(target,options)
+watch([visible,translated],()=>nextTick(()=>positionSentence()))
+function playWordAudio(word){
+  playSentenceAudio({sentence:word,handle:true,word:true})
+  focus()
+}
+function onArticleWordClick(e,wordText){
+  lookupWord(e,wordText,options.wordSound?playWordAudio:undefined)
+  focus()
+}
+function lookupCurrent(){
+  const active=document.querySelector('.current .word-wrap')
+  const word=words.value.find(w=>w.current)
+  if(active && word) onArticleWordClick({currentTarget:active,stopPropagation(){}},word.word)
+}
+function toggleDictation(){
+  mask.value=!mask.value
+  focus()
+}
+watch(mask,enabled=>{
+  revealed.value=false
+  closeWordLookup()
+  if(enabled && target.value && !speaking.value) play()
+})
+function showWord(){
+  if(mask.value) revealed.value=!revealed.value
+  focus()
+}
+function findSentence(){
+  query.value=''
+  picker.value.showModal()
+}
+const shortcuts=[
+  ['Alt+Y','Today',()=>openWorkspace()],
+  ['Alt+N','Sentence notebook',()=>openWorkspace('Notebook')],
+  ['Alt+I','Imitate this sentence',()=>openWorkspace('Imitate',currentRow.value)],
+  ['Alt+U','Vocabulary practice',()=>openWorkspace('Words')],
+  ['Alt+Z','Save sentence',()=>favorite(currentRow.value)],
+  ['Ctrl+Space','Replay sentence',replay],
+  ['Alt+⬅','Previous sentence',()=>{if(index.value)go(index.value-1)}],
+  ['Alt+➡','Next sentence',next],
+  ['Alt+F','Toggle focus mode',toggleConciseMode],
+  ['Alt+M','Library vocabulary',vocabulary],
+  ['Alt+Q','Practice queue',showQueue],
+  ['Alt+B','Practice report',showReport],
+  ['Alt+L','Listen continuously',listen],
+  ['Alt+R','Retry sentence',()=>go(index.value)],
+  ['Alt+D','Toggle dictation',toggleDictation],
+  ['Alt+H','Reveal or hide current word',showWord],
+  ['Alt+W','Look up current word',lookupCurrent],
+  ['Alt+T','Show or hide translation',toggle],
+  ['Alt+A','Writing patterns',()=>study('Patterns')],
+  ['Alt+C','Cloze current sentence',()=>study('Cloze')],
+  ['Alt+V','Review phrases',()=>study('Review')],
+  ['Alt+G','Learning statistics',()=>study('Statistics')],
+  ['Alt+S','Choose a section or highlights',()=>chooseSource()],
+  ['Alt+P','Collect a phrase',collect],
+  ['Alt+J','Find a sentence',findSentence],
+  ['Alt+E','Edit text',edit],
+  ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
+  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
+]
+function key(e){
+  if(e.isComposing || menuOpen() || document.querySelector('dialog[open]') || !target.value) return
+  const shortcut=shortcuts.find(([binding])=>binding===getShortcutKey(e))
+  if(shortcut){
+    e.preventDefault()
+    e.stopPropagation()
+    if(!e.repeat) shortcut[2]()
+    return
+  }
+  if(e.key==='Backspace' && e.target===input.value){e.preventDefault();backspace();return}
+
+  if(e.metaKey || e.ctrlKey || e.altKey) return
+  if(e.key==='Enter' && e.target===input.value){e.preventDefault(); if(done.value) next()}
+  if(e.key.length===1 && e.target!==input.value && !(e.key===' ' && e.target.closest('button'))) focus()
+  if(e.target===input.value && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault()
+}
+onMounted(()=>window.addEventListener('keydown',key))
+onUnmounted(()=>window.removeEventListener('keydown',key))
+function windowText(){return window.paperText(raw,false)}
+function edit(){
+  stopAudio()
+  source.value.value=sentences.value.join('\n')
+  editor.value.showModal()
+}
+function apply(){
+  const el=source.value
+  const selection=el.value.slice(el.selectionStart,el.selectionEnd).trim()
+  const edited=window.splitPaper(window.paperText(selection||el.value,false))
+  if(!edited.length) return el.focus()
+  editor.value.close()
+  practiceRows(edited.map(text=>({text,section:'Custom passage'})),'Custom passage')
+}
+</script>
+<template>
+<PracticeLayout ref="layout" :concise="concise" :progress="progress" @exit="toggleConciseMode">
+<template #header>
+<header>
+  <strong><img src="icon.svg" alt="">Type Papers</strong>
+  <div class="stats" v-if="target">
+    <span title="Active typing time"><Timer/>{{time}}</span>
+    <span title="Words per minute"><Gauge/>{{speed}} <small>WPM</small></span>
+    <span title="Accuracy"><Crosshair/>{{accuracy}}%</span>
+  </div>
+  <nav>
+    <button v-if="bridge.library?.journal" id="today9" class="selected" title="Today and writing workspace (Alt + Y)" @click="openWorkspace()"><Sun/><span>Today</span></button>
+    <button v-if="bridge.library" id="queue" title="Practice queue (Alt + Q)" @click="showQueue"><Library/></button>
+    <button id="report" title="Practice report (Alt + B)" @click="showReport"><ChartColumn/></button>
+    <button id="study" title="Writing practice (Alt + A)" @click="study('Patterns')"><GraduationCap/><span>Writing</span></button>
+    <button id="sources" title="Sections and highlights (Alt + S)" @click="chooseSource()"><Layers/><span>Practice from</span></button>
+    <button id="collect" title="Collect a phrase (Alt + P)" :disabled="!target" @click="collect"><NotebookPen/><span>Collect</span></button>
+    <button id="mistakes" title="Library vocabulary (Alt + M)" @click="vocabulary"><SpellCheck/></button>
+    <button id="listen" title="Listen continuously (Alt + L)" :disabled="!target" @click="listen"><Headphones/></button>
+    <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
+    <button id="keys" title="Keyboard shortcuts (Alt + K)" @click="help.showModal()"><Keyboard/></button>
+    <button id="edit" title="Edit text" @click="edit"><PencilLine/><span>Edit text</span></button>
+    <button title="Practice settings" @click="settings.showModal();stop()"><Settings2/></button>
+  </nav>
+  <div class="track" role="progressbar" aria-label="Completed sentences" :aria-valuenow="stats.completed" :aria-valuemax="stats.total" :title="stats.completed+' of '+stats.total+' sentences completed'"><div :style="{width:progress+'%'}"></div></div>
+</header>
+</template>
+<template #practice>
+<main @scroll="closeWordLookup" @click="focus" :style="{'--size':size+'px'}">
+  <div class="typing-article">
+    <div class="eyebrow">{{sourceName}}</div>
+    <h1>{{title}}</h1>
+    <p v-if="message" role="status">{{message}}</p>
+    <div v-else class="article-content" :class="{dictation:mask,serif}">
+      <input ref="input" class="mobile-input" id="input" aria-label="Type the current sentence"
+        @beforeinput="e=>{if(e.inputType==='deleteContentBackward'){e.preventDefault();backspace()}}" autocomplete="off" spellcheck="false" autocapitalize="off"
+        @input="type" @focus="focused=true" @blur="focused=false;last=0"/>
+      <article :class="{focused}">
+        <div class="section">
+          <template v-for="row in rows" :key="row.id">
+          <span v-if="row.id===index" class="sentence" @contextmenu="contextMenu($event,row.id)" :class="{invalid:mistake}" id="target" :aria-label="mask?'Dictation':target">
+            <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
+              <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="onArticleWordClick($event,word.word)">
+                <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)"/>
+                <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
+              </span>
+              <Space v-if="word.nextSpace" :is-wrong="word.badSpace" :is-wait="word.space" :dictation="mask"/>
+            </span>
+            <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
+              <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}
+              <button v-if="error" @click="translate(false,requested)">Retry</button>
+              <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
+            </span>
+          </span>
+          <button v-else-if="!mask" class="context" :class="{prior:row.id===index-1, past:row.id<index}" @click.stop="go(row.id)" @contextmenu="contextMenu($event,row.id)"><span v-for="m in Array.from(row.text.matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></button>
+          </template>
+        </div>
+      </article>
+    </div>
+  </div>
+</main>
+</template>
+<template #footer>
+<footer v-if="target">
+  <div class="hint" role="status">
+    <span v-if="mask && mistake" class="error">Try again · Alt + H reveals the word</span>
+    <span v-else-if="mistake" class="error">Try again · Type {{expected===' '?'a space':'“'+expected+'”'}}</span>
+    <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
+    <span v-else-if="audioError" class="error">{{audioError}}</span>
+    <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
+    <span v-else><Keyboard/>{{!focused?'Click the passage to type':typed?'Keep typing':'Start typing the first word'}}</span>
+  </div>
+  <div class="dock">
+    <button id="jump" title="Find a sentence" @click="findSentence()"><List/>{{index+1}} <small>/ {{sentences.length}}</small></button>
+    <i></i>
+    <button id="prev" title="Previous sentence (Alt + Left)" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
+    <button id="play" :class="{selected:speaking}" title="Replay sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
+    <button v-if="speaking" title="Stop reading" @click="stop();focus()"><Square/></button>
+    <button v-else title="Toggle automatic read-aloud" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><VolumeX v-if="!options.articleSound"/><span v-else class="auto">Auto</span></button>
+    <button id="repeat" title="Retry sentence" @click="go(index)"><RotateCcw/></button>
+    <button id="lookup" title="Look up current word (Alt + W)" @click.stop="lookupCurrent"><BookOpen/></button>
+    <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
+    <button v-if="mask" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
+    <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
+    <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
+  </div>
+</footer>
+</template>
+</PracticeLayout>
+<div v-if="notice" class="notice" role="status">{{notice}}</div>
+<ArticleList v-if="bridge.library" ref="queue" :library="bridge.library" :section="currentRow?.section" @pause="pausePractice" @focus="focus"/>
+<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" @pause="pausePractice" @focus="focus" @restart="restart" @resume="firstUnfinished" @go="go" @vocab="vocabulary" @next="queue.next()"/>
+<dialog ref="analysis" class="study-dialog" @close="focus">
+  <h2>Sentence analysis<button title="Close" @click="analysis.close()"><X/></button></h2>
+  <div class="example">{{sample}}</div>
+  <p>{{sample.split(/\s+/).length}} words · {{pattern?.category||'No matching writing pattern'}}</p>
+  <h3 v-if="pattern">{{pattern.pattern}}</h3>
+  <button v-if="pattern" class="primary" @click="analysis.close();studio.drill([{phrase:pattern.phrase,context:sample}])">Practice expression</button>
+  <p v-if="bridge.library">For grammar analysis, copy this sentence and open Enpuz. Paste it there only if you want to share it.</p>
+  <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
+</dialog>
+<Mistakes ref="book" :library="bridge.library" :example="example" :items="globalWords" :context="mistakeContext" @focus="focus" @pause="pausePractice" @practice="practiceMistakes" @change="saveGlobal" @speak="playWordAudio"/>
+<ArticleAudio ref="player" :sentences="sentences" :settings="options" :play="playSentenceAudio" :stop="stop" :error="audioError" @focus="focus"/>
+<Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="vocabulary" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
+<WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
+<PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
+<WordLookupPopover @play="playWordAudio"/>
+<dialog ref="consent" class="settings" @close="request='';focus()">
+  <h2>Translate from English<button title="Close" @click="consent.close()"><X/></button></h2>
+  <label>Translate into<select v-model="options.language"><option v-for="(name,id) in languages" :key="id" :value="id">{{name}}</option></select></label>
+  <p v-if="request">Send “{{request}}” to MyMemory for online translation? Avoid sharing confidential text.</p><p v-else>MyMemory receives the current sentence online. Choose “As I practice” to also send each new sentence you select in this tab. Avoid sharing confidential text.</p>
+  <p>Use the translation button again to stop. Translations are cached only in this tab.</p>
+  <div class="buttons"><button id="once" @click="translate(false,request||target)">Translate once</button><button v-if="!request" id="continuous" class="primary" @click="translate(true)">As I practice</button></div>
+</dialog>
+<dialog ref="help" class="settings" @close="focus">
+  <h2>Keyboard shortcuts<button title="Close" @click="help.close()"><X/></button></h2>
+  <div v-for="[binding,label] in shortcuts" :key="binding" class="shortcut"><span>{{label}}</span><kbd>{{binding}}</kbd></div>
+  <p>Click a word for offline definitions. In dictation, hover to reveal one word or use Alt + H.</p>
+</dialog>
+
+<dialog ref="editor" @close="focus">
+  <h2>Edit practice text<button title="Close" @click="editor.close()"><X/></button></h2>
+  <p>Practice the entire text or select a passage. Changes only apply to this tab.</p>
+  <textarea ref="source" id="source" rows="12" spellcheck="false" aria-label="Practice text"></textarea>
+  <div class="buttons"><button @click="source.value=windowText()">Full PDF text</button><button class="primary" id="apply" @click="apply">Practice passage</button></div>
+</dialog>
+<dialog ref="picker" @close="focus">
+  <h2>Jump to sentence<button title="Close" @click="picker.close()"><X/></button></h2>
+  <label><Search/><input id="search" type="search" autofocus v-model="query" placeholder="Search text or enter a sentence number"></label>
+  <div id="list">
+    <button v-for="i in results" :key="i" :class="{selected:index===i}" @click="picker.close();go(i)"><small>{{run.finished.includes(i)?'✓ ':run.skipped.includes(i)?'↷ ':''}}{{i+1}}</small>{{sentences[i]}}</button>
+    <p v-if="!results.length">No matches</p>
+  </div>
+</dialog>
+<dialog ref="settings" class="settings" @close="focus();positionSentence()">
+  <h2>Practice settings<button title="Close" @click="settings.close()"><X/></button></h2>
+  <label>Read aloud in copy mode<input type="checkbox" v-model="options.articleSound"></label>
+  <label>Local voice<select v-model="options.voice">
+    <option value="">Automatic · English</option>
+    <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{v.name}}</option>
+  </select></label>
+  <label>Speed · {{options.articleSoundSpeed}}×<input type="range" min="0.5" max="2" step="0.1" v-model.number="options.articleSoundSpeed"></label>
+  <label>Volume · {{options.articleSoundVolume}}%<input type="range" min="0" max="100" v-model.number="options.articleSoundVolume"></label>
+  <button @click="speaking?stop():play()" :disabled="!target"><Volume2/>{{speaking?'Stop reading':'Preview current sentence'}}</button>
+  <p v-if="audioError" role="status">{{audioError}}</p>
+  <h3>Listening</h3>
+  <label>Read immediately on opening<input type="checkbox" v-model="options.autoPlayFirstSentence"></label>
+  <label>Plays per sentence<select v-model.number="options.repeats"><option v-for="n in 5" :key="n" :value="n">{{n}}</option></select></label>
+  <label>Gap · {{options.delay}}s<input type="range" min="0" max="5" step=".25" v-model.number="options.delay"></label>
+  <label>Pronounce words on lookup<input type="checkbox" v-model="options.wordSound"></label>
+  <label>Word speed · {{options.wordSoundSpeed}}×<input type="range" min=".5" max="2" step=".1" v-model.number="options.wordSoundSpeed"></label>
+  <label>Word volume · {{options.wordSoundVolume}}%<input type="range" min="0" max="100" v-model.number="options.wordSoundVolume"></label>
+  <h3>Typing</h3>
+  <label>Keyboard sound<input type="checkbox" v-model="options.keyboardSound"></label>
+  <label>Incorrect letter sound<input type="checkbox" v-model="options.effectSound"></label>
+  <label>Effect volume · {{options.effectVolume}}%<input type="range" min="0" max="100" v-model.number="options.effectVolume"></label>
+  <label>Collect mistyped words on this device<input type="checkbox" v-model="options.collectWrong"></label>
+  <label>Keep mistake sentences in the local notebook<input type="checkbox" v-model="options.sentenceErrors"></label>
+  <label>Exclude common words from mistakes<input type="checkbox" v-model="options.ignoreSimple"></label>
+  <h3>Automatically fill</h3>
+  <label>Citations and figure references<input type="checkbox" v-model="options.references"></label>
+  <label>Numbers and percentages<input type="checkbox" v-model="options.numbers"></label>
+  <label>URLs and DOIs<input type="checkbox" v-model="options.links"></label>
+  <label>Simple equations<input type="checkbox" v-model="options.math"></label>
+  <label>Uppercase abbreviations<input type="checkbox" v-model="options.abbreviations"></label>
+  <h3>Typing</h3>
+  <label>Advance automatically<input type="checkbox" v-model="options.autoAdvance"></label>
+  <label>Fill punctuation<input type="checkbox" v-model="options.ignoreSymbol"></label>
+  <label>Allow skipped spaces<input type="checkbox" v-model="options.skipSpace"></label>
+  <label>Text size · {{size}} px<input type="range" min="18" max="36" v-model.number="size"></label>
+  <label>Serif typeface<input type="checkbox" v-model="serif"></label>
+  <label>Ignore capitalization<input type="checkbox" v-model="ignoreCase"></label>
+  <label>Translation language<select v-model="options.language"><option v-for="(name,id) in languages" :value="id" :key="id">{{name}}</option></select></label>
+  <label>Dictation<input type="checkbox" v-model="mask"></label>
+  <p>Dictation plays each sentence aloud. Press Alt + H to reveal the current word.</p>
+  <p>Type Papers uses TypeWords article components under GPLv3.</p>
+</dialog>
+</template>
+
+
+
+
+
+

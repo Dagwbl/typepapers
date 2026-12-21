@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {aggregate,spans,mark,summary,newRun} from '../src/academic.mjs'
+import {onTyping,del} from '../src/typing.mjs'
+import {wrongWord} from '../src/session.mjs'
+const flags={numbers:true,links:true,references:true,math:true}
+function enter(text,keys,settings=flags){
+  let input=''
+  for(const key of keys){
+    const r=onTyping(text,input,key,settings)
+    assert.equal(r.wrong,'',JSON.stringify({key,input,expected:r.expected}))
+    input=r.input
+  }
+  return input
+}
+test('academic spans retain the original paper text',()=>{
+  const sentence='See Fig. 3(b) for 94.2% accuracy [24–27].'
+  assert.equal(enter(sentence,'See for accuracy.'),sentence)
+  assert.equal(enter('Results (Smith, 2026) differ.','Results differ.'),'Results (Smith, 2026) differ.')
+  assert.equal(enter('At p < 0.05 we agree.','At we agree.'),'At p < 0.05 we agree.')
+})
+test('links and identifiers are handled separately',()=>{
+  const text='See https://example.org/doc and 10.1000/abc.'
+  assert.equal(enter(text,'See and.'),text)
+  assert.deepEqual(spans('CIFAR-100',flags),[])
+  assert.deepEqual(spans('2026',flags),[])
+  assert.equal(enter('NASA found 3.','found 3.',{abbreviations:true}),'NASA found 3.')
+})
+test('backspace removes automatic ranges along with the last key',()=>{
+  const text='We [12] agree.'
+  const input=enter(text,'We ')
+  assert.equal(del(input,false,spans(text,flags)),'We')
+})
+test('the error offset follows a skipped space or punctuation',()=>{
+  for(const text of ['We found','We "found']){
+    const input=text.includes('"')?'We ':'We'
+    const r=onTyping(text,input,'x',{ignoreSymbol:true,skipSpace:true})
+    assert.equal(wrongWord(text,r.offset).word,'found')
+  }
+})
+test('reaching the last sentence and retries cannot inflate completion',()=>{
+  const run=newRun()
+  mark(run,0,false)
+  assert.equal(mark(run,1,true),true)
+  assert.equal(mark(run,1,true),false)
+  assert.equal(summary(run,2,12,10,2000).complete,false)
+  assert.equal(run.skipped.length,1)
+  mark(run,0,true)
+  assert.equal(summary(run,2,12,10,2000).complete,true)
+  assert.deepEqual(run.skipped,[])
+})
+test('library vocabulary merges per-paper errors and uses the shared schedule',()=>{
+  const group=(key,errors)=>({key,title:key,words:[{word:'paper',errors,last:errors,state:{},status:'active',source:{page:1}}]})
+  const items=aggregate([group('a',1),group('b',3)],()=>({state:{due:56},status:'mastered'}))
+  assert.equal(items.length,1)
+  assert.equal(items[0].errors,4)
+  assert.equal(items[0].sources.length,2)
+  assert.equal(items[0].status,'mastered')
+  assert.equal(items[0].state.due,56)
+})
+test('v0.7 citation-free bookmark maps back to the same word',async()=>{
+  const {parsePaper,cleanProse}=await import('../addon/content/text.js')
+  const {resumeWithCitations,fingerprint}=await import('../src/session.mjs')
+  const text='Prior work [12] was helpful.'
+  const rows=parsePaper(text,[],true)[0].rows
+  assert.equal(rows[0].text,text)
+  const point={index:0,id:fingerprint('Prior work was helpful.'),offset:13}
+  const restored=resumeWithCitations(rows,point,cleanProse)
+  assert.equal(restored.input,'Prior work [12] wa')
+  assert.equal(resumeWithCitations([{text:'Other work [12] was helpful.'}],point,cleanProse),null)
+})

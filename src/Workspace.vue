@@ -1,0 +1,332 @@
+<script setup>
+import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
+import {Sun,NotebookPen,BookMarked,Layers,SpellCheck,X,Star} from 'lucide-vue-next'
+import DeckPractice from './DeckPractice.vue'
+import {modes,flow,compareDraft,due,patternGroups,sourceID,streak} from './learning.mjs'
+import {dayKey,recentDays,extractPattern} from './study.mjs'
+import {aggregate} from './academic.mjs'
+import {fingerprint} from './session.mjs'
+const props=defineProps({bridge:Object,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String})
+const emit=defineEmits(['focus','pause','speak','stop','flash','manage'])
+const pages=[['Today',Sun],['Patterns',Layers],['Notebook',BookMarked],['Imitate',NotebookPen],['Words',SpellCheck]]
+const lib=computed(()=>props.bridge.library),store=computed(()=>lib.value.journal)
+const panel=ref(),deck=ref(),page=ref('Today'),message=ref(''),failure=ref(''),loading=ref(false)
+const today=ref({}),goals=ref({}),days=ref([]),chain=ref(0),now=ref(Date.now()),resumeList=ref([])
+const words=ref([]),phrases=ref([]),entries=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
+const readDay=key=>props.bridge.study.read('day.'+key)
+const metrics=computed(()=>[['Active minutes',Math.floor((today.value.ms||0)/60000),'minutes'],['Exercises',today.value.cards||0,'cards'],['Imitations',today.value.imitation||0,'imitation']])
+const count=d=>(d.sentences||0)+(d.cards||0)+(d.imitation||0)+(d.cloze||0)-(d.cardCloze||0)
+const drafts=ref([])
+const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state})
+const sentenceCard=r=>({id:'sentence/'+r.id,kind:'sentence',key:r.id,answer:r.text,source:r.title,state:r.state})
+const noteCard=n=>({id:'phrase/'+n.key,kind:'phrase',key:n.key,answer:n.phrase,context:n.context,source:n.source,state:n.state})
+const dueWords=computed(()=>due(words.value,now.value).map(wordCard))
+const duePhrases=computed(()=>due(phrases.value,now.value).map(noteCard))
+const dueSentences=computed(()=>due(entries.value,now.value).map(sentenceCard))
+const daily=computed(()=>{
+  const lists=[flow(dueWords.value,'spell'),flow(duePhrases.value,'cloze'),flow(dueSentences.value,'dictation')]
+  const items=[]
+  for(let i=0;i<Math.max(...lists.map(l=>l.length));i++)for(const list of lists)if(list[i])items.push(list[i])
+  return items.slice(0,goals.value.cards||10)
+})
+let generation=0,clock,scan=0
+function refresh(){
+  const s=store.value
+  if(s.error())failure.value='Learning data cannot be saved. Check your Zotero profile and disk space.'
+  entries.value=Object.values(s.read('entries')).sort((a,b)=>b.updated-a.updated)
+  drafts.value=Object.values(s.read('drafts')).filter(v=>v.draft?.trim()).sort((a,b)=>b.updated-a.updated)
+  resumeList.value=Object.values(s.read('sessions')).filter(c=>c.index<c.items.length)
+  for(const phrase of phrases.value)phrase.state=props.bridge.study.read('card.'+phrase.key)
+  goals.value=s.read('goals')
+  today.value=readDay(dayKey())
+  days.value=recentDays().map(k=>({date:k,n:count(readDay(k))}))
+  chain.value=streak(readDay)
+  now.value=Date.now()
+  words.value=aggregate(lib.value.vocabulary(),lib.value.state).filter(v=>v.status==='active').sort((a,b)=>b.errors-a.errors)
+  papers.value=lib.value.describe(lib.value.queue())
+}
+async function load(){
+  refresh()
+  const id=++generation
+  loading.value=true
+  phrases.value=[];highlights.value=[]
+  try{
+    const notes=await props.bridge.notes()
+    if(id===generation)phrases.value=notes.map(n=>({...n,state:props.bridge.study.read('card.'+n.key)}))
+  }catch{failure.value='Could not load phrase notes.'}
+  try{
+    const list=await props.bridge.highlights()
+    if(id===generation)highlights.value=list.map(r=>asSource(r))
+  }catch{failure.value='Could not load highlights.'}
+  if(id===generation)loading.value=false
+}
+function asSource(row){
+  if(!row)return null
+  const pdf=row.pdf||lib.value.key
+  return {...row,pdf,title:row.title||props.title,id:row.id||sourceID(pdf,row)}
+}
+function saveEntry(row,kind='favorite'){
+  const r=asSource(row)
+  if(!r||!lib.value)return
+  const old=store.value.read('entries',r.id)
+  const data={...r,...old,updated:Date.now(),[kind]:true}
+  if(kind==='mistake')data.errors=(old?.errors||0)+1
+  if(!store.value.put('entries',r.id,data))return emit('flash','Could not save sentence')
+  if(panel.value?.open){refresh();message.value='Saved in Notebook'}
+  else if(kind!=='mistake')emit('flash','Saved in Notebook')
+}
+function removeEntry(item){
+  if(!window.confirm('Remove this local notebook entry and its review schedule? Zotero notes stay unchanged.'))return
+  store.value.put('entries',item.id,null);refresh()
+}
+function navigate(name){
+  if(page.value==='Session')deck.value.suspend()
+  flushDraft()
+  if(name==='Today'||name==='Notebook'||name==='Words')refresh()
+  emit('stop')
+  message.value=''
+  page.value=name
+  if(name==='Imitate'&&!model.value)imitate(props.row)
+  nextTick(()=>{if(panel.value)panel.value.scrollTop=0})
+}
+function open(name='Today',row){
+  emit('pause')
+  failure.value=message.value=''
+  if(!panel.value.open)panel.value.showModal()
+  clearInterval(clock)
+  clock=setInterval(()=>{now.value=Date.now();if(page.value==='Today')refresh()},60000)
+  collections.value=lib.value.collections()
+  load()
+  if(name==='Imitate')imitate(row||props.row)
+  else navigate(name)
+}
+function suspend(){
+  if(page.value==='Session')deck.value?.save()
+  flushDraft()
+}
+function close(){
+  clearInterval(clock);generation++;scan++;scanning.value=false
+  deck.value?.suspend();flushDraft();page.value='Today';emit('stop');emit('focus')
+}
+window.addEventListener('pagehide',suspend)
+onBeforeUnmount(()=>{window.removeEventListener('pagehide',suspend);close()})
+function setGoal(key,value){
+  store.value.put('goals',key,Math.max(1,Math.min(180,Math.round(+value)||1)))
+  refresh()
+}
+function start(key,name,items,scheduled=false,cache=null){
+  if(!items.length)return
+  const prior=store.value.read('sessions',key)
+  if(!cache&&prior&&!window.confirm('Replace the unfinished '+prior.mode+' session? Cancel to keep it and resume from Today.'))return
+  navigate('Session')
+  deck.value.start(key,name,items,scheduled,cache)
+}
+function resume(c){
+  const current=store.value.read('sessions',c.dictId)
+  if(!current){refresh();return}
+  start(current.dictId,current.mode,current.items,current.scheduled,current)
+}
+function startWords(items,review=false,mode=wordMode.value){
+  start('words','Vocabulary · '+modes[mode],flow(items.map(wordCard),mode),review)
+}
+function reviewNotes(items){open();start('phrases','Phrase review',flow(items.map(noteCard),'cloze'),true)}
+function reviewWords(items,review){open();startWords(items,review,review?'cloze':wordMode.value)}
+const wordMode=ref('mixed'),wordQuery=ref('')
+const filteredWords=computed(()=>words.value.filter(v=>v.word.includes(wordQuery.value.trim().toLowerCase())))
+const filter=ref('All'),query=ref(''),sentenceMode=ref('followWrite')
+const notebook=computed(()=>(filter.value==='Highlights'?highlights.value:entries.value.filter(r=>filter.value==='All'||r[filter.value])).filter(r=>(r.text+' '+r.title).toLowerCase().includes(query.value.toLowerCase())))
+function practiceSentences(rows){start('sentences','Sentence practice',flow(rows.map(sentenceCard),sentenceMode.value))}
+const corpus=shallowRef(null),source=ref('paper'),search=ref(''),category=ref(''),section=ref(''),scanning=ref(false),scanStatus=ref('')
+const currentRows=computed(()=>props.rows.map(asSource))
+const allRows=computed(()=>corpus.value||currentRows.value)
+const groups=computed(()=>patternGroups(allRows.value,search.value,category.value,section.value))
+const categories=computed(()=>[...new Set(allRows.value.map(r=>extractPattern(r.text)?.category).filter(Boolean))])
+const sections=computed(()=>[...new Set(allRows.value.map(r=>r.section).filter(Boolean))])
+async function indexPapers(){
+  const id=++scan
+  scanning.value=true;section.value=category.value=search.value=scanStatus.value=''
+  try{
+    if(source.value==='paper'){corpus.value=null;return}
+    const keys=source.value==='queue'?lib.value.queue():(await lib.value.list(Number(source.value))).map(r=>r.key)
+    const rows=[]
+    let missed=0
+    for(const [i,key] of keys.entries()){
+      if(id!==scan)return
+      scanStatus.value='Reading '+(i+1)+' / '+keys.length
+      try{
+        const meta=lib.value.metadata(key)
+        const {text,blocks}=await lib.value.example(key)
+        let parsed=window.parsePaper(text,blocks,true)
+        if(!parsed.length)parsed=window.parsePaper(text,[],true)
+        if(!parsed.length)missed++
+        for(const s of parsed)for(const r of s.rows)if(extractPattern(r.text))rows.push(asSource({...r,...meta}))
+      }catch{missed++}
+    }
+    if(id!==scan)return
+    corpus.value=rows
+    scanStatus.value=(keys.length-missed)+' PDFs read · '+missed+' unavailable or empty'
+  }catch{failure.value='Could not read this collection.'}
+  finally{if(id===scan)scanning.value=false}
+}
+function practiceGroup(g){
+  start('patterns','Pattern recall',g.examples.map((r,i)=>({id:r.id+'/'+i,answer:extractPattern(r.text).phrase,context:r.text,source:r.title,kind:'pattern',step:'cloze'})))
+}
+const model=ref(null),template=ref(''),draft=ref(''),compared=ref(false),saved=ref(''),saving=ref(false)
+const draftDirty=ref(false)
+const comparison=computed(()=>compareDraft(model.value?.text||'',template.value,draft.value))
+let draftTimer
+function flushDraft(){
+  clearTimeout(draftTimer)
+  if(!draftDirty.value||!model.value||!store.value||page.value!=='Imitate')return
+  const value=draft.value||template.value?{model:model.value,draft:draft.value,template:template.value,updated:Date.now()}:null
+  if(store.value.put('drafts',model.value.id,value))draftDirty.value=false
+  else failure.value='Could not save your draft.'
+}
+function imitate(row){
+  if(!row)return
+  flushDraft()
+  const r=asSource(row)
+  model.value=r
+  const prior=store.value.read('drafts',r.id)
+  template.value=prior?.template||extractPattern(r.text)?.pattern||'[subject] '+r.text.split(' ').slice(1,4).join(' ')+' [finding].'
+  draft.value=prior?.draft||''
+  saved.value=message.value=''
+  compared.value=false;draftDirty.value=false
+  page.value='Imitate'
+  nextTick(()=>{panel.value.scrollTop=0})
+}
+watch([template,draft],()=>{draftDirty.value=true;compared.value=false;saved.value='';clearTimeout(draftTimer);draftTimer=setTimeout(flushDraft,350)},{flush:'sync'})
+async function saveWriting(note=false){
+  const r=model.value,text=draft.value.trim()
+  if(!r||!text||comparison.value.same||saving.value)return
+  const id=r.id+'-writing-'+fingerprint(text)
+  const prior=store.value.read('entries',id)
+  if(!prior){
+    saveEntry({...r,id,text,original:r.text,pattern:template.value},'imitation')
+    if(!store.value.read('entries',id))return
+    props.bridge.study.count(dayKey(),{imitation:1})
+    refresh()
+  }
+  saved.value='Notebook'
+  message.value=''
+  if(!note)return
+  if(props.bridge.shared&&!window.confirm('Save your writing as a note in this shared Zotero library?'))return
+  saving.value=true
+  try{
+    const item=store.value.read('entries',id)
+    if(!item.note){
+      item.note=await lib.value.saveWriting(r.pdf,{phrase:text,context:r.text,pattern:template.value,page:r.page,key:r.key,section:r.section,label:r.label})
+      store.value.put('entries',id,item)
+    }
+    saved.value='Zotero note'
+  }catch{failure.value='Saved locally. Could not create a Zotero note for this source.'}
+  finally{saving.value=false}
+}
+defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
+</script>
+<template>
+<dialog ref="panel" class="workspace9" @close="close">
+  <div class="top9">
+    <b>Type Papers</b>
+    <button v-for="[key,icon] in pages" :key="key" :class="{selected:key===page}" :disabled="key==='Imitate'&&!row&&!model" @click="navigate(key)"><component :is="icon"/>{{key}}</button>
+    <button title="Close workspace" @click="panel.close()"><X/></button>
+  </div>
+  <div class="body9">
+    <p v-if="failure" class="error" role="alert">{{failure}}</p>
+    <p v-if="message" class="success" role="status">{{message}}</p>
+    <template v-if="page==='Today'">
+      <div class="line9"><h2>Today's practice</h2><small>{{chain}} day streak · {{new Date(now).toLocaleDateString()}}</small></div>
+      <div class="tiles9">
+        <div v-for="[label,n,key] in metrics" :key="key"><small>{{label}}</small><b>{{n}} <small>/ {{goals[key]}}</small></b><progress :max="goals[key]" :value="n"/></div>
+      </div>
+      <details><summary>Daily goals</summary><div class="line9"><label v-for="[label,n,key] in metrics" :key="key">{{label}} <input type="number" min="1" max="180" :value="goals[key]" @change="setGoal(key,$event.target.value)"></label></div></details>
+      <div class="card9 line9" v-for="c in resumeList" :key="c.dictId"><b>{{c.mode}} · {{c.index}} / {{c.items.length}}</b><button class="primary resume9" @click="resume(c)">Resume →</button></div>
+      <details v-if="drafts.length"><summary>Writing drafts · {{drafts.length}}</summary>
+        <button v-for="entry in drafts" :key="entry.model.id" class="paper-item" @click="imitate(entry.model)">{{entry.draft.slice(0,110)}} →</button>
+      </details>
+      <div class="card9">
+        <div class="line9"><h3>Due for review</h3><button id="daily9" class="primary" :disabled="loading||!daily.length" @click="start('daily','Daily review',daily,true)">Start review · {{daily.length}}</button></div>
+        <div class="line9">
+          <button :disabled="!dueWords.length" @click="start('words','Word review',flow(dueWords,'spell'),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
+          <button :disabled="!duePhrases.length" @click="start('phrases','Phrase review',flow(duePhrases,'cloze'),true)">{{duePhrases.length}} {{duePhrases.length===1?'phrase':'phrases'}}</button>
+          <button :disabled="!dueSentences.length" @click="start('sentences','Sentence review',flow(dueSentences,'dictation'),true)">{{dueSentences.length}} {{dueSentences.length===1?'sentence':'sentences'}}</button>
+        </div>
+      </div>
+      <div class="line9"><h3>This week</h3><small>Practice activity</small></div>
+      <div class="days9"><div v-for="d in days" :key="d.date" :class="{selected:d.n}">{{d.date.slice(5)}}<b>{{d.n}}</b></div></div>
+      <div class="card9 line9"><span>{{title}}</span><button @click="panel.close()">Continue typing →</button></div>
+      <button v-for="p in papers.filter(p=>p.key!==lib.key&&p.completed<p.total).slice(0,4)" :key="p.key" class="paper-item" @click="lib.open(lib.queue(),p.key,'Paper');panel.close()">{{p.title}} · {{p.completed}} / {{p.total}}</button>
+    </template>
+    <template v-if="page==='Patterns'">
+      <div class="line9"><h2>Writing patterns</h2><small>{{groups.length}} expressions</small></div>
+      <div class="line9">
+        <select aria-label="Pattern source" v-model="source" :disabled="scanning" @change="indexPapers">
+          <option value="paper">Current passage</option><option value="queue">Practice queue</option><option value="0">Selected Zotero items</option>
+          <option v-for="c in collections" :key="c.id" :value="String(c.id)">{{c.name}}</option>
+        </select>
+        <button v-if="scanning" @click="scan++;scanning=false;corpus=null;source='paper';scanStatus='Scan canceled'">Cancel</button><button v-else @click="indexPapers">Refresh</button>
+        <small>{{scanStatus}}</small>
+      </div>
+      <div class="line9">
+        <input type="search" v-model="search" placeholder="Phrase, paper, author, journal or year">
+        <select v-model="category" aria-label="Function"><option value="">All functions</option><option v-for="c in categories" :key="c">{{c}}</option></select>
+        <select v-model="section" aria-label="Section"><option value="">All sections</option><option v-for="s in sections" :key="s">{{s}}</option></select>
+      </div>
+      <p v-if="!groups.length&&!scanning">No matching expressions. Choose another collection or adjust your filters.</p>
+      <details v-for="g in groups" :key="g.id" class="card9">
+        <summary><b>{{g.phrase}}</b> · {{g.category}}<small> · {{g.examples.length}} examples in {{g.papers.size}} PDFs</small></summary>
+        <div class="line9"><span>{{g.pattern}}</span><button @click="practiceGroup(g)">Practice gaps</button></div>
+        <div class="example9" v-for="(r,i) in g.examples" :key="i">
+          <div>{{r.text}}</div>
+          <div class="line9"><button @click="lib.source(r.pdf,r.page)">{{r.title}} · {{r.section}} ↗</button><button @click="saveEntry(r)">Save</button><button class="primary" @click="imitate(r)">Imitate</button></div>
+        </div>
+      </details>
+    </template>
+    <template v-if="page==='Notebook'">
+      <div class="line9"><h2>Sentence notebook</h2><button v-if="row&&!custom" @click="saveEntry(row)"><Star/> Save current</button></div>
+      <div class="line9"><select v-model="filter" aria-label="Notebook filter">
+        <option>All</option><option value="favorite">Favorites</option><option value="mistake">Mistakes</option><option value="imitation">Imitations</option><option value="Highlights">Current PDF highlights</option>
+      </select><input type="search" v-model="query" placeholder="Search sentences or titles"></div>
+      <div class="line9">
+        <select aria-label="Sentence mode" v-model="sentenceMode"><option value="followWrite">Copy</option><option value="dictation">Dictation</option><option value="cloze">Cloze</option></select>
+        <button class="primary" :disabled="!notebook.length" @click="practiceSentences(notebook)">Practice · {{notebook.length}}</button>
+      </div>
+      <p v-if="!notebook.length">Save a sentence from the paper, or switch to current PDF highlights.</p>
+      <div class="card9" v-for="r in notebook" :key="r.id">
+        <small>{{r.imitation?'Imitation':r.favorite?'Favorite':r.mistake?'Mistake':'Highlight'}} {{r.errors?' · '+r.errors+' incorrect keys':''}} · {{r.section}}</small>
+        <p>{{r.text}}</p>
+        <details v-if="r.original"><summary>Original and pattern</summary>{{r.original}}<p>{{r.pattern}}</p></details>
+        <div class="line9"><button @click="lib.source(r.pdf,r.page)">{{r.title}} ↗</button>
+          <button @click="practiceSentences([r])">Practice</button><button @click="imitate(r)">Imitate</button>
+          <button v-if="filter==='Highlights'" @click="saveEntry(r)">Save</button><button v-else @click="removeEntry(r)">Remove</button>
+        </div>
+      </div>
+    </template>
+    <template v-if="page==='Imitate'&&model">
+      <div class="line9"><h2>Writing imitation</h2><button v-if="row" @click="imitate(row)">Use current sentence</button></div>
+      <div class="card9"><small>{{model.title}} · {{extractPattern(model.text)?.category||'Custom pattern'}}</small><p>{{model.text}}</p></div>
+      <label>Editable pattern<input id="template9" v-model="template"></label>
+      <label>Your sentence<textarea id="draft9" rows="4" placeholder="Use the pattern to describe your own research…" v-model="draft"/></label>
+      <div class="line9"><small>{{draftDirty?'Saving…':'Drafts stay on this device'}}</small><button id="compare9" :disabled="!draft.trim()" class="primary" @click="compared=true">Compare</button></div>
+      <div v-if="compared" class="card9 comparison9">
+        <h3>{{comparison.words}} words · {{comparison.added.length}} new terms</h3>
+        <p v-if="comparison.added.length" class="terms9"><mark v-for="term in comparison.added" :key="term">{{term}}</mark></p>
+        <p v-if="comparison.same">This matches the original. Try changing the subject or finding.</p>
+        <div v-for="signal in comparison.signals" :key="signal.text" :class="signal.found?'success':'error'">{{signal.found?'✓':'○'}} {{signal.text}}</div>
+        <small>Checks fixed phrases in order. Grammar and meaning require your judgment.</small>
+        <div class="line9" v-if="!comparison.same"><button id="save9" :disabled="saving" @click="saveWriting()">Save to notebook</button><button id="note9" v-if="bridge.writable" class="primary" :disabled="saving" @click="saveWriting(true)">Save as Zotero note</button><small v-if="saved">Saved · {{saved}}</small></div>
+      </div>
+    </template>
+    <template v-if="page==='Words'">
+      <div class="line9"><h2>Vocabulary practice</h2><button @click="panel.close();emit('manage')">Manage vocabulary</button></div>
+      <div class="line9"><input type="search" v-model="wordQuery" placeholder="Filter active words"><select aria-label="Word mode" v-model="wordMode"><option v-for="(label,m) in modes" :value="m" :key="m">{{label}}</option></select>
+      <button class="primary" id="words9" :disabled="!filteredWords.length" @click="startWords(filteredWords)">Practice · {{filteredWords.length}}</button></div>
+      <p v-if="wordMode==='mixed'">Copy, hear and spell groups of seven words. Extra practice leaves review dates unchanged.</p>
+      <p v-if="!filteredWords.length">Right-click a word in your paper and choose Vocabulary → Add word.</p>
+      <button v-for="v in filteredWords.slice(0,100)" :key="v.word" class="paper-item" @click="startWords([v])"><span>{{v.word}}</span><small>{{v.errors}} errors · {{v.sources.length}} PDFs</small>Practice →</button>
+    </template>
+    <p v-if="page==='Session'&&audioError" class="error">{{audioError}}</p>
+    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Today')"/>
+  </div>
+</dialog>
+</template>

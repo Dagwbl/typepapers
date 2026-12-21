@@ -1,0 +1,48 @@
+Type Papers 0.9.0
+Licensed under the GNU General Public License version 3. See licenses/TypeWords.txt.
+
+Includes modified components from TypeWords by zyronon and contributors.
+https://github.com/zyronon/TypeWords/tree/2365041420a50c4dc1c598a46b9527fbc5ee84e7/app/components/article
+Modified 2026-12-20. TypingWord.vue and Space.vue use Vue computed properties
+and local settings. TypingArticle.vue adapts the word rendering template and
+styles for local PDF text with new input, navigation, and progress handling.
+Version 0.3 adapts the TypeWords character input, optional space and symbol handling,
+sentence transitions and playback triggers for local speech synthesis. See
+src/TypingArticle.vue, src/typing.mjs and src/speech.js in the source archive.
+Vue and Lucide license notices are in licenses/.
+
+
+Version 0.4 adapts TypeWords app/components/word/WordLookupPopover.vue,
+app/core/hooks/useWordLookup.ts, app/core/utils/wordLookup.ts and
+app/core/hooks/event.ts from the same revision. Modified 2026-12-20 for
+local ECDICT lookup, keyboard navigation and word-level dictation hints.
+
+ECDICT by Linwei, MIT license (licenses/ECDICT.txt).
+https://github.com/skywind3000/ECDICT/tree/39cfb9672c0906b63569e0453c2e6abfb9ab182a
+Filtered, lowercased single words with abbreviated definitions.
+Optional online sentence translations by MyMemory (Translated).
+https://mymemory.translated.net/
+
+
+
+
+Version 0.7, modified 2026-12-20. Adapted TypeWords PracticeLayout.vue,
+ArticleAudio.vue, TypingArticle.vue and practice-articles/[id].vue for local
+speech, context menus, mistake collection and Zotero preference storage.
+See src/menu.js, src/session.mjs, src/speech.js and the Vue components.
+Includes @imengyu/vue3-context-menu and vue-scroll-rect. See
+licenses/VueContextMenu.txt and licenses/VueScrollRect.txt.
+
+Version 0.8, modified 2026-12-20. Adapted TypeWords components/list/ArticleList.vue
+search, practice-articles/[id].vue wrong-word and completion logic, and
+components/article/TypingArticle.vue token skipping, menu actions and learning
+record controls at the revision above. Replaced book storage with Zotero PDF
+queues and local practice data. See src/ArticleList.vue, src/Report.vue,
+src/Mistakes.vue, src/academic.mjs, src/typing.mjs, src/menu.js and src/TypingArticle.vue.
+
+Version 0.9, modified 2026-12-20. Includes the TypeWords composable from
+app/composables/practice-sentences/usePracticeSentenceSession.ts adapted for
+local PDF and word cards and separate input state. Adapted step templates and
+seven-word grouping from app/core/composables/practice-words/practice-flow-config.ts
+at the TypeWords revision above. See src/usePracticeSentenceSession.ts,
+src/learning.mjs, src/DeckPractice.vue and src/Workspace.vue.

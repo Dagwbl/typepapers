@@ -1,0 +1,82 @@
+// Match rhetorical signals in source order. Templates preserve the author's wording.
+const rules=[
+  ['Contrast', /^(although|even though|whereas|while|despite|in spite of)\s+(.+?),\s+(.+)/i, '[prior finding]', '[contrasting finding]'],
+  ['Motivation', /^(to (?:address|investigate|examine|test|assess|explore|determine|evaluate|understand|identify|overcome|clarify))\s+(.+?),\s+(.+)/i,'[question or gap]','[approach]'],
+  ['Condition', /^(when|if|unless|given that)\s+(.+?),\s+(.+)/i,'[condition]','[outcome]'],
+  ['Research gap', /\b(?:little is known about|it remains (?:unclear|unknown) (?:whether|how|why)|few studies have (?:addressed|examined|explored)|has not yet been (?:investigated|explored|established)|remains poorly understood|there is (?:a )?(?:lack of|limited evidence (?:for|on)))\b/i],
+  ['Prior work', /\b(?:(?:previous|prior|recent|earlier) (?:studies|research|work) (?:has |have )?(?:shown|demonstrated|suggested|found|reported|show|suggest|indicate)(?: that)?|in line with previous (?:research|studies)|consistent with (?:previous|prior) (?:findings|research))\b/i],
+  ['Purpose', /\b(?:(?:the (?:aim|objective|purpose) of (?:this|the present) study (?:was|is) to)|(?:this (?:study|paper|work)|we) (?:aims?|seeks?|sought|aimed) to|in this (?:paper|study|work),? we)\b/i],
+  ['Methods', /\b(?:we (?:used|employed|conducted|examined|evaluated|compared|measured|analy[sz]ed|investigated|assessed|estimated|tested|performed)|(?:was|were) (?:measured|evaluated|assessed|calculated|analy[sz]ed|estimated) using|(?:was|were) (?:randomly )?assigned to|on the basis of|using a combination of)\b/i],
+  ['Findings', /\b(?:(?:(?:our|these|the) (?:results|findings|data|analyses)|this (?:study|finding|result)) (?:also |further )?(?:show(?:s|ed)?|suggest(?:s|ed)?|indicat(?:e[sd]?)|reveal(?:s|ed)?|demonstrate[sd]?|confirm(?:s|ed)?|provide[sd]? evidence)(?: that| for)?|we (?:found|observed|showed|demonstrated|report|find|show) that|there was (?:a |no )?significant (?:difference|association|increase|decrease))\b/i],
+  ['Comparison', /\b(?:in contrast to|compared (?:with|to)|in comparison (?:with|to)|(?:was|were|is|are) (?:significantly )?(?:higher|lower|greater|smaller) than|on the other hand|by contrast)\b/i],
+  ['Interpretation', /\b(?:may be (?:due to|attributed to|explained by)|could be explained by|one possible explanation (?:is|for)|is consistent with|(?:is|was|were) (?:positively |negatively )?associated with|as a result of|can be attributed to)\b/i],
+  ['Limitations', /\b(?:a (?:major |key )?limitation of (?:this|our) study|several limitations|should be interpreted with caution|we cannot rule out|it is important to note that)\b/i],
+  ['Implications', /\b(?:future (?:work|research|studies) (?:should|could|will)|further (?:research|studies) (?:is|are) needed to|has important implications for|have important implications for|taken together|in conclusion|in summary|these findings (?:support|highlight|underscore))\b/i],
+]
+const slots={'Findings':'[finding]','Research gap':'[open question]',Methods:'[method or object]',Purpose:'[objective]','Prior work':'[prior finding]',Comparison:'[comparison]',Interpretation:'[explanation]',Implications:'[implication]',Limitations:'[limitation]'}
+export function extractPattern(text){
+  const body=text.trim().replace(/[.!?]+$/,'')
+  for(const [category,re,a,b] of rules){
+    const m=body.match(re)
+    if(!m)continue
+    if(a)return {category,phrase:m[1],pattern:m[1]+' '+a+', '+b+'.'}
+    const left=body.slice(0,m.index).trim(), right=body.slice(m.index+m[0].length)
+    const prefix=!left?'':/^(?:however|thus|therefore|nevertheless|moreover|furthermore|notably|in particular|by contrast|for example|in addition|overall|accordingly),$/i.test(left)?left+' ':left.endsWith(',')?'[context], ':'[subject] '
+    const suffix=right.trim()?(right.startsWith(',')?', ':' ')+slots[category]:''
+    return {category,phrase:m[0],pattern:prefix+m[0]+suffix+'.'}
+  }
+  return null
+}
+
+export function makeCloze({phrase='',context=''}){
+  const text=(context||phrase).trim()
+  const candidate=phrase.trim()
+  const lower=text.toLowerCase(), search=candidate.toLowerCase()
+  let start=search?lower.indexOf(search):-1
+  const part=c=>!!c && /[\p{L}\p{N}]/u.test(c)
+  while(start>=0 && ((part(candidate[0]) && part(text[start-1])) ||
+        (part(candidate.at(-1)) && part(text[start+candidate.length])))){
+    start=lower.indexOf(search,start+1)
+  }
+
+  if(candidate && start>=0 && candidate.length<text.replace(/[.!?]+$/,'').length){
+    return {before:text.slice(0,start),answer:text.slice(start,start+candidate.length),after:text.slice(start+candidate.length)}
+  }
+  // Notes may contain a paraphrase or a full sentence rather than a literal excerpt.
+  const base=start<0?candidate:text
+  const signal=extractPattern(base)?.phrase
+  const tokens=[...base.matchAll(/[\p{L}\p{N}]+(?:['-][\p{L}\p{N}]+)*/gu)]
+  const token=tokens.sort((a,b)=>b[0].length-a[0].length)[0]
+  const answer=signal||token?.[0]||base
+  const pos=base.indexOf(answer)
+  return {before:base.slice(0,pos),answer,after:base.slice(pos+answer.length),cue:start<0?text:''}
+}
+export function matchesAnswer(guess,answer){
+  const norm=s=>s.normalize('NFKC').trim().replace(/\s+/g,' ').replace(/[’‘]/g,"'").replace(/[–—]/g,'-').toLowerCase()
+  return norm(guess)===norm(answer)
+}
+
+export function schedule(card={},grade,now=Date.now()){
+  const days=card.days||0
+  const next=Math.min(365,({again:0,hard:Math.max(1,Math.round(days*1.2)),good:days?Math.max(3,Math.round(days*2.4)):2,easy:days?Math.max(5,Math.round(days*3.5)):4})[grade])
+  if(!Number.isFinite(next))throw new Error('Unknown grade')
+  const due=new Date(now)
+  if(next)due.setDate(due.getDate()+next)
+  else due.setMinutes(due.getMinutes()+10)
+  return {days:next,due:due.getTime(),reviews:(card.reviews||0)+1}
+}
+export function dayKey(date=new Date()){
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
+}
+export function recentDays(now=new Date()){
+  return Array.from({length:7},(_,i)=>{
+    const date=new Date(now)
+    date.setDate(date.getDate()+i-6)
+    return dayKey(date)
+  })
+}
+export function totals(records){
+  const result={sentences:0,attempts:0,hits:0,ms:0,cloze:0,correct:0,reviews:0}
+  for(const record of records)for(const key of Object.keys(result))result[key]+=record?.[key]||0
+  return result
+}

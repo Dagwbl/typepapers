@@ -1,0 +1,436 @@
+let chromeHandle, section, observer;
+const sessions = new Map();
+const filters = new Map();
+const base = "chrome://typepapers/content/";
+
+function install() {}
+function uninstall() {}
+
+function onMainWindowLoad({window}) {
+  const doc = window.document;
+  if (!doc.querySelector('link[href="typepapers.ftl"]')) {
+    window.MozXULElement.insertFTLIfNeeded("typepapers.ftl");
+  }
+}
+
+async function startup({id, rootURI}) {
+  const manager = Components.classes["@mozilla.org/addons/addon-manager-startup;1"]
+    .getService(Components.interfaces.amIAddonManagerStartup);
+  chromeHandle = manager.registerChrome(Services.io.newURI(rootURI + "manifest.json"),
+    [["content", "typepapers", rootURI + "content/"]]);
+  await Zotero.initializationPromise;
+  for (const window of Zotero.getMainWindows()) onMainWindowLoad({window});
+  observer = Zotero.Notifier.registerObserver({
+    notify(event) {
+      if (event !== "select") return;
+      for (const {win,frame,id} of sessions.values()) {
+        if (frame.isConnected && win.Zotero_Tabs.selectedID !== id) frame.contentWindow.suspendPractice?.();
+      }
+    }
+  }, ["tab"], "typepapers");
+  section = Zotero.ItemPaneManager.registerSection({
+    pluginID: id, paneID: "typepapers",
+    header: {l10nID: "typepapers-header", icon: base + "icon.svg"},
+    sidenav: {l10nID: "typepapers-side", icon: base + "icon.svg"},
+    onItemChange({item, setEnabled}) {
+      setEnabled(!!(item?.isRegularItem() || item?.isPDFAttachment()));
+    },
+    onRender({doc, body, item}) {
+      const create = tag => doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+      const button = create("button"), status = create("p");
+      button.textContent = "Practice this paper";
+      button.style.cssText = "background:#4166de;color:white;border:none;border-radius:6px;padding:8px 14px;cursor:pointer;width:100%";
+      status.textContent = "Type one sentence at a time from the PDF.";
+      status.setAttribute("role", "status");
+      const highlights = create("button");
+      highlights.textContent = "Practice highlights";
+      highlights.style.cssText = "width:100%;margin-top:6px;padding:7px;border-radius:6px;cursor:pointer";
+      body.replaceChildren(status,button,highlights);
+      button.onclick = highlights.onclick = async event => {
+        const showHighlights = event.currentTarget === highlights;
+        button.disabled = highlights.disabled = true;
+        try {
+          const win = doc.defaultView;
+          const reader = Zotero.Reader.getByTabID(win.Zotero_Tabs.selectedID);
+          const current = reader ? await Zotero.Items.getAsync(reader.itemID) : item;
+          const pdf = current.isRegularItem() ? await current.getBestAttachment() : current;
+          if (!pdf?.isPDFAttachment()) {
+            status.textContent = "Select a PDF attachment or open it in the reader.";
+            return;
+          }
+          openPractice(win, pdf, showHighlights);
+          status.textContent = "Type one sentence at a time from the PDF.";
+        } catch (err) {
+          Zotero.logError(err);
+          status.textContent = "Could not open practice. Try opening the PDF first.";
+        } finally { button.disabled = highlights.disabled = false; }
+      };
+    }
+  });
+}
+
+// Keep Zotero objects in bootstrap. The practice tab receives plain text and IDs.
+async function readPaper(pdf) {
+  try {
+    const reader = await Zotero.SDT?.getReader(pdf.id, {isPriority:true});
+    if (reader) {
+      const catalog = await reader.getCatalog();
+      const blocks = [];
+      const flatten = node => node.text ?? (node.content || []).map(flatten).join("");
+      for (let i=0, count=reader.getTopLevelBlockCount(); i<count; i+=128) {
+        const batch = await reader.getBlocks(i, Math.min(i+128,count));
+        for (const block of batch) {
+          const text = flatten(block).trim();
+          const page = block.anchor?.pageRects?.[0]?.[0];
+          if (text) blocks.push({text, type:block.type, page, label:catalog.pages?.[page]?.label});
+        }
+      }
+      if (blocks.some(b=>b.type==="paragraph")) {
+        return {text:blocks.map(b=>b.text).join("\n"), blocks};
+      }
+    }
+  } catch (e) { Zotero.debug("Type Papers structured extraction unavailable: "+e); }
+  const {text} = await Zotero.PDFWorker.getFullText(pdf.id,null,true);
+  return {text,blocks:[]};
+}
+
+async function readHighlights(pdf) {
+  await pdf.loadDataType("childItems");
+  const ids = pdf.getAnnotations(false,true);
+  if (!ids.length) return [];
+  const items = await Zotero.Items.getAsync(ids);
+  await Zotero.Items.loadDataTypes(items, ["annotation","annotationDeferred"]);
+  return items.filter(a=>a.annotationType==="highlight" && a.annotationText?.trim()).map(a=>{
+    let page;
+    try {page=JSON.parse(a.annotationPosition).pageIndex;} catch {}
+    return {key:a.key,text:a.annotationText,color:a.annotationColor||"#ffd400",
+      label:a.annotationPageLabel,page,order:a.annotationSortIndex};
+  }).sort((a,b)=>(a.page??0)-(b.page??0)||String(a.order).localeCompare(String(b.order)));
+}
+
+async function savePhrase(pdf, data) {
+  const library=Zotero.Libraries.get(pdf.libraryID);
+  const parent=pdf.parentItem;
+  if (!library.editable || pdf.deleted || parent?.deleted || (parent && !parent.isEditable())) {
+    throw new Error("The source item is unavailable or read-only.");
+  }
+  const escape=s=>Zotero.Utilities.htmlSpecialChars(String(s||""));
+  const phrase=data.phrase.trim();
+  if (!phrase) throw new Error("Enter a phrase first.");
+  const path=library.libraryType==="group" ? "groups/"+Zotero.Groups.getGroupIDFromLibraryID(pdf.libraryID) : "library";
+  const params=[];
+  if(Number.isInteger(data.page) && data.page>=0)params.push("page="+(data.page+1));
+  if(data.key && /^[A-Z0-9]{8}$/.test(data.key))params.push("annotation="+data.key);
+  const link="zotero://open-pdf/"+path+"/items/"+pdf.key+(params.length?"?"+params.join("&"):"");
+  const note=new Zotero.Item("note");
+  note.libraryID=pdf.libraryID;
+  if(parent)note.parentID=parent.id;
+  const source=[(parent||pdf).getField("title"),data.section,data.label?"p. "+data.label:""].filter(Boolean).join(" · ");
+  note.setNote("<h2>"+escape(phrase)+"</h2>"+
+    (data.context && data.context!==phrase?"<blockquote><p>"+escape(data.context)+"</p></blockquote>":"")+
+    (data.pattern?"<p><strong>Writing pattern</strong></p><p>"+escape(data.pattern).replace(/\n/g,"<br>")+"</p>":"")+
+    '<p><a href="'+escape(link)+'">'+escape(source||"Open PDF")+"</a></p>");
+  note.addTag(data.imitation?"Type Papers Imitation":"Type Papers");
+  if(!parent) note.addRelatedItem(pdf);
+  await note.saveTx({skipSelect:true});
+  return note.key;
+}
+
+// Read v0.5 and later tagged notes without changing them. Only return text fields.
+async function studyNotes(win,libraryID){
+  const search=new Zotero.Search();
+  search.libraryID=libraryID;
+  search.addCondition("itemType","is","note");
+  search.addCondition("tag","is","Type Papers");
+  const ids=await search.search();
+  if(!ids.length)return [];
+  const notes=await Zotero.Items.getAsync(ids);
+  await Zotero.Items.loadDataTypes(notes,["note"]);
+  const result=[];
+  for(const note of notes){
+    if(note.deleted || note.parentItem?.deleted)continue;
+    const html=note.getNote();
+    if(!html.includes("zotero://open-pdf/"))continue;
+    // Template contents stay inert, including images embedded by the note editor.
+    const template=win.document.implementation.createHTMLDocument("").createElement("template");
+    template.innerHTML=html;
+    const doc=template.content;
+    const phrase=doc.querySelector("h2")?.textContent.trim();
+    const link=Array.from(doc.querySelectorAll("a")).at(-1);
+    if(!phrase || !link)continue;
+    const heading=Array.from(doc.querySelectorAll("p")).find(el=>el.textContent.trim()==="Writing pattern");
+    result.push({key:note.key,phrase,context:doc.querySelector("blockquote")?.textContent.trim()||phrase,
+      pattern:heading?.nextElementSibling?.textContent.trim()||"",source:link.textContent.trim()});
+  }
+  return result;
+}
+
+// Only numeric practice counters and scheduling data live in local preferences.
+function studyStore(libraryID) {
+  const prefix="typepapers.study."+libraryID+".";
+  function pref(name){
+    if(!/^(day\.\d{4}-\d{2}-\d{2}|card\.[A-Z0-9]{8})$/.test(name))throw new Error("Invalid study key");
+    return prefix+name;
+  }
+  function read(name){return JSON.parse(Zotero.Prefs.get(pref(name))||"{}");}
+  function write(name,value){Zotero.Prefs.set(pref(name),JSON.stringify(value));}
+  return {
+    read,
+    count(date,values){
+      const name="day."+date;
+      const data=read(name);
+      for(const k of ["sentences","attempts","hits","ms","cloze","correct","reviews","imitation","cards","cardCloze"]){
+        if(Number.isFinite(values[k]))data[k]=(data[k]||0)+values[k];
+      }
+      write(name,data);
+    },
+    rate(key,previous,next){
+      const name="card."+key;
+      if((read(name).reviews||0)!==previous)return false;
+      write(name,{days:next.days,due:next.due,reviews:next.reviews});
+      return true;
+    }
+  };
+}
+
+function practiceStorage(pdf){
+  const prefix="typepapers.practice."+pdf.libraryID+"."+pdf.key+".";
+  function read(name, fallback=null){
+    try{return JSON.parse(Zotero.Prefs.get(prefix+name)||"null")??fallback;}
+    catch{return fallback;}
+  }
+  function write(name,value){Zotero.Prefs.set(prefix+name,JSON.stringify(value));}
+  return {
+    load:()=>read("latest"),
+    point:id=>read("point."+id),
+    persist:(id,point)=>{
+      write("point."+id,point);
+      if(read("latest")!==id)write("latest",id);
+    },
+    mistakes:()=>{
+      const items=[];
+      for(let i=0;i<read("count",0);i++)items.push(...read("words."+i,[]));
+      return items;
+    },
+    saveWords:items=>{
+      const count=Math.ceil(items.length/100);
+      for(let i=0;i<count;i++)write("words."+i,items.slice(100*i,100*i+100));
+      for(let i=count;i<read("count",0);i++)Zotero.Prefs.clear(prefix+"words."+i);
+      write("count",count);
+    }
+  };
+}
+
+// TypeWords book/list navigation adapted to Zotero library IDs and attachment keys.
+// Atomic profile-local storage, isolated per Zotero library.
+const journals=new Map();
+async function openJournal(id){
+  if(journals.has(id))return journals.get(id);
+  const load=(async()=>{
+    const path=PathUtils.join(PathUtils.profileDir,"typepapers-"+id+".json");
+    let data={version:1,entries:{},history:{},goals:{minutes:15,cards:10,imitation:1},sessions:{},drafts:{}},broken=false;
+    try{
+      if(await IOUtils.exists(path)){
+        const saved=JSON.parse(await IOUtils.readUTF8(path));
+        if(saved.version!==1||!saved.entries||!saved.sessions||!saved.history)throw Error("Unsupported learning data");
+        Object.assign(data,saved);
+      }
+    }catch(e){Zotero.logError(e);broken=true}
+    let writing=Promise.resolve(),pending=false,failed=broken;
+    function flush(){
+      pending=true;
+      writing=writing.then(async()=>{
+        if(!pending)return;
+        pending=false;
+        await IOUtils.writeUTF8(path,JSON.stringify(data),{tmpPath:path+".tmp",backupFile:path+".bak"});
+        failed=false;
+      }).catch(e=>{failed=true;Zotero.logError(e)});
+    }
+    const clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
+    return {
+      error:()=>failed,
+      read:(group,key)=>clone(key==null?data[group]:data[group]?.[key]),
+      put:(group,key,value)=>{
+        if(broken||!["entries","history","goals","sessions","drafts"].includes(group)||["__proto__","constructor","prototype"].includes(key))return false;
+        if(value==null)delete data[group][key];else data[group][key]=clone(value);
+        flush();
+        return true;
+      },
+      drain:()=>writing
+    };
+  })();
+  journals.set(id,load);
+  return load;
+}
+
+function libraryBridge(win,pdf,journal){
+  const libraryID=pdf.libraryID;
+  const prefix="typepapers.library."+libraryID+".";
+  const read=(name,fallback)=>{try{return JSON.parse(Zotero.Prefs.get(prefix+name)||"null")??fallback}catch{return fallback}};
+  const write=(name,data)=>Zotero.Prefs.set(prefix+name,JSON.stringify(data));
+  const find=key=>Zotero.Items.getByLibraryAndKey(libraryID,key);
+  const title=item=>(item.parentItem||item).getField("title")||item.attachmentFilename;
+  const history="history."+pdf.key;
+  const past=()=>journal?.read("history",pdf.key)??read(history,[]);
+  return {
+    key:pdf.key,
+    journal,history:past,
+    report:data=>{
+      const records=[data,...past().filter(r=>r.id!==data.id)];
+      if(!journal?.put("history",pdf.key,records))write(history,records.slice(0,50));
+    },
+    metadata:key=>{
+      const doc=find(key);
+      if(!doc||doc.deleted)return null;
+      const parent=doc.parentItem;
+      return {pdf:key,title:title(doc),author:parent?.getField("firstCreator")||"",year:parent?.getField("date")?.match(/\d{4}/)?.[0]||"",journal:parent?.getField("publicationTitle")||""};
+    },
+    saveWriting:(key,data)=>savePhrase(find(key),{...data,imitation:true}),
+    state:word=>read("word."+encodeURIComponent(word),null),
+    rate:(word,status,state)=>write("word."+encodeURIComponent(word),{status,state}),
+    vocabulary:()=>{
+      const root="extensions.zotero.typepapers.practice."+libraryID+".";
+      const groups=[];
+      for(const name of Services.prefs.getChildList(root)){
+        if(!name.endsWith(".count"))continue;
+        const key=name.slice(root.length).split(".")[0];
+        const item=find(key);
+        if(item&&!item.deleted)groups.push({key,title:title(item),words:practiceStorage(item).mistakes()});
+      }
+      return groups;
+    },
+    source:(key,page)=>{const item=find(key);if(item)return Zotero.Reader.open(item.id,Number.isInteger(page)?{pageIndex:page}:null)},
+    example:async key=>{const item=find(key);if(item)return readPaper(item)},
+    copyList:csv=>Components.classes["@mozilla.org/widget/clipboardhelper;1"].getService(Components.interfaces.nsIClipboardHelper).copyString("word,errors,papers,status\n"+csv),
+    grammar:()=>Zotero.launchURL("https://enpuz.com/"),
+    collections:()=>Zotero.Collections.getByLibrary(libraryID,true).filter(c=>!c.deleted).map(c=>({id:c.id,name:c.name})),
+    section:()=>read("section",null),
+    queue:()=>read("queue",[]),
+    list:async id=>{
+      const collection=id?Zotero.Collections.get(Number(id)):null;
+      const items=collection?collection.getChildItems():win.ZoteroPane.getSelectedItems();
+      const result=new Map();
+      for(const item of items){
+        if(item.libraryID!==libraryID||item.deleted)continue;
+        let doc=item.isRegularItem()?await item.getBestAttachment():item;
+        if(item.isRegularItem()&&!doc?.isPDFAttachment()){
+          doc=item.getAttachments().map(id=>Zotero.Items.get(id)).find(a=>a?.isPDFAttachment()&&!a.deleted);
+        }
+        if(doc?.isPDFAttachment()&&!doc.deleted)result.set(doc.key,{key:doc.key,title:title(doc)});
+      }
+      return [...result.values()];
+    },
+    open:(keys,key,section)=>{
+      const item=find(key);
+      if(!item||item.deleted)throw Error("Missing paper");
+      write("queue",keys);
+      write("section",section==="Paper"?null:section);
+      openPractice(win,item,false,section);
+    },
+    describe:keys=>keys.flatMap(key=>{
+      const item=find(key);
+      if(!item||item.deleted)return [];
+      const point=practiceStorage(item).point("paper");
+      return [{key,title:title(item),completed:point?.run?.finished.length||0,total:point?.total||0}];
+    })
+  }
+}
+
+
+function openPractice(win, pdf, showHighlights=false, sectionName) {
+  const tabs = win.Zotero_Tabs;
+  // Zotero 10 cannot restore a custom tab without a built-in restore hook.
+  if (!filters.has(tabs)) {
+    const original = tabs.getState;
+    const filtered = function (...args) {
+      return original.apply(this, args).filter(tab => tab.type !== "typepapers");
+    };
+    tabs.getState = filtered;
+    filters.set(tabs, {original, filtered});
+  }
+  const key = "typepapers.position." + pdf.libraryID + "." + pdf.key;
+  const old = sessions.get(key);
+  if (old && old.win === win && old.frame.isConnected) {
+    tabs.select(old.id);
+    old.frame.contentWindow.focus();
+    if(sectionName){if(old.ready)old.frame.contentWindow.pickSection(sectionName);else old.sectionName=sectionName;}
+    if(showHighlights){
+      if(old.ready)old.frame.contentWindow.chooseSource("highlights");
+      else old.highlights=true;
+    }
+    return;
+  }
+  const title = (pdf.parentItem || pdf).getField("title") || pdf.attachmentFilename;
+  const {id, container} = tabs.add({
+    type: "typepapers", title: "Type Papers · " + title, data: {icon:"document"}, select:true,
+    onClose() { frame.contentWindow?.suspendPractice?.(); if (sessions.get(key)?.id === id) sessions.delete(key); }
+  });
+  const frame = win.document.createElementNS("http://www.w3.org/1999/xhtml", "iframe");
+  const session = {win,id,frame,sectionName,highlights:showHighlights,ready:false};
+  sessions.set(key,session);
+  frame.style.cssText = "display:block;flex:1;width:100%;height:100%;border:0;min-height:0";
+  frame.addEventListener("typepapers-ready", async () => {
+    const ui = frame.contentWindow;
+    try {
+      ui.setTitle(title);
+      ui.configure(Zotero.Prefs.get("typepapers.settings"), value => Zotero.Prefs.set("typepapers.settings", value));
+      ui.connectPaper({
+        highlights:()=>readHighlights(pdf),
+        study:studyStore(pdf.libraryID),
+        storage:practiceStorage(pdf),library:libraryBridge(win,pdf,await openJournal(pdf.libraryID)),
+        copy:text=>Components.classes["@mozilla.org/widget/clipboardhelper;1"]
+          .getService(Components.interfaces.nsIClipboardHelper).copyString(text),
+        openPDF:(page,key)=>Zotero.Reader.open(pdf.id,key?{annotationID:key}:Number.isInteger(page)?{pageIndex:page}:null),
+        notes:()=>studyNotes(win,pdf.libraryID),
+        savePhrase:data=>savePhrase(pdf,data),
+        writable:Zotero.Libraries.get(pdf.libraryID).editable,
+        child:!!pdf.parentItem,
+        shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group"
+      });
+      const {text,blocks} = await readPaper(pdf);
+      if (!frame.isConnected) return;
+      await ui.startPractice(text, Zotero.Prefs.get(key) || 0,
+        index => Zotero.Prefs.set(key, index), blocks);
+    } catch (err) {
+      Zotero.logError(err);
+      if (frame.isConnected) ui.showError("Could not read the PDF. Download it locally and check that it opens without a password.");
+    } finally {
+      session.ready=true;
+      if(session.sectionName && frame.isConnected)ui.pickSection(session.sectionName);
+      if(session.highlights && frame.isConnected)ui.chooseSource("highlights");
+    }
+  }, {once:true});
+  frame.src = base + "practice.html";
+  container.appendChild(frame);
+}
+
+async function shutdown(data, reason) {
+  if (reason === APP_SHUTDOWN) {
+    for(const {frame} of sessions.values())frame.contentWindow?.suspendPractice?.();
+    await Promise.all([...journals.values()].map(async j=>(await j).drain()));
+    return;
+  }
+  if (observer) Zotero.Notifier.unregisterObserver(observer);
+  if (section) Zotero.ItemPaneManager.unregisterSection(section);
+  for (const {win, id} of sessions.values()) {
+    if (!win.closed) win.Zotero_Tabs.close(id);
+  }
+  sessions.clear();
+  await Promise.all([...journals.values()].map(async j=>(await j).drain()));
+  for (const [tabs, {original, filtered}] of filters) {
+    if (tabs.getState === filtered) tabs.getState = original;
+  }
+  filters.clear();
+  chromeHandle?.destruct();
+}
+
+
+
+
+
+
+
+
+
+
+
