@@ -230,3 +230,15 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .workspace9 progress::-moz-progress-bar{background:var(--accent);border-radius:6px}
 .workspace9 progress::-webkit-progress-bar{background:var(--line)}
 .workspace9 progress::-webkit-progress-value{background:var(--accent);border-radius:6px}
+button.secondary{border:1px solid var(--line);background:var(--paper);padding:10px 15px}
+button.secondary:hover:enabled{border-color:var(--accent)}
+.report-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+.report-actions>div{display:flex;flex-wrap:wrap;gap:8px}
+.report-actions .reset{color:var(--soft)}
+.report-actions svg{width:17px;height:17px}
+.settings-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:4px}
+.settings-tabs button{padding:7px 12px}
+.settings [role=tabpanel]{max-height:min(62vh,520px);overflow:auto;scrollbar-width:thin}
+.settings [role=tabpanel] h3{font-size:15px;margin:16px 0 2px}
+#next{min-width:96px}
+@media(max-width:520px){#next{min-width:0}}
