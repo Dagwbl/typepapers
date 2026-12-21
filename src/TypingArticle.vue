@@ -62,6 +62,7 @@ function favorite(row){
   if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
   workspace.value?.saveEntry(row)
 }
+const settingTabs=['Typing','Audio','Auto-fill','Display'],settingTab=ref('Typing')
 const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref(''),request=ref('')
 const ranges=computed(()=>spans(target.value,options))
 const stats=computed(()=>summary(run.value,sentences.value.length,attempts.value,hits.value,elapsed.value))
@@ -80,6 +81,15 @@ function pickSection(name){
 }
 function restart(){
   if(!stats.value.complete&&attempts.value&&!window.confirm('Reset this attempt and start over?'))return
+  resetRun()
+}
+// TypeWords offers dictation of the whole chapter after copying it (DictationChapter).
+function dictatePassage(){
+  mask.value=true
+  resetRun()
+  flash('Dictation · Listen and type the passage again')
+}
+function resetRun(){
   run.value=newRun()
   attempts.value=hits.value=elapsed.value=0
   go(0,false)
@@ -136,7 +146,7 @@ const rows=computed(()=>{
   return sentences.value.slice(first,index.value+7).map((text,i)=>({text,id:first+i}))
 })
 const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
-const accuracy=computed(()=>attempts.value?Math.round(100*hits.value/attempts.value):100)
+const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.value)/10:100)
 const time=computed(()=>[Math.floor(elapsed.value/60000),Math.floor(elapsed.value/1000)%60].map(x=>String(x).padStart(2,'0')).join(':'))
 const words=computed(()=>Array.from(target.value.matchAll(/\S+/g), m=>{
   const end=m.index+m[0].length
@@ -467,7 +477,7 @@ function type(e){
         if(stats.value.complete&&!run.value.saved&&info.value.kind!=='custom'){
           run.value.id=Date.now()
           const {id}=run.value
-          try{bridge.value.library?.report({...stats.value,id,date:id,scope:scope.value,passage:passage.value});run.value.saved=true}
+          try{bridge.value.library?.report({...stats.value,id,date:id,scope:scope.value,passage:passage.value,dictation:mask.value});run.value.saved=true}
           catch{flash('Could not save report')}
         }
         savePracticeData()
@@ -665,7 +675,7 @@ function apply(){
     <button id="repeat" title="Retry sentence" @click="go(index)"><RotateCcw/></button>
     <button id="lookup" title="Look up current word (Alt + W)" @click.stop="lookupCurrent"><BookOpen/></button>
     <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
-    <button v-if="mask" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
+    <button id="reveal" :disabled="!mask" :class="{selected:mask&&revealed}" :title="mask?'Reveal current word (Alt + H)':'Reveal word (dictation only)'" @click="showWord"><Lightbulb/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
     <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
   </div>
@@ -674,7 +684,7 @@ function apply(){
 </PracticeLayout>
 <div v-if="notice" class="notice" role="status">{{notice}}</div>
 <ArticleList v-if="bridge.library" ref="queue" :library="bridge.library" :section="currentRow?.section" @pause="pausePractice" @focus="focus"/>
-<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" @pause="pausePractice" @focus="focus" @restart="restart" @resume="firstUnfinished" @go="go" @vocab="vocabulary" @next="queue.next()"/>
+<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" @pause="pausePractice" @focus="focus" @restart="restart" @dictate="dictatePassage" :dictation="mask" @resume="firstUnfinished" @go="go" @vocab="vocabulary" @next="queue.next()"/>
 <dialog ref="analysis" class="study-dialog" @close="focus">
   <h2>Sentence analysis<button title="Close" @click="analysis.close()"><X/></button></h2>
   <div class="example">{{sample}}</div>
@@ -719,6 +729,22 @@ function apply(){
 </dialog>
 <dialog ref="settings" class="settings" @close="focus();positionSentence()">
   <h2>Practice settings<button title="Close" @click="settings.close()"><X/></button></h2>
+  <div class="settings-tabs" role="tablist"><button v-for="name in settingTabs" :key="name" role="tab" :aria-selected="settingTab===name" :class="{selected:settingTab===name}" @click="settingTab=name">{{name}}</button></div>
+  <div v-show="settingTab==='Typing'" role="tabpanel">
+  <h3>Input</h3>
+  <label>Advance automatically<input type="checkbox" v-model="options.autoAdvance"></label>
+  <label>Fill punctuation<input type="checkbox" v-model="options.ignoreSymbol"></label>
+  <label>Allow skipped spaces<input type="checkbox" v-model="options.skipSpace"></label>
+  <label>Ignore capitalization<input type="checkbox" v-model="ignoreCase"></label>
+  <h3>Sounds and mistakes</h3>
+  <label>Keyboard sound<input type="checkbox" v-model="options.keyboardSound"></label>
+  <label>Incorrect letter sound<input type="checkbox" v-model="options.effectSound"></label>
+  <label>Effect volume · {{options.effectVolume}}%<input type="range" min="0" max="100" v-model.number="options.effectVolume"></label>
+  <label>Collect mistyped words on this device<input type="checkbox" v-model="options.collectWrong"></label>
+  <label>Keep mistake sentences in the local notebook<input type="checkbox" v-model="options.sentenceErrors"></label>
+  <label>Exclude common words from mistakes<input type="checkbox" v-model="options.ignoreSimple"></label>
+  </div>
+  <div v-show="settingTab==='Audio'" role="tabpanel">
   <label>Read aloud in copy mode<input type="checkbox" v-model="options.articleSound"></label>
   <label>Local voice<select v-model="options.voice">
     <option value="">Automatic · English</option>
@@ -735,30 +761,23 @@ function apply(){
   <label>Pronounce words on lookup<input type="checkbox" v-model="options.wordSound"></label>
   <label>Word speed · {{options.wordSoundSpeed}}×<input type="range" min=".5" max="2" step=".1" v-model.number="options.wordSoundSpeed"></label>
   <label>Word volume · {{options.wordSoundVolume}}%<input type="range" min="0" max="100" v-model.number="options.wordSoundVolume"></label>
-  <h3>Typing</h3>
-  <label>Keyboard sound<input type="checkbox" v-model="options.keyboardSound"></label>
-  <label>Incorrect letter sound<input type="checkbox" v-model="options.effectSound"></label>
-  <label>Effect volume · {{options.effectVolume}}%<input type="range" min="0" max="100" v-model.number="options.effectVolume"></label>
-  <label>Collect mistyped words on this device<input type="checkbox" v-model="options.collectWrong"></label>
-  <label>Keep mistake sentences in the local notebook<input type="checkbox" v-model="options.sentenceErrors"></label>
-  <label>Exclude common words from mistakes<input type="checkbox" v-model="options.ignoreSimple"></label>
-  <h3>Automatically fill</h3>
+  </div>
+  <div v-show="settingTab==='Auto-fill'" role="tabpanel">
+  <p>Filled text stays in the sentence. You skip typing it.</p>
   <label>Citations and figure references<input type="checkbox" v-model="options.references"></label>
   <label>Numbers and percentages<input type="checkbox" v-model="options.numbers"></label>
   <label>URLs and DOIs<input type="checkbox" v-model="options.links"></label>
   <label>Simple equations<input type="checkbox" v-model="options.math"></label>
   <label>Uppercase abbreviations<input type="checkbox" v-model="options.abbreviations"></label>
-  <h3>Typing</h3>
-  <label>Advance automatically<input type="checkbox" v-model="options.autoAdvance"></label>
-  <label>Fill punctuation<input type="checkbox" v-model="options.ignoreSymbol"></label>
-  <label>Allow skipped spaces<input type="checkbox" v-model="options.skipSpace"></label>
+  </div>
+  <div v-show="settingTab==='Display'" role="tabpanel">
   <label>Text size · {{size}} px<input type="range" min="18" max="36" v-model.number="size"></label>
   <label>Serif typeface<input type="checkbox" v-model="serif"></label>
-  <label>Ignore capitalization<input type="checkbox" v-model="ignoreCase"></label>
   <label>Translation language<select v-model="options.language"><option v-for="(name,id) in languages" :value="id" :key="id">{{name}}</option></select></label>
   <label>Dictation<input type="checkbox" v-model="mask"></label>
   <p>Dictation plays each sentence aloud. Press Alt + H to reveal the current word.</p>
   <p>Type Papers uses TypeWords article components under GPLv3.</p>
+  </div>
 </dialog>
 </template>
 
