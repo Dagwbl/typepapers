@@ -301,4 +301,4 @@ header.toolbar nav button span{white-space:nowrap}
 @media(max-width:1180px){header.toolbar nav button.labeled span{display:none}header.toolbar nav button.labeled{padding:0 8px}}
 @media(max-width:900px){header.toolbar .stats svg{display:none}.brand{font-size:0;gap:0}}
 @media(max-width:760px){header.toolbar .stats{display:none}}
-@media(max-width:560px){header.toolbar{flex-wrap:wrap;gap:6px}header.toolbar nav{gap:2px}.tool-group+.tool-group{padding-left:2px}header.toolbar nav button{min-width:30px;height:30px;padding:0 5px}}
+@media(max-width:560px){header.toolbar{flex-wrap:wrap;gap:6px}header.toolbar nav{gap:2px;flex-wrap:wrap;justify-content:flex-end;min-width:0}.tool-group+.tool-group{padding-left:2px}header.toolbar nav button{min-width:30px;height:30px;padding:0 5px}}
