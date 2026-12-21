@@ -46,3 +46,12 @@ local PDF and word cards and separate input state. Adapted step templates and
 seven-word grouping from app/core/composables/practice-words/practice-flow-config.ts
 at the TypeWords revision above. See src/usePracticeSentenceSession.ts,
 src/learning.mjs, src/DeckPractice.vue and src/Workspace.vue.
+
+Optional natural voices, added 2026-12-21. content/kokoro/ bundles kokoro-js 1.2.1
+by Joshua Lochner (Apache-2.0, licenses/KokoroJS.txt), Transformers.js 3.8.1 by
+Hugging Face (Apache-2.0, licenses/Transformers.js.txt), phonemizer 1.2.1
+(Apache-2.0, licenses/Phonemizer.txt; includes eSpeak NG, GPL-3.0) and the ONNX
+Runtime Web 1.22 WebAssembly runtime by Microsoft (MIT, licenses/ONNXRuntime.txt).
+The Kokoro-82M model and voices (Apache-2.0, hexgrad) download on first use from
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX and are not included.
+See src/kokoro-worker.js and src/natural.js.

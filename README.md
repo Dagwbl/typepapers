@@ -10,13 +10,17 @@ Download [Type-Papers.xpi from the latest GitHub release](https://github.com/Dag
 2. Click the gear menu, choose **Install Plugin From File…** and select **Type-Papers.xpi**.
 3. Open a PDF and expand the right sidebar. Click the blue **T** icon, then **Practice this paper**. You can also use the same section in the library.
 
+Every commit is also built automatically on GitHub Actions. To try an unreleased version, open the latest run on the [Actions tab](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml), download the **Type-Papers-…** artifact and unzip it to get **Type-Papers.xpi**.
+
+To publish a release, set the same version in addon/manifest.json, commit, then push a matching tag such as `v0.9.1`. The workflow checks that the tag and version match, then creates the GitHub Release with Type-Papers.xpi attached.
+
 The reader uses the open PDF. A library parent item uses its best attachment. If the wrong file opens, select the PDF directly.
 
 ## New in v0.9
 
 Use the sun button or **Alt + Y** to open Today. The workspace has five tabs.
 
-- **Today** shows goals, activity, unfinished exercises, drafts and due cards. Set goals for active typing minutes, exercises and imitations. Daily review interleaves words, phrases and sentences up to the exercise goal per session. Rate due items to schedule them. Extra practice leaves the schedule unchanged. Speech depends on your local system voice.
+- **Today** shows goals, activity, unfinished exercises, drafts and due cards. Set goals for active typing minutes, exercises and imitations. Daily review interleaves words, phrases and sentences up to the exercise goal per session. Rate due items to schedule them. Extra practice leaves the schedule unchanged. Speech uses your local system voice or an optional natural voice.
 - **Patterns** groups matching academic expressions across the active passage, selected Zotero items, the practice queue or a collection. Filter by function and section, or search by phrase, paper, author, journal or year. Open examples to compare, save, practice or imitate them. Scanning reads PDFs locally on demand. Only detected expressions appear. Current-passage metadata can be more limited than collection metadata.
 - **Notebook** (Alt + N) holds saved sentences, mistakes and your imitations, plus a view of current PDF highlights. Right-click a sentence or press **Alt + Z** to save it. Select a subset to copy, take dictation or fill gaps. Removing a local entry leaves Zotero notes and annotations untouched.
 - **Imitate** (Alt + I) uses the current sentence or an example from Patterns. Edit the suggested template, write a new example and compare fixed expressions in order. Bracketed text is a placeholder. The comparison checks wording, not grammar, meaning or originality. Save a local copy or choose **Save as Zotero note** to create a source-linked note tagged Type Papers Imitation. Zotero notes follow the library's sharing and sync settings.
@@ -39,7 +43,7 @@ The Zotero profile contains typepapers-{libraryID}.json and a previous-save .bak
 
 ## Typing and listening
 
-
+- **Natural voices.** Practice settings → Voice lists Kokoro voices below your system voices. The first use downloads about 90 MB from Hugging Face. After that, speech runs locally and offline. Each new sentence takes a moment to prepare, and Listen prepares the next sentence while the current one plays. If the download fails, the system voice reads instead. For better system voices on macOS, download a Premium or Enhanced English voice under System Settings → Accessibility → Spoken Content → System voice → Manage Voices, then restart Zotero.
 - Right-click a word to look it up, hear it, jump to it, collect a phrase, start a cloze, copy text or open the PDF.
 - **Alt + M** opens vocabulary for this library. Incorrect letters are grouped by expected word. Practice all or rate due cloze cards. A new mistake reactivates a mastered word. Ignored words stay ignored until restored. Turn off collection in Settings. Words, review schedules and sentence identifiers are local Zotero preferences.
 - **Alt + L** starts listening from your current sentence. Seek, repeat or adjust speed, volume and the gap without moving your typing position. Resuming audio starts the sentence over.
