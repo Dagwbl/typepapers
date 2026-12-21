@@ -34,7 +34,8 @@ async function startup({id, version, rootURI}) {
   registerEntryPoints(id);
 }
 
-const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><rect x="1" y="1" width="22" height="22" rx="6" fill="#4166de"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="white" stroke-width="2" fill="none"/><path stroke="#b5e7ff" stroke-width="2" d="M17.5 12v6"/></svg>';
+// 20px line icon drawn to match the reader's own toolbar icons.
+const ICON_SVG = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.25 4H17.75C18.44 4 19 4.56 19 5.25V14.75C19 15.44 18.44 16 17.75 16H2.25C1.56 16 1 15.44 1 14.75V5.25C1 4.56 1.56 4 2.25 4ZM2.25 5.25V14.75H17.75V5.25H2.25Z" fill="currentColor"/><path d="M4 7H5.5V8.5H4V7ZM7 7H8.5V8.5H7V7ZM10 7H11.5V8.5H10V7ZM13 7H14.5V8.5H13V7ZM5.5 9.75H7V11.25H5.5V9.75ZM8.5 9.75H10V11.25H8.5V9.75ZM11.5 9.75H13V11.25H11.5V9.75ZM14.5 9.75H16V11.25H14.5V9.75ZM6 12.5H14V13.75H6V12.5Z" fill="currentColor"/></svg>';
 const menuIDs = [];
 const readerListeners = [];
 
@@ -86,7 +87,7 @@ function practiceReader(reader, showHighlights = false) {
 }
 
 function registerEntryPoints(pluginID) {
-  const icon = base + "icon.svg";
+  const icon = base + "menu.svg";
   const itemMenu = Zotero.MenuManager.registerMenu({
     menuID: "typepapers-item", pluginID, target: "main/library/item",
     menus: [{

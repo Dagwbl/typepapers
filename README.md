@@ -29,7 +29,7 @@ To try an unreleased build, open the latest run on the [Actions tab](https://git
 
 1. Start practice from wherever you are in Zotero:
    - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
-   - **PDF reader:** click the blue **T** button at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
+   - **PDF reader:** click the keyboard button next to **Aa** at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
 2. Type over the highlighted sentence. A wrong key stays where you typed it, shown in red, and you keep going. Press Backspace if you want to fix it. To stop at each wrong key instead, turn on **Stop at a wrong key until it is fixed** in Practice settings → Typing. When a sentence is done, the next sentence starts automatically.
 3. Press **Alt + K** at any time to see every shortcut.
 
