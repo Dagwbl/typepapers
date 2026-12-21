@@ -30,7 +30,7 @@ To try an unreleased build, open the latest run on the [Actions tab](https://git
 1. Start practice from wherever you are in Zotero:
    - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
    - **PDF reader:** click the blue **T** button at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
-2. Type over the highlighted sentence. A wrong key leaves the cursor in place until you type the right character, and the next sentence starts automatically.
+2. Type over the highlighted sentence. A wrong key shows in red at the cursor until you type the right character or press Backspace, and the next sentence starts automatically.
 3. Press **Alt + K** at any time to see every shortcut.
 
 In the reader, the plugin uses the PDF that is open. In the library, it uses the parent item's best PDF attachment. If the wrong file opens, select the PDF itself.
@@ -39,7 +39,7 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 ### Type the paper
 
-- The whole paper loads at once and is shown as **paragraphs under their headings**. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
+- The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn green with a check. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
 - **Practice settings** has tabs for Typing, Audio, Auto-fill, Display, and Data. You can fill punctuation automatically, accept missing spaces, ignore case, or press Enter between sentences instead of advancing automatically. The Auto-fill tab can fill numbers, citations, figure references, links, DOIs, simple equations, and abbreviations so you can focus on the prose.

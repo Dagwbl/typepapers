@@ -158,6 +158,7 @@ function menuTranslation(text){hide();request.value=text;consent.value.showModal
 
 
 // Show the sentences around the current one as the paper's paragraphs, with headings.
+// Each sentence sits on its own line, and paragraphs are separated by a blank line.
 const paragraphs=computed(()=>{
   const list=sourceRows.value,i0=index.value,out=[]
   if(!list.length||!sentences.value.length)return out
@@ -174,12 +175,16 @@ const paragraphs=computed(()=>{
       const head=sections.value[row.sec]
       if(head&&head.name!=='Paper')out.push({kind:'heading',key:'h'+i,level:head.level||1,number:head.number||'',text:head.name})
     }
-    if(i===i0){out.push({kind:'current',key:'current'});continue}
     const group=out.at(-1)
-    if(group?.kind==='para'&&same(prev,row)&&i-1!==i0)group.ids.push(i)
-    else out.push({kind:'para',key:'p'+i,ids:[i],before:same(row,list[i+1])&&i+1===i0,after:i-1===i0&&same(prev,row)})
+    if(group?.kind==='para'&&same(prev,row))group.ids.push(i)
+    else out.push({kind:'para',key:'p'+i,ids:[i]})
   }
   return out
+})
+// Sentences typed in this attempt, or at any time before (matched by content).
+const typedLines=computed(()=>{
+  const done=doneIds.value,finished=new Set(run.value.finished)
+  return new Set(sentences.value.flatMap((t,i)=>finished.has(i)||done.has(fingerprint(t))?[i]:[]))
 })
 const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
 const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.value)/10:100)
@@ -188,7 +193,7 @@ const words=computed(()=>Array.from(target.value.matchAll(/\S+/g), m=>{
   const end=m.index+m[0].length
   return {start:m.index,word:m[0],input:typed.value.slice(m.index,end),type:'word',nextSpace:end<target.value.length,
     current:typed.value.length>=m.index && typed.value.length<=end,space:typed.value.length===end,
-    badSpace:!!mistake.value && typed.value.length===end}
+    wrong:mistake.value && typed.value.length>=m.index && typed.value.length<=end ? mistake.value : ''}
 }))
 const results=computed(()=>{
   const q=query.value.trim().toLowerCase()
@@ -815,21 +820,26 @@ function apply(){
         <div class="section">
           <template v-for="item in paragraphs" :key="item.key">
           <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
-          <span v-else-if="item.kind==='current'" class="sentence" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake}" id="target" :aria-label="mask?'Dictation':target">
-            <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
-              <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="onArticleWordClick($event,word.word)">
-                <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)"/>
-                <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
+          <div v-else-if="!mask||item.ids.includes(index)" class="para">
+          <template v-for="id in item.ids" :key="id">
+            <div v-if="id===index" class="line sentence" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake}" id="target" :aria-label="mask?'Dictation':target">
+              <span class="ln" aria-hidden="true" :data-n="id+1"></span>
+              <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
+                <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="onArticleWordClick($event,word.word)">
+                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :attempt="attempts"/>
+                  <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
+                </span>
+                <Space v-if="word.nextSpace" :is-wrong="false" :is-wait="word.space" :dictation="mask"/>
               </span>
-              <Space v-if="word.nextSpace" :is-wrong="word.badSpace" :is-wait="word.space" :dictation="mask"/>
-            </span>
-            <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
-              <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}
-              <button v-if="error" @click="translate(false,requested)">Retry</button>
-              <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
-            </span>
-          </span>
-          <p v-else-if="!mask" class="para" :class="{before:item.before,after:item.after}"><span v-for="id in item.ids" :key="id" v-memo="[id===index-1,id<index,sentences[id]]" role="button" class="context" :class="{prior:id===index-1, past:id<index}" @click.stop="go(id)" @contextmenu="contextMenu($event,id)"><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></span></p>
+              <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
+                <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}
+                <button v-if="error" @click="translate(false,requested)">Retry</button>
+                <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
+              </span>
+            </div>
+            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id]]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id)}" @click.stop="go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></div>
+          </template>
+          </div>
           </template>
         </div>
       </article>
@@ -841,8 +851,8 @@ function apply(){
 <template #footer>
 <footer v-if="target">
   <div class="hint" role="status">
-    <span v-if="mask && mistake" class="error">Try again · Alt + H reveals the word</span>
-    <span v-else-if="mistake" class="error">Try again · Type {{expected===' '?'a space':'“'+expected+'”'}}</span>
+    <span v-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
+    <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
     <span v-else-if="naturalStatus">{{naturalStatus}}</span>
