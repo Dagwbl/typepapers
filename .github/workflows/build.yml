@@ -1,0 +1,82 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build the practice bundle
+        run: npm run build
+
+      - name: Check the committed bundle is up to date
+        run: |
+          if ! git diff --quiet -- addon/content; then
+            echo "::warning::addon/content changed after building. Run 'npm run build' and commit the result."
+            git diff --stat -- addon/content
+          fi
+
+      - name: Check the tag matches the plugin version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(node -p "require('./addon/manifest.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match addon/manifest.json version $version."
+            exit 1
+          fi
+
+      - name: Package Type-Papers.xpi
+        run: |
+          mkdir -p dist
+          cd addon && zip -r -X ../dist/Type-Papers.xpi .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Type-Papers-${{ github.sha }}
+          path: dist/Type-Papers.xpi
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: Type-Papers-${{ github.sha }}
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Type-Papers.xpi --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" Type-Papers.xpi \
+              --title "Type Papers $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
