@@ -242,3 +242,5 @@ button.secondary:hover:enabled{border-color:var(--accent)}
 .settings [role=tabpanel] h3{font-size:15px;margin:16px 0 2px}
 #next{min-width:96px}
 @media(max-width:520px){#next{min-width:0}}
+.backup-buttons{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.backup-status{color:var(--accent)!important;overflow-wrap:anywhere}

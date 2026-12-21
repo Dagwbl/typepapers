@@ -4,7 +4,7 @@
 import { shallowRef, reactive, watch, toRefs, ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import Workspace from './Workspace.vue'
 import {passageKey} from './learning.mjs'
-import {Sun} from 'lucide-vue-next'
+import {Sun,Download,Upload} from 'lucide-vue-next'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
@@ -62,7 +62,7 @@ function favorite(row){
   if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
   workspace.value?.saveEntry(row)
 }
-const settingTabs=['Typing','Audio','Auto-fill','Display'],settingTab=ref('Typing')
+const settingTabs=['Typing','Audio','Auto-fill','Display','Data'],settingTab=ref('Typing'),backupStatus=ref(''),backupBusy=ref(false)
 const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref(''),request=ref('')
 const ranges=computed(()=>spans(target.value,options))
 const stats=computed(()=>summary(run.value,sentences.value.length,attempts.value,hits.value,elapsed.value))
@@ -78,6 +78,21 @@ function pickSection(name){
     practiceRows(allRows.value,'Paper',{kind:'paper'})
     if(name!=='Paper')flash('Section unavailable. Showing the whole paper.')
   }
+}
+// TypeWords exports and imports its local data as JSON. Zotero keeps ours in the profile.
+async function backupData(action){
+  if(!bridge.value.backup||backupBusy.value)return
+  backupBusy.value=true
+  backupStatus.value=''
+  try{
+    if(action==='save')savePracticeData()
+    const result=await bridge.value.backup[action]()
+    if(result?.cancelled)return
+    backupStatus.value=action==='save'
+      ?'Saved '+result.papers+' papers and '+result.settings+' settings to '+result.path
+      :'Backup restored.'
+  }catch(e){backupStatus.value=(action==='save'?'Could not export: ':'Could not restore: ')+(e?.message||e)}
+  finally{backupBusy.value=false}
 }
 function restart(){
   if(!stats.value.complete&&attempts.value&&!window.confirm('Reset this attempt and start over?'))return
@@ -777,6 +792,17 @@ function apply(){
   <label>Dictation<input type="checkbox" v-model="mask"></label>
   <p>Dictation plays each sentence aloud. Press Alt + H to reveal the current word.</p>
   <p>Type Papers uses TypeWords article components under GPLv3.</p>
+  </div>
+  <div v-show="settingTab==='Data'" role="tabpanel">
+  <h3>Backup</h3>
+  <p>Type Papers keeps bookmarks, vocabulary, review schedules, history, drafts and settings on this computer only. Export a backup file to keep a copy or move your progress to another computer.</p>
+  <div class="buttons backup-buttons">
+    <button class="secondary" :disabled="!bridge.backup||backupBusy" @click="backupData('restore')"><Upload/>Restore from file…</button>
+    <button class="primary" :disabled="!bridge.backup||backupBusy" @click="backupData('save')"><Download/>Export backup…</button>
+  </div>
+  <p v-if="backupStatus" role="status" class="backup-status">{{backupStatus}}</p>
+  <p v-if="!bridge.backup">Backup is available when Type Papers runs inside Zotero.</p>
+  <p>Restoring replaces all Type Papers data on this computer and closes open Type Papers tabs. Your current data is saved in the Zotero profile first. Zotero notes are not part of the backup because Zotero already syncs them. The file can include sentences from your papers, so store it carefully.</p>
   </div>
 </dialog>
 </template>
