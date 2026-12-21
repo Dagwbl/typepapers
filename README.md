@@ -43,6 +43,7 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
 - **Practice settings** has tabs for Typing, Audio, Auto-fill, Display, and Data. You can fill punctuation automatically, accept missing spaces, ignore case, or press Enter between sentences instead of advancing automatically. The Auto-fill tab can fill numbers, citations, figure references, links, DOIs, simple equations, and abbreviations so you can focus on the prose.
+- **Theme**: the moon or sun button in the toolbar switches between light and dark. Display settings also has **Match system**, which is the default.
 - **Alt + F** turns on focus mode. Move the pointer to bring back the controls.
 - Your place is saved. Reopen the same PDF through Type Papers to continue at the last accepted character. Whole paper, each section, and highlight sets keep separate bookmarks. Typed sentences are remembered by their content, so progress survives when a plugin update changes how the text is extracted.
 - **Progress syncs between computers** through one Zotero note per paper, tagged *Type Papers Progress*. It is written when you pause, finish, or close the paper, and merged when you open it. Turn it off in **Practice settings → Data**.
@@ -52,7 +53,7 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in Practice settings. **Ctrl + Space** replays it, and **Esc** stops audio.
 - **Alt + D** hides the sentence for dictation. Hover or press **Alt + H** to reveal the current word.
-- **Alt + L** plays the passage from the current sentence, with controls for speed, volume, repeat, and the gap between sentences. Listening does not move your typing position.
+- **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. Typing, Esc or the headphones button stops it, and your typing position does not move. Speed and voice are in the Audio settings.
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
 - **Voices.** Choose a system voice, or pick one of the optional **Kokoro natural voices** listed below them. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. If the download fails, the system voice is used instead. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
 
@@ -65,9 +66,9 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 ### Learn writing patterns
 
-Choose **Writing** in the practice tab, or open the **Today** workspace with **Alt + Y** (or the sun button). The workspace has five tabs.
+Choose **Writing** (the graduation cap) in the practice tab, or open the **Review** workspace with **Alt + Y**. The workspace has five tabs.
 
-- **Today** shows your goals (active typing minutes, exercises, imitations), recent activity, unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences.
+- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (the chart button, **Alt + B**).
 - **Patterns** (Alt + A) finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
 - **Notebook** (Alt + N) keeps saved sentences, mistakes, and imitations, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
 - **Imitate** (Alt + I) gives you a template from a real sentence. Write your own version and compare the fixed expressions. Text in brackets is a placeholder. The comparison checks wording only, not grammar, meaning, or originality. Save it locally or as a Zotero note tagged *Type Papers Imitation*.
@@ -102,7 +103,7 @@ Other writing tools:
 | Alt + O | Outline on/off |
 | Alt + F | Focus mode |
 | Ctrl + Space | Replay sentence |
-| Alt + L | Listen from here |
+| Alt + L | Read aloud from here |
 | Alt + D | Dictation on/off |
 | Alt + H | Reveal current word |
 | Alt + W | Look up word |
@@ -110,7 +111,7 @@ Other writing tools:
 | Alt + M | Vocabulary |
 | Alt + B | Practice report |
 | Alt + Q | Paper queue |
-| Alt + Y | Today workspace |
+| Alt + Y | Review workspace |
 | Alt + A | Patterns |
 | Alt + N | Notebook |
 | Alt + Z | Save sentence to Notebook |

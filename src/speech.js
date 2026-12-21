@@ -38,13 +38,13 @@ export function usePlaySentenceAudio(settings) {
     const volume = () => (event.word?settings.wordSoundVolume:settings.articleSoundVolume)/100
     // After a sentence plays: repeat it, report the end or go idle.
     function finish(pass, again){
-      const repeat=!event.word && pass<settings.repeats
+      const repeat=!event.word && pass<(event.repeats??settings.repeats)
       if(repeat || event.ended){
         timeout=setTimeout(()=>{
           if(id!==generation)return
           if(repeat)again(pass+1)
           else {speaking.value=false;event.ended()}
-        },settings.delay*1000)
+        },(event.delay??settings.delay)*1000)
       }else speaking.value=false
     }
     function speakNatural(pass){
