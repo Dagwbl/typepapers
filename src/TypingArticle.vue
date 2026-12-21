@@ -9,9 +9,10 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, Cloud } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, Cloud } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
+import WordNotebook from './WordNotebook.vue'
 import ArticleAudio from './ArticleAudio.vue'
 import {onContextMenu,menuOpen} from './menu.js'
 import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint} from './session.mjs'
@@ -30,7 +31,7 @@ import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
-  autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,
+  autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
   outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
 const {ignoreCase,mask,size,serif}=toRefs(options)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
@@ -136,17 +137,33 @@ function addWord(raw,row,status){
   const state=bridge.value.library?.state(word)?.state||mistakes.value.find(m=>m.word===word)?.state||{}
   let item=mistakes.value.find(m=>m.word===word)
   if(!item){
-    item={word,errors:0,last:Date.now(),source,status,state}
+    item={word,errors:0,first:Date.now(),last:Date.now(),source,status,state,saved:status==='active'}
     mistakes.value.push(item)
-  }else{item.status=status;item.source=source;item.last=Date.now()}
+  }else{item.status=status;item.source=source;item.last=Date.now();if(status==='active')item.saved=true}
   saveGlobal(item)
-  flash(status==='active'?'Added to vocabulary':'Word ignored')
+  saveWords()
+  flash(status==='active'?'Added to word notebook':'Word ignored')
+}
+// Parsed papers for notebook contexts. Keep a few so browsing words stays quick.
+const paperRows=new Map()
+async function rowsOf(pdf){
+  if(pdf===bridge.value.library?.key)return allRows.value
+  if(!paperRows.has(pdf)){
+    if(paperRows.size>=4)paperRows.delete(paperRows.keys().next().value)
+    paperRows.set(pdf,bridge.value.library.example(pdf).then(({text,blocks})=>window.parsePaper(text,blocks,true).flatMap(s=>s.rows)))
+  }
+  try{return await paperRows.get(pdf)}catch{paperRows.delete(pdf);return []}
 }
 async function example(src){
+  if(src.annotation){
+    // A highlight holds only the marked words. Find the one sentence on its page that contains them.
+    const rows=await rowsOf(src.pdf)
+    const hit=window.highlightedRows([{key:src.annotation,text:src.text,page:src.page,color:''}],rows,'',true)[0]
+    return hit&&hit.text!==hit.excerpt?hit.text:''
+  }
   if(src.pdf===bridge.value.library?.key)return mistakeContext({source:src})?.text
   try{
-    const {text,blocks}=await bridge.value.library.example(src.pdf)
-    return window.parsePaper(text,blocks,true).flatMap(s=>s.rows).find(r=>fingerprint(r.text)===src.id||fingerprint(window.cleanProse(r.text))===src.id)?.text
+    return (await rowsOf(src.pdf)).find(r=>fingerprint(r.text)===src.id||fingerprint(window.cleanProse(r.text))===src.id)?.text
   }catch{return ''}
 }
 function analyze(row){sample.value=row.text;analysis.value.showModal()}
@@ -218,7 +235,7 @@ const sourceName=computed(()=>{
   return [name,label?'p. '+label:''].filter(Boolean).join(' · ')
 })
 let paperPosition=0,rememberPaper=()=>{}
-const layout=ref(),player=ref(),book=ref(),concise=ref(false),notice=ref('')
+const layout=ref(),player=ref(),book=ref(),notebook=ref(),concise=ref(false),notice=ref('')
 const mistakes=ref([])
 const sound=useKeySounds(options)
 const allRows=computed(()=>sections.value.flatMap(s=>s.rows))
@@ -348,7 +365,8 @@ function wrong(offset){
   }
 }
 function mistakeContext(item){
-  const id=(item.sources?.find(s=>s.pdf===bridge.value.library?.key)||item.source).id
+  const id=(item.sources?.find(s=>s.pdf===bridge.value.library?.key&&s.id)||item.source)?.id
+  if(!id)return
   return originalRows.value.get(id)||sourceRows.value.find(r=>fingerprint(r.text)===id||fingerprint(window.cleanProse(r.text))===id)
 }
 function practiceMistakes(items,scheduled){
@@ -402,7 +420,6 @@ function contextMenu(e,i){
       typed.value=row.text.slice(0,advance(ranges.value,offset));queueSave()
       nextTick(()=>document.querySelector('.current')?.scrollIntoView({block:'center'}))
     },
-    collect:phrase=>paperTools.value.collect({row,phrase}),
     cloze:phrase=>studio.value.drill([{row,phrase,context:row.text}]),
     copy:async text=>{
       try{
@@ -533,7 +550,7 @@ async function startPractice(text,position=0,remember=()=>{},blocks=[],outline=[
 }
 function chooseSource(mode){paperTools.value.choose(mode,info.value||{})}
 
-function collect(){paperTools.value.collect()}
+function openNotebook(){savePracticeData();notebook.value?.open()}
 function study(page){studio.value.open(page)}
 let baseline={attempts:0,hits:0,ms:0},recorded=false
 function recordCompletion(){
@@ -723,7 +740,7 @@ const shortcuts=[
   ['Alt+G','Learning statistics',()=>study('Statistics')],
   ['Alt+S','Choose a section or highlights',()=>chooseSource()],
   ['Alt+O','Show or hide the outline',()=>{options.outline=!options.outline;nextTick(()=>positionSentence())}],
-  ['Alt+P','Collect a phrase',collect],
+  ['Alt+P','Word notebook',openNotebook],
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
@@ -780,7 +797,7 @@ function apply(){
     </div>
     <div class="tool-group" role="group" aria-label="This sentence">
       <button id="listen" title="Listen continuously (Alt + L)" :disabled="!target" @click="listen"><Headphones/></button>
-      <button id="collect" title="Collect a phrase (Alt + P)" :disabled="!target" @click="collect"><NotebookPen/></button>
+      <button v-if="bridge.library" id="notebook" title="Word notebook (Alt + P)" @click="openNotebook"><BookA/></button>
       <button id="edit" title="Edit text" @click="edit"><PencilLine/></button>
     </div>
     <div class="tool-group" role="group" aria-label="Study">
@@ -898,6 +915,7 @@ function apply(){
   <p v-if="bridge.library">For grammar analysis, copy this sentence and open Enpuz. Paste it there only if you want to share it.</p>
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
+<WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash"/>
 <Mistakes ref="book" :library="bridge.library" :example="example" :items="globalWords" :context="mistakeContext" @focus="focus" @pause="pausePractice" @practice="practiceMistakes" @change="saveGlobal" @speak="playWordAudio"/>
 <ArticleAudio ref="player" :sentences="sentences" :settings="options" :play="playSentenceAudio" :stop="stop" :error="audioError" :status="naturalStatus" @focus="focus"/>
 <Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="vocabulary" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
