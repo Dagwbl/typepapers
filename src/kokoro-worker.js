@@ -7,7 +7,8 @@ import {env} from '@huggingface/transformers'
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX'
 const onnx = env.backends.onnx
 onnx.wasm.wasmPaths = new URL('./', self.location.href).href
-onnx.wasm.numThreads = 1
+// Threads need SharedArrayBuffer, which only cross-origin-isolated pages get.
+onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1
 onnx.wasm.proxy = false
 env.allowLocalModels = false
 
@@ -65,24 +66,52 @@ function load() {
   })
 }
 
-// One request at a time keeps memory flat. Requests queue in order.
-let queue = Promise.resolve()
+// One request at a time keeps memory flat. Requests the reader is waiting for
+// jump the queue. A new batch of prepared sentences replaces the old batch.
+let jobs = [], busy = false
+function warm(tts) {
+  // The first inference compiles slow paths. Do it before the reader asks.
+  return tts.generate('Ready.', {voice: 'af_heart'}).catch(() => {})
+}
+async function drain() {
+  if (busy) return
+  busy = true
+  while (jobs.length) {
+    const job = jobs.shift()
+    try {
+      const tts = await load()
+      const out = await tts.generate(job.text, {voice: job.voice, speed: job.speed})
+      const audio = out.audio
+      self.postMessage({type: 'audio', id: job.id, audio, rate: out.sampling_rate}, [audio.buffer])
+    } catch (err) {
+      self.postMessage({type: 'error', id: job.id, message: String(err?.message || err)})
+    }
+  }
+  busy = false
+}
+function drop(job) {
+  self.postMessage({type: 'error', id: job.id, message: 'dropped', dropped: true})
+}
 self.onmessage = ({data}) => {
   if (data.type === 'cache-reply') {
     replies.get(data.id)?.(data.data)
     replies.delete(data.id)
     return
   }
-  if (data.type === 'load') { load().catch(() => {}); return }
-  if (data.type !== 'speak') return
-  queue = queue.then(async () => {
-    try {
-      const tts = await load()
-      const out = await tts.generate(data.text, {voice: data.voice, speed: data.speed})
-      const audio = out.audio
-      self.postMessage({type: 'audio', id: data.id, audio, rate: out.sampling_rate}, [audio.buffer])
-    } catch (err) {
-      self.postMessage({type: 'error', id: data.id, message: String(err?.message || err)})
-    }
-  })
+  if (data.type === 'load') {
+    if (!busy) { busy = true; load().then(warm).catch(() => {}).finally(() => { busy = false; drain() }) }
+    return
+  }
+  if (data.type === 'prepare') {
+    // Only one prepared batch at a time: stale prepared sentences are dropped.
+    jobs = jobs.filter(job => job.urgent || data.keep.includes(job.id) || (drop(job), false))
+    jobs.push(...data.jobs)
+  } else if (data.type === 'speak') {
+    const queued = jobs.filter(job => data.ids.includes(job.id))
+    jobs = jobs.filter(job => !data.ids.includes(job.id))
+    const urgent = data.jobs.concat(queued).map(job => ({...job, urgent: true}))
+    urgent.sort((x, y) => data.ids.indexOf(x.id) - data.ids.indexOf(y.id))
+    jobs.unshift(...urgent)
+  } else return
+  drain()
 }
