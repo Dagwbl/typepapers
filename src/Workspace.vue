@@ -14,7 +14,7 @@ const panel=ref(),deck=ref(),page=ref('Review'),message=ref(''),failure=ref(''),
 const goals=ref({}),now=ref(Date.now()),resumeList=ref([])
 const words=ref([]),phrases=ref([]),entries=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
 const drafts=ref([])
-const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state})
+const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,...(v.example?{context:v.example}:{})})
 const sentenceCard=r=>({id:'sentence/'+r.id,kind:'sentence',key:r.id,answer:r.text,source:r.title,state:r.state})
 const noteCard=n=>({id:'phrase/'+n.key,kind:'phrase',key:n.key,answer:n.phrase,context:n.context,source:n.source,state:n.state})
 const dueWords=computed(()=>due(words.value,now.value).map(wordCard))

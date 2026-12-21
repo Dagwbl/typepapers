@@ -62,7 +62,16 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 - Click a word or press **Alt + W** for offline English and Chinese definitions, pronunciation, and base forms from a built-in dictionary of about 400,000 entries (ECDICT). Some specialist terms are missing.
 - Words you mistype are collected automatically. **Alt + M** opens your vocabulary for the whole library, with one shared review schedule per word. You can filter to the current PDF, review due cards, see source sentences, or copy the list as CSV.
 - The **Words** tab (Alt + U) offers copying, spelling from English definitions, dictation, Chinese cues, cloze, self-test, and mixed practice in groups of seven.
-- Right-click a word or sentence to add or ignore a word, translate, analyze the sentence, collect a phrase, or start a cloze.
+- Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
+
+### Word notebook (生词本)
+
+The notebook button in the toolbar (**Alt + P**) opens one list of the words worth learning across your Zotero library. It has two sources.
+
+- **Words you keep mistyping.** A word joins after three typing mistakes. Right-click a word and choose **Vocabulary → Add to word notebook** to add it at once.
+- **Grey highlights.** Every grey highlight or underline of up to eight words becomes an entry, so you can mark collocations such as *at the expense of* as well as single words. Your annotation comment shows as a note.
+
+Each entry shows the pronunciation and meanings from the offline dictionary, the sentence where you met it with the word marked, and a link back to the PDF page. Filter by source, search, sort, and review due words as context cloze cards. Mark words as mastered or hide them. Hiding never changes your Zotero highlights. The settings button changes the mistake count and the highlight color, and the copy button copies the filtered list as tab-separated text for Anki or a spreadsheet.
 
 ### Learn writing patterns
 
@@ -77,7 +86,7 @@ Choose **Writing** (the graduation cap) in the practice tab, or open the **Revie
 Other writing tools:
 
 - **Cloze** (Alt + C) hides a phrase, expression, or vocabulary word in the current sentence for you to fill in.
-- **Collect** (Alt + P) saves a phrase, optional template, and comment as a Zotero note tagged *Type Papers*, linked to the PDF (and its page, when known).
+- **Collect pattern** (in Patterns) saves a phrase, optional template, and comment as a Zotero note tagged *Type Papers*, linked to the PDF (and its page, when known).
 - **Review** (Alt + V) turns tagged notes into spaced-repetition cards. Rate each card **Again** (10 minutes), **Hard**, **Good**, or **Easy** (1, 2, or 4 days the first time, longer after that, up to a year). **Extra practice** does not change the schedule.
 - **Weekly summary** (Alt + G) shows seven days of completed sentences, active typing time, accuracy, cloze answers, and reviews.
 
@@ -118,7 +127,7 @@ Other writing tools:
 | Alt + I | Imitate |
 | Alt + U | Words |
 | Alt + C | Cloze |
-| Alt + P | Collect phrase |
+| Alt + P | Word notebook |
 | Alt + V | Review cards |
 | Alt + G | Weekly summary |
 | Esc | Close lookup, stop audio, or leave focus mode |

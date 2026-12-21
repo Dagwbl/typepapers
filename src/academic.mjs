@@ -60,6 +60,8 @@ export function aggregate(papers,states){
       map.set(item.word,entry)
     }
     entry.errors+=item.errors
+    if(item.saved)entry.saved=true
+    if(item.first&&!(entry.first<=item.first))entry.first=item.first
     entry.sources.push({...item.source,pdf:key,title})
     if(item.last>=entry.last)Object.assign(entry,{last:item.last,status:item.status,state:item.state,source:item.source})
   }

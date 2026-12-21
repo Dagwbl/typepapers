@@ -484,7 +484,24 @@ function libraryBridge(win,pdf,journal){
       }
       return groups;
     },
-    source:(key,page)=>{const item=find(key);if(item)return Zotero.Reader.open(item.id,Number.isInteger(page)?{pageIndex:page}:null)},
+    source:(key,page,annotation)=>{const item=find(key);if(item)return Zotero.Reader.open(item.id,annotation?{annotationID:annotation}:Number.isInteger(page)?{pageIndex:page}:null)},
+    // Word notebook: every highlight of one color across this library (grey by default).
+    markedWords:async color=>{
+      const types=[Zotero.Annotations.ANNOTATION_TYPE_HIGHLIGHT??1,Zotero.Annotations.ANNOTATION_TYPE_UNDERLINE??5];
+      const ids=await Zotero.DB.columnQueryAsync("SELECT itemID FROM itemAnnotations JOIN items USING (itemID) WHERE libraryID=? AND type IN (?,?) AND LOWER(color)=?",
+        [libraryID,...types,String(color||"#aaaaaa").toLowerCase()]);
+      if(!ids?.length)return [];
+      const items=await Zotero.Items.getAsync(ids);
+      await Zotero.Items.loadDataTypes(items,["annotation","annotationDeferred"]);
+      return items.flatMap(a=>{
+        const doc=a.parentItem;
+        if(a.deleted||!doc||doc.deleted||!a.annotationText?.trim())return [];
+        let page;
+        try{page=JSON.parse(a.annotationPosition).pageIndex}catch{}
+        return [{key:a.key,text:a.annotationText,comment:a.annotationComment||"",color:a.annotationColor,page,label:a.annotationPageLabel,
+          pdf:doc.key,title:title(doc),added:Date.parse(a.dateAdded.replace(" ","T")+"Z")||0}];
+      });
+    },
     example:async key=>{const item=find(key);if(item)return readPaper(item)},
     copyList:csv=>Components.classes["@mozilla.org/widget/clipboardhelper;1"].getService(Components.interfaces.nsIClipboardHelper).copyString("word,errors,papers,status\n"+csv),
     grammar:()=>Zotero.launchURL("https://enpuz.com/"),

@@ -38,11 +38,9 @@ export function onContextMenu(e,row,actions){
     {label:'Replay sentence',onClick:actions.play},
     {label:'Start typing here',divided:true,onClick:()=>actions.jump(offset)},
     ...(word?[{label:'Vocabulary',children:[
-      {label:'Add word',onClick:()=>actions.add(word,'active')},
+      {label:'Add to word notebook',onClick:()=>actions.add(word,'active')},
       {label:'Ignore word',onClick:()=>actions.add(word,'ignored')}
     ]}]:[]),
-    ...(word?[{label:'Collect word',onClick:()=>actions.collect(word)}]:[]),
-    {label:phrase?'Collect selection':'Collect phrase…',onClick:()=>actions.collect(phrase||row.text)},
     {label:'Create cloze',divided:true,onClick:()=>actions.cloze(phrase||word||row.text)},
     {label:'Copy',children:[
       ...(phrase?[{label:'Copy selection',onClick:()=>actions.copy(phrase)}]:[]),

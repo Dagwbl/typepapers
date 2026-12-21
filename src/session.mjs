@@ -51,7 +51,7 @@ export function recordWrong(words,word,source,now=Date.now()){
     prior.state={...prior.state,due:now,days:0}
     return prior
   }
-  const entry={word,errors:1,last:now,source,status:'active',state:{}}
+  const entry={word,errors:1,first:now,last:now,source,status:'active',state:{}}
   words.push(entry)
   return entry
 }
