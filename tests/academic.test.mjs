@@ -69,3 +69,25 @@ test('v0.7 citation-free bookmark maps back to the same word',async()=>{
   assert.equal(restored.input,'Prior work [12] wa')
   assert.equal(resumeWithCitations([{text:'Other work [12] was helpful.'}],point,cleanProse),null)
 })
+test('citation markers are hidden but citations used as nouns stay',async()=>{
+  const {uncited,citations,visibleWords}=await import('../src/academic.mjs')
+  const cases={
+    'Shrinkage increased [12].':'Shrinkage increased.',
+    'Steel fibres [3, 5–7] and glass [8] help.':'Steel fibres and glass help.',
+    'Strength rose [1-3]; density fell.':'Strength rose; density fell.',
+    'LC3 is promising (Scrivener et al., 2018; Sharma et al. 2021).':'LC3 is promising.',
+    'Cracks formed (e.g., Zhao and Li, 2024), then healed.':'Cracks formed, then healed.',
+    'As shown in [4], the paste sets.':'As shown in [4], the paste sets.',
+    '[3] and [5] reported gains.':'[3] and [5] reported gains.',
+    'This agrees with Refs. [2,3].':'This agrees with Refs. [2,3].',
+    'Smith et al. (2020) found more.':'Smith et al. (2020) found more.',
+    'The mix (Table 2) differs at 25%.':'The mix (Table 2) differs at 25%.',
+  }
+  for(const [text,spoken] of Object.entries(cases))assert.equal(uncited(text),spoken)
+  const text='Shrinkage increased [12].'
+  assert.deepEqual(visibleWords(text,citations(text)).map(w=>[w.word,w.nextSpace]),[['Shrinkage',true],['increased',false],['.',false]])
+})
+test('hidden citations are skipped while typing',()=>{
+  const text='Steel fibres [3, 5–7] and glass [8].'
+  assert.equal(enter(text,'Steel fibres and glass.',{hideCitations:true}),text)
+})
