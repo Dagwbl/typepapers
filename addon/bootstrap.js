@@ -81,12 +81,23 @@ async function readPaper(pdf) {
       const blocks = [];
       const flatten = node => node.text ?? (node.content || []).map(flatten).join("");
       for (let i=0, count=reader.getTopLevelBlockCount(); i<count; i+=128) {
-        const batch = await reader.getBlocks(i, Math.min(i+128,count));
-        for (const block of batch) {
-          const text = flatten(block).trim();
+        const batch = await reader.getBlocks(i, Math.min(i+127,count-1)); // end index is inclusive
+        batch.forEach((block, j) => {
           const page = block.anchor?.pageRects?.[0]?.[0];
-          if (text) blocks.push({text, type:block.type, page, label:catalog.pages?.[page]?.label});
-        }
+          // flowClass marks page furniture ("excluded") and captions, tables and math ("auxiliary").
+          // previousPart links a paragraph to its start before a column or page break.
+          const info = {type:block.type, page, label:catalog.pages?.[page]?.label, flowClass:block.flowClass,
+            index:i+j, previousPart:block.previousPart?.[0]};
+          if (block.type === "list") {
+            for (const item of block.content || []) {
+              const text = flatten(item).trim();
+              if (text) blocks.push({...info, text, type:"listitem"});
+            }
+            return;
+          }
+          const text = flatten(block).trim();
+          if (text) blocks.push({...info, text});
+        });
       }
       if (blocks.some(b=>b.type==="paragraph")) {
         return {text:blocks.map(b=>b.text).join("\n"), blocks};
