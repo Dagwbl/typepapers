@@ -10,6 +10,8 @@ Download [Type-Papers.xpi from the latest GitHub release](https://github.com/Dag
 2. Click the gear menu, choose **Install Plugin From File…** and select **Type-Papers.xpi**.
 3. Open a PDF and expand the right sidebar. Click the blue **T** icon, then **Practice this paper**. You can also use the same section in the library.
 
+Every commit is also built automatically on GitHub Actions. To try an unreleased version, open the latest run on the [Actions tab](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml), download the **Type-Papers-…** artifact and unzip it to get **Type-Papers.xpi**.
+
 The reader uses the open PDF. A library parent item uses its best attachment. If the wrong file opens, select the PDF directly.
 
 ## New in v0.9
