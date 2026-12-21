@@ -100,12 +100,21 @@ async function readPaper(pdf) {
         });
       }
       if (blocks.some(b=>b.type==="paragraph")) {
-        return {text:blocks.map(b=>b.text).join("\n"), blocks};
+        // The PDF's own bookmarks name the sections and point at their heading blocks.
+        const outline = [];
+        const walk = (items, level) => {
+          for (const item of items || []) {
+            if (item.title) outline.push({title:String(item.title), level, index:Array.isArray(item.ref) ? item.ref[0] : null});
+            walk(item.children, level+1);
+          }
+        };
+        walk(catalog.outline, 1);
+        return {text:blocks.map(b=>b.text).join("\n"), blocks, outline};
       }
     }
   } catch (e) { Zotero.debug("Type Papers structured extraction unavailable: "+e); }
   const {text} = await Zotero.PDFWorker.getFullText(pdf.id,null,true);
-  return {text,blocks:[]};
+  return {text,blocks:[],outline:[]};
 }
 
 async function readHighlights(pdf) {
@@ -151,6 +160,73 @@ async function savePhrase(pdf, data) {
 }
 
 // Read v0.5 and later tagged notes without changing them. Only return text fields.
+// One child note per PDF carries typing progress between computers through Zotero sync.
+// It stores sentence fingerprints and the last position, never the sentences themselves.
+const PROGRESS_TAG="Type Papers Progress";
+function progressNote(win,pdf){
+  const parse=note=>{
+    const template=win.document.implementation.createHTMLDocument("").createElement("template");
+    template.innerHTML=note.getNote();
+    for(const pre of template.content.querySelectorAll("pre")){
+      try{
+        const data=JSON.parse(pre.textContent);
+        if(data?.v===1&&data.pdf===pdf.key&&Array.isArray(data.done))return data;
+      }catch{}
+    }
+    return null;
+  };
+  async function find(){
+    const search=new Zotero.Search();
+    search.libraryID=pdf.libraryID;
+    search.addCondition("itemType","is","note");
+    search.addCondition("tag","is",PROGRESS_TAG);
+    const ids=await search.search();
+    if(!ids.length)return null;
+    const notes=await Zotero.Items.getAsync(ids);
+    await Zotero.Items.loadDataTypes(notes,["note"]);
+    let best=null;
+    for(const note of notes){
+      if(note.deleted)continue;
+      const data=parse(note);
+      if(data&&(!best||(data.updated||0)>(best.data.updated||0)))best={note,data};
+    }
+    return best;
+  }
+  const escape=s=>Zotero.Utilities.htmlSpecialChars(String(s??""));
+  return {
+    load:async()=>(await find())?.data||null,
+    save:async incoming=>{
+      const library=Zotero.Libraries.get(pdf.libraryID);
+      const parent=pdf.parentItem;
+      if(!library.editable||pdf.deleted||(parent&&(parent.deleted||!parent.isEditable())))return false;
+      const found=await find();
+      const old=found?.data;
+      const done=[...new Set([...(old?.done||[]),...(incoming.done||[])])];
+      const position=incoming.position||old?.position||null;
+      if(old&&old.done.length===done.length&&JSON.stringify(old.position)===JSON.stringify(position))return false;
+      const typed=Math.max(incoming.typed||0,Math.min(done.length,incoming.sentences||done.length));
+      const data={v:1,pdf:pdf.key,updated:Math.max(incoming.updated||0,old?.updated||0,Date.now()),
+        sentences:incoming.sentences||old?.sentences||0,typed,position,done};
+      const title=(parent||pdf).getField("title")||pdf.attachmentFilename;
+      const html="<h2>Type Papers progress</h2><p><strong>"+escape(title)+"</strong></p>"+
+        "<p>"+escape(typed+" of "+data.sentences+" sentences typed · last practiced "+new Date(data.updated).toLocaleString())+"</p>"+
+        "<p>Type Papers reads this note to continue your progress on your other computers. Leave the data below unchanged.</p>"+
+        "<pre>"+escape(JSON.stringify(data))+"</pre>";
+      let note=found?.note;
+      if(!note){
+        note=new Zotero.Item("note");
+        note.libraryID=pdf.libraryID;
+        if(parent)note.parentID=parent.id;
+        note.addTag(PROGRESS_TAG);
+        if(!parent)note.addRelatedItem(pdf);
+      }
+      note.setNote(html);
+      await note.saveTx({skipSelect:true,skipNotifier:false});
+      return true;
+    }
+  };
+}
+
 async function studyNotes(win,libraryID){
   const search=new Zotero.Search();
   search.libraryID=libraryID;
@@ -216,6 +292,8 @@ function practiceStorage(pdf){
   function write(name,value){Zotero.Prefs.set(prefix+name,JSON.stringify(value));}
   return {
     load:()=>read("latest"),
+    progress:()=>read("progress"),
+    saveProgress:value=>write("progress",value),
     point:id=>read("point."+id),
     persist:(id,point)=>{
       write("point."+id,point);
@@ -398,7 +476,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
       ui.connectPaper({
         highlights:()=>readHighlights(pdf),
         study:studyStore(pdf.libraryID),
-        storage:practiceStorage(pdf),library:libraryBridge(win,pdf,await openJournal(pdf.libraryID)),
+        storage:practiceStorage(pdf),progress:progressNote(win,pdf),library:libraryBridge(win,pdf,await openJournal(pdf.libraryID)),
         copy:text=>Components.classes["@mozilla.org/widget/clipboardhelper;1"]
           .getService(Components.interfaces.nsIClipboardHelper).copyString(text),
         openPDF:(page,key)=>Zotero.Reader.open(pdf.id,key?{annotationID:key}:Number.isInteger(page)?{pageIndex:page}:null),
@@ -409,10 +487,10 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
         shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
         backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)}
       });
-      const {text,blocks} = await readPaper(pdf);
+      const {text,blocks,outline} = await readPaper(pdf);
       if (!frame.isConnected) return;
       await ui.startPractice(text, Zotero.Prefs.get(key) || 0,
-        index => Zotero.Prefs.set(key, index), blocks);
+        index => Zotero.Prefs.set(key, index), blocks, outline);
     } catch (err) {
       Zotero.logError(err);
       if (frame.isConnected) ui.showError("Could not read the PDF. Download it locally and check that it opens without a password.");

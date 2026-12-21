@@ -118,3 +118,19 @@ test("structured blocks: skip furniture and auxiliary blocks, join parts split b
   const rows=parsePaper("",blocks).flatMap(s=>s.rows.map(r=>r.text));
   assert.deepEqual(rows,["Working fluids may Leakage contaminates water.","The grouts flowed well.","They did not shrink."]);
 });
+
+test("structured blocks: the PDF outline names sections, keeps levels and lists empty parents",()=>{
+  const blocks=[{type:"heading",text:"1. Introduction",index:0,page:0},
+    {type:"paragraph",text:"Grouts seal boreholes. They also carry heat.",index:1,page:0},
+    {type:"paragraph",text:"Shrinkage is a problem.",index:2,page:0},
+    {type:"heading",text:"2. Materials and methods",index:3,page:1},
+    {type:"heading",text:"2.1. Materials",index:4,page:1},
+    {type:"paragraph",text:"Cement was used.",index:5,page:1},
+    {type:"heading",text:"Figure-like heading guessed by layout",index:6,page:1},
+    {type:"paragraph",text:"Sand was also used.",index:7,page:1}];
+  const outline=[{title:"1. Introduction",level:1,index:0},{title:"2. Materials and methods",level:1,index:3},{title:"2.1. Materials",level:2,index:4}];
+  const s=parsePaper("",blocks,false,outline);
+  assert.deepEqual(s.map(x=>[x.number,x.name,x.level,x.rows.length]),[["1","Introduction",1,3],["2.1","Materials",2,2]]);
+  assert.deepEqual(s.outline.map(h=>[h.name,h.section]),[["Introduction",0],["Materials and methods",null],["Materials",1]]);
+  assert.deepEqual(s[0].rows.map(r=>r.para),[1,1,2]);
+});

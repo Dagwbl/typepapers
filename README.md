@@ -38,11 +38,13 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 ### Type the paper
 
+- The whole paper loads at once and is shown as **paragraphs under their headings**. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
 - **Practice settings** has tabs for Typing, Audio, Auto-fill, Display, and Data. You can fill punctuation automatically, accept missing spaces, ignore case, or press Enter between sentences instead of advancing automatically. The Auto-fill tab can fill numbers, citations, figure references, links, DOIs, simple equations, and abbreviations so you can focus on the prose.
 - **Alt + F** turns on focus mode. Move the pointer to bring back the controls.
-- Your place is saved. Reopen the same PDF through Type Papers to continue at the last accepted character. Whole paper, each section, and highlight sets keep separate bookmarks.
+- Your place is saved. Reopen the same PDF through Type Papers to continue at the last accepted character. Whole paper, each section, and highlight sets keep separate bookmarks. Typed sentences are remembered by their content, so progress survives when a plugin update changes how the text is extracted.
+- **Progress syncs between computers** through one Zotero note per paper, tagged *Type Papers Progress*. It is written when you pause, finish, or close the paper, and merged when you open it. Turn it off in **Practice settings → Data**.
 - **Edit text** (Alt + E) lets you fix extraction problems or practice a selected range. **Full PDF text** shows everything, including sections the plugin filtered out. Edits apply only to the current tab.
 
 ### Listen and take dictation
@@ -96,6 +98,7 @@ Other writing tools:
 | Alt + J | Jump to sentence |
 | Alt + E | Edit text |
 | Alt + S | Choose what to practice (paper, section, highlights) |
+| Alt + O | Outline on/off |
 | Alt + F | Focus mode |
 | Ctrl + Space | Replay sentence |
 | Alt + L | Listen from here |
@@ -124,7 +127,7 @@ Your operating system's own shortcuts may take priority.
 
 - Type Papers does not upload your practice history. The plugin itself only goes online for the optional MyMemory translation and the one-time Kokoro voice download. The optional Enpuz shortcut in the right-click menu copies a sentence and opens enpuz.com in your browser. Pasting it there is up to you.
 - Bookmarks, vocabulary, review schedules, and settings are stored in Zotero preferences. Larger learning data is stored in `typepapers-{libraryID}.json` (with a `.bak` copy) in your Zotero profile. These files can contain sentences from your papers and your typed answers. Automatic mistake collection can be turned off in Practice settings.
-- Local data does not sync between computers. Notes you save to Zotero do sync, following your library's settings.
+- Local data does not sync between computers. Notes you save to Zotero do sync, following your library's settings. The *Type Papers Progress* note holds sentence fingerprints (short codes, not the text), the number of sentences typed, and where you stopped.
 - **Back up or move your data** in **Practice settings → Data**. **Export backup…** saves everything to one JSON file. **Restore from file…** replaces all Type Papers data on this computer, after first saving the current data as `typepapers-before-restore-{time}.json`. Progress is matched by Zotero item key and library, so restore into a profile that syncs the same libraries.
 - Upgrading over earlier versions keeps your data, because the plugin ID has not changed.
 
