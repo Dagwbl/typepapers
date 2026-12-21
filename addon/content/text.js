@@ -82,8 +82,12 @@ function compoundRepair(text){
   }):s
 }
 const headKey=text=>text.toLowerCase().replace(/[^a-z]+/g,"")
-function parsePaper(raw,blocks=[],keepCitations=false){
+// outline: [{title,level,index}] from the PDF's bookmarks, where index is the heading's block.
+function parsePaper(raw,blocks=[],keepCitations=false,outline=[]){
   const structured=blocks.length>0
+  const marks=new Map()
+  if(structured)for(const o of outline)if(Number.isInteger(o.index) && !marks.has(o.index))marks.set(o.index,o)
+  const outlined=marks.size>=2
   let lines
   if(structured)lines=blocks
   else{
@@ -107,16 +111,23 @@ function parsePaper(raw,blocks=[],keepCitations=false){
     repeated.get(key).add(blockPage??pageHint??repeated.get(key).size)
   }
   const sections=[]
-  let name="Paper",parts=[],started=false,skipping=false,table=null
+  let name="Paper",level=1,number="",parts=[],started=false,skipping=false,table=null,para=0
+  // Every heading, including parents without text of their own, for an outline view.
+  const headings=[]
+  let heading0={name,level,number,section:null}
   function flush(){
     if(!parts.length)return
     const rows=[]
     for(const part of parts){
       // Inline list markers ("are: 1. The grouts") would otherwise become sentences of their own.
       const text=cleanProse(repair(part.text),keepCitations).replace(/(^|[a-z][.:;]|[.:;]\s+)(?<!\b(?:[Ff]igs?|[Ee]qs?|[Nn]os?|[Rr]efs?|[Ss]ec|[Tt]ab|[Vv]ol|pp?|ch|al)\.\s*)\(?\d{1,2}[.)]\s+(?=[A-Z])/g,"$1 ").replace(/\s+/g," ").trim()
-      for(const sentence of splitPaper(text))rows.push({text:sentence,page:part.page,label:part.label,section:name})
+      para++
+      for(const sentence of splitPaper(text))rows.push({text:sentence,page:part.page,label:part.label,section:name,sec:sections.length,para})
     }
-    if(rows.length)sections.push({name,rows})
+    if(rows.length){
+      if(heading0.section==null){heading0.section=sections.length;if(!headings.includes(heading0))headings.push(heading0)}
+      sections.push({name,level,number,rows})
+    }
     parts=[]
   }
   for(const block of lines){
@@ -142,35 +153,42 @@ function parsePaper(raw,blocks=[],keepCitations=false){
     const inline=text.replace(numbering,"").match(/^(abstract|introduction|summary|methods|results|discussion|conclusions?)\s*[:.-]\s*(.{5,})$/i)
     const heading=(inline?.[1]||text).replace(numbering,"").replace(/[:.]$/,"").trim()
     if(ending.test(heading) && (started||parts.length))break
-    const explicit=knownHeading.test(heading)
-    const numbered=block.type!=="listitem" && !/^I [a-z]/.test(text) && numbering.test(text) && /^[A-Z]/.test(heading) && !/[.?!]$/.test(text)
-    const semantic=block.type==="heading" && (started||numbered) && !/[?!]$/.test(text)
+    const mark=marks.get(block.index)
+    const explicit=knownHeading.test(heading) || !!mark
+    // With an outline, trust it over guesses from numbering and font size.
+    const numbered=!outlined && block.type!=="listitem" && !/^I [a-z]/.test(text) && numbering.test(text) && /^[A-Z]/.test(heading) && !/[.?!]$/.test(text)
+    const semantic=!outlined && block.type==="heading" && (started||numbered) && !/[?!]$/.test(text)
     if(skipped.test(heading) && (block.type==="heading" || !structured)){
       skipping=true;continue
     }
     if(explicit || ((numbered||semantic) && heading.length<85 && heading.split(/\s+/).length<=10)){
       if(!started && (explicit||numbered) && /^(abstract|summary|introduction|background)/i.test(heading)) parts=[]
       flush()
-      name=heading
+      name=mark?mark.title.replace(numbering,"").trim()||heading:heading
+      number=(text.match(numbering)?.[0]||mark?.title.match(numbering)?.[0]||"").trim().replace(/[.)]$/,"")
+      level=mark?.level||(number?number.split(".").length:1)
+      heading0={name,level,number,section:null}
+      headings.push(heading0)
       started=true
       skipping=false
 
       if(!inline)continue
       text=inline[2]
-    } else if(block.type==="heading" && !started) continue
+    } else if(block.type==="heading" && (!started || outlined)) continue
     // Nomenclature boxes can sit beside the body without a heading after them.
     if(skipping && !isProseLine(text))continue
     skipping=false
     if(!/[\p{L}\p{N}]/u.test(text) || /^(?:[A-Za-z\d]\s+){6,}[A-Za-z\d]$/.test(text) || isNonProse(text))continue
     const last=parts.at(-1)
     const continues=last && block.previousPart!=null && block.previousPart===last.index
-    if(last && !structured){
+    if(last && !structured && !(/[.!?]["')\]]?$/.test(last.text) && /^[A-Z]/.test(text))){
       last.text+=" "+text
     }else if(last && block.type!=="listitem" && (continues || (!/[.!?:]["')\]]?$/.test(last.text) && /^[a-z\d]/.test(text)))){
       last.text=normalizePDF(last.text+"\n"+text).replace(/\s+/g," ")
     }else parts.push({...block,text})
   }
   flush()
+  sections.outline=headings
   return sections
 }
 

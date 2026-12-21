@@ -9,7 +9,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, X, Eye, EyeOff, Search, Check, CornerDownLeft } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, Cloud } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import ArticleAudio from './ArticleAudio.vue'
@@ -31,7 +31,7 @@ const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,
-  references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
+  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
 const {ignoreCase,mask,size,serif}=toRefs(options)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 const typed=ref(''), mistake=ref(''), expected=ref('')
@@ -116,7 +116,7 @@ function firstUnfinished(){
   const i=sentences.value.findIndex((_,n)=>!run.value.finished.includes(n))
   if(i>=0&&(i!==index.value||done.value||run.value.partial))go(i)
 }
-function showReport(){if(target.value)report.value.open()}
+function showReport(){if(target.value){syncNote();report.value.open()}}
 function showQueue(){savePracticeData();if(bridge.value.library)queue.value.open()}
 function saveGlobal(item){
   bridge.value.library?.rate(item.word,item.status,item.state)
@@ -157,9 +157,29 @@ async function grammar(){
 function menuTranslation(text){hide();request.value=text;consent.value.showModal()}
 
 
-const rows=computed(()=>{
-  const first=Math.max(0,index.value-4)
-  return sentences.value.slice(first,index.value+7).map((text,i)=>({text,id:first+i}))
+// Show the sentences around the current one as the paper's paragraphs, with headings.
+const paragraphs=computed(()=>{
+  const list=sourceRows.value,i0=index.value,out=[]
+  if(!list.length||!sentences.value.length)return out
+  const same=(a,b)=>a&&b&&a.para!=null&&a.para===b.para
+  const startOf=i=>{while(i>0&&same(list[i-1],list[i]))i--;return i}
+  const endOf=i=>{while(i<list.length-1&&same(list[i+1],list[i]))i++;return i}
+  let a=startOf(i0),b=endOf(i0)
+  for(let n=0;n<2&&a>0;n++)a=startOf(a-1)
+  for(let n=0;n<3&&b<list.length-1;n++)b=endOf(b+1)
+  a=Math.max(a,i0-30);b=Math.min(b,i0+40)
+  for(let i=a;i<=b;i++){
+    const row=list[i],prev=list[i-1]
+    if(row.sec!=null&&(!prev||prev.sec!==row.sec)){
+      const head=sections.value[row.sec]
+      if(head&&head.name!=='Paper')out.push({kind:'heading',key:'h'+i,level:head.level||1,text:[head.number,head.name].filter(Boolean).join(' ')})
+    }
+    if(i===i0){out.push({kind:'current',key:'current'});continue}
+    const group=out.at(-1)
+    if(group?.kind==='para'&&same(prev,row)&&i-1!==i0)group.ids.push(i)
+    else out.push({kind:'para',key:'p'+i,ids:[i],before:same(row,list[i+1])&&i+1===i0,after:i-1===i0&&same(prev,row)})
+  }
+  return out
 })
 const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
 const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.value)/10:100)
@@ -195,6 +215,76 @@ const layout=ref(),player=ref(),book=ref(),concise=ref(false),notice=ref('')
 const mistakes=ref([])
 const sound=useKeySounds(options)
 const allRows=computed(()=>sections.value.flatMap(s=>s.rows))
+// Sentences typed at least once in this paper, by content, so they survive text-extraction changes
+// and can sync between computers through a Zotero note.
+const doneIds=shallowRef(new Set())
+let progressUpdated=0,noteTimer,noteDirty=false
+const outlineOpen=computed(()=>options.outline&&!concise.value&&sections.value.length>1)
+const outlineItems=computed(()=>{
+  const secs=sections.value,done=doneIds.value
+  if(!secs.length)return []
+  const heads=secs.outline?.length?secs.outline:secs.map((s,i)=>({name:s.name,level:s.level||1,number:s.number||'',section:i}))
+  let start=0
+  const firsts=secs.map(s=>{const f=start;start+=s.rows.length;return f})
+  const counts=secs.map(s=>s.rows.reduce((n,r)=>n+(done.has(fingerprint(r.text))?1:0),0))
+  return heads.map((h,i)=>{
+    // A parent heading covers the headings below it until the next one at its level.
+    let total=0,typed=0,first=null
+    for(let j=i;j<heads.length&&(j===i||heads[j].level>h.level);j++){
+      const k=heads[j].section
+      if(k==null)continue
+      total+=secs[k].rows.length;typed+=counts[k]
+      if(first==null)first=firsts[k]
+    }
+    return {...h,key:i,total,typed,first,label:[h.number,h.name].filter(Boolean).join(' ')}
+  }).filter(h=>h.total)
+})
+const activeHeading=computed(()=>{
+  const sec=currentRow.value?.sec
+  if(sec==null||info.value?.kind==='custom')return -1
+  return outlineItems.value.findLast(h=>h.section===sec)?.key??-1
+})
+function jumpOutline(h){
+  if(h.first==null)return
+  if(info.value?.kind!=='paper')practiceRows(allRows.value,'Paper',{kind:'paper'})
+  go(Math.min(h.first,sentences.value.length-1))
+}
+function rememberDone(text){
+  const id=fingerprint(text)
+  if(doneIds.value.has(id))return
+  doneIds.value=new Set(doneIds.value).add(id)
+  progressUpdated=Date.now()
+  noteDirty=true
+  clearTimeout(noteTimer)
+  noteTimer=setTimeout(syncNote,60000)
+}
+function progressRecord(){
+  const paper=info.value?.kind==='paper'&&target.value
+  return {v:1,updated:progressUpdated||Date.now(),done:[...doneIds.value],
+    position:paper?{id:fingerprint(target.value),offset:typed.value.length}:null,
+    sentences:allRows.value.length,typed:allRows.value.filter(r=>doneIds.value.has(fingerprint(r.text))).length}
+}
+// Zotero notes sync, so a note per paper carries progress between computers.
+async function syncNote(){
+  clearTimeout(noteTimer)
+  if(!noteDirty||!options.syncNote||!bridge.value.progress?.save||!allRows.value.length)return
+  noteDirty=false
+  try{await bridge.value.progress.save(progressRecord())}
+  catch{noteDirty=true}
+}
+async function loadProgress(){
+  const store=bridge.value.storage
+  const local=store?.progress?.()||null
+  let remote=null
+  if(options.syncNote&&bridge.value.progress?.load){
+    try{remote=await bridge.value.progress.load()}catch{}
+  }
+  const ids=new Set([...(local?.done||[]),...(remote?.done||[])])
+  doneIds.value=ids
+  progressUpdated=Math.max(local?.updated||0,remote?.updated||0)
+  if(remote&&(remote.done||[]).some(id=>!(local?.done||[]).includes(id)))store?.saveProgress?.({...remote,done:[...ids]})
+  return remote&&(remote.updated||0)>(local?.updated||0)?remote:null
+}
 const originalRows=computed(()=>new Map(allRows.value.map(r=>[fingerprint(r.text),r])))
 const info=shallowRef(null)
 const nextSection=computed(()=>info.value?.kind==='section'?sections.value[info.value.section+1]?.name:null)
@@ -268,6 +358,7 @@ function suspendPractice(){
   player.value?.pause()
   pausePractice()
   savePracticeData()
+  syncNote()
 }
 function contextMenu(e,i){
   pausePractice()
@@ -315,7 +406,10 @@ function savePracticeData(){
     const point={run:run.value,total:sentences.value.length,signature:signature.value,info:info.value,index:index.value,id:fingerprint(target.value),key:currentRow.value.key,
       offset:typed.value.length,mask:mask.value,concise:concise.value,
       baseline,recorded,attempts:attempts.value,hits:hits.value,elapsed:elapsed.value}
+    point.done=run.value.finished.map(i=>fingerprint(sentences.value[i]||''))
     storage.persist(sourceKey(info.value),point)
+    if(info.value.kind==='paper')progressUpdated=Date.now()
+    storage.saveProgress?.(progressRecord())
   }catch{flash('Could not save progress locally')}
 }
 function queueSave(){
@@ -324,8 +418,8 @@ function queueSave(){
   timer=setTimeout(savePracticeData,250)
 }
 watch([typed,index,attempts,mask,concise,info],queueSave,{flush:'post'})
-window.addEventListener('pagehide',savePracticeData)
-function practiceRows(items,label,descriptor={kind:'custom'},point){
+window.addEventListener('pagehide',()=>{savePracticeData();syncNote()})
+function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
   if(!items.length)return
   if(!starting)savePracticeData()
   starting=true
@@ -338,6 +432,13 @@ function practiceRows(items,label,descriptor={kind:'custom'},point){
   sourceRows.value=items
   sentences.value=items.map(r=>r.text)
   run.value=restored?.signature===signature.value&&restored.run?restored.run:newRun()
+  // The sentence list changed (better extraction, or progress from another computer):
+  // keep sentences already typed by matching their content.
+  if(!(restored?.signature===signature.value&&restored.run)){
+    const ids=new Set(saved?.done||[])
+    if(descriptor.kind==='paper'&&(seed||!saved))for(const id of seed||[])ids.add(id)
+    sentences.value.forEach((t,i)=>{if(ids.has(fingerprint(t)))run.value.finished.push(i)})
+  }
   const full=descriptor.kind==='paper'
   save=full?i=>{paperPosition=i;rememberPaper(i)}:()=>{}
   if(restored){
@@ -348,9 +449,10 @@ function practiceRows(items,label,descriptor={kind:'custom'},point){
     concise.value=restored.concise
   }else{
     attempts.value=hits.value=elapsed.value=0
-    if(saved)flash('Source changed. Starting a fresh sentence.')
+    if(saved&&!run.value.finished.length)flash('Source changed. Starting a fresh sentence.')
   }
-  go(restored?.index??(full?Math.min(paperPosition,items.length-1):0),false)
+  const resumeAt=run.value.finished.length&&!restored?sentences.value.findIndex((_,n)=>!run.value.finished.includes(n)):-1
+  go(restored?.index??(resumeAt>=0?resumeAt:full?Math.min(paperPosition,items.length-1):0),false)
   if(restored){
     run.value.partial=!!restored.run?.partial
     if(!restored.run&&restored.recorded&&restored.input===target.value)mark(run.value,index.value,true)
@@ -362,12 +464,20 @@ function practiceRows(items,label,descriptor={kind:'custom'},point){
   starting=false
   queueSave()
 }
-async function startPractice(text,position=0,remember=()=>{},blocks=[]){
+async function startPractice(text,position=0,remember=()=>{},blocks=[],outline=[]){
   raw=text||''
   paperPosition=position
   rememberPaper=remember
-  sections.value=window.parsePaper(raw,blocks,true)
+  sections.value=window.parsePaper(raw,blocks,true,outline)
   if(!sections.value.length && blocks.length)sections.value=window.parsePaper(raw,[],true)
+  const remote=await loadProgress()
+  if(remote?.position&&sections.value.length){
+    // Progress saved more recently on another computer.
+    const point={signature:'note',index:-1,id:remote.position.id,offset:remote.position.offset||0,
+      attempts:0,hits:0,elapsed:0,mask:mask.value,concise:concise.value,baseline:{attempts:0,hits:0,ms:0},recorded:false}
+    practiceRows(allRows.value,'Paper',{kind:'paper'},resumeWithCitations(allRows.value,point)?point:null,remote.done)
+    return flash('Continuing where you stopped on another computer')
+  }
   const storage=bridge.value.storage
   const latest=storage?.load()
   const saved=latest?storage.point(latest):null
@@ -386,7 +496,7 @@ async function startPractice(text,position=0,remember=()=>{},blocks=[]){
   }
   if(desc && desc.kind!=='paper')flash('Saved passage unavailable. Returned to the paper.')
   if(!sections.value.length)return showError('No readable text found. Try highlights, paste a passage using Edit text or use OCR.')
-  practiceRows(allRows.value,'Paper',{kind:'paper'})
+  practiceRows(allRows.value,'Paper',{kind:'paper'},undefined,[...doneIds.value])
 }
 function chooseSource(mode){paperTools.value.choose(mode,info.value||{})}
 
@@ -396,6 +506,7 @@ let baseline={attempts:0,hits:0,ms:0},recorded=false
 function recordCompletion(){
   if(recorded)return
   recorded=true
+  if(info.value?.kind!=='custom')rememberDone(target.value)
   if(!mark(run.value,index.value,!run.value.partial))return
   bridge.value.study?.count(dayKey(),{sentences:1,attempts:attempts.value-baseline.attempts,hits:hits.value-baseline.hits,ms:elapsed.value-baseline.ms})
 }
@@ -570,6 +681,7 @@ const shortcuts=[
   ['Alt+V','Review phrases',()=>study('Review')],
   ['Alt+G','Learning statistics',()=>study('Statistics')],
   ['Alt+S','Choose a section or highlights',()=>chooseSource()],
+  ['Alt+O','Show or hide the outline',()=>{options.outline=!options.outline;nextTick(()=>positionSentence())}],
   ['Alt+P','Collect a phrase',collect],
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
@@ -624,6 +736,7 @@ function apply(){
     <button v-if="bridge.library" id="queue" title="Practice queue (Alt + Q)" @click="showQueue"><Library/></button>
     <button id="report" title="Practice report (Alt + B)" @click="showReport"><ChartColumn/></button>
     <button id="study" title="Writing practice (Alt + A)" @click="study('Patterns')"><GraduationCap/><span>Writing</span></button>
+    <button id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
     <button id="sources" title="Sections and highlights (Alt + S)" @click="chooseSource()"><Layers/><span>Practice from</span></button>
     <button id="collect" title="Collect a phrase (Alt + P)" :disabled="!target" @click="collect"><NotebookPen/><span>Collect</span></button>
     <button id="mistakes" title="Library vocabulary (Alt + M)" @click="vocabulary"><SpellCheck/></button>
@@ -637,6 +750,13 @@ function apply(){
 </header>
 </template>
 <template #practice>
+<div class="practice-body">
+<aside v-if="outlineOpen" class="outline" aria-label="Outline">
+  <h3>Outline</h3>
+  <button v-for="h in outlineItems" :key="h.key" :class="['level'+Math.min(h.level,4),{active:h.key===activeHeading,complete:h.typed===h.total}]" :title="h.label+' · '+h.typed+' of '+h.total+' sentences typed'" @click="jumpOutline(h);focus()">
+    <span>{{h.label}}</span><small>{{h.typed===h.total?'✓':h.typed+'/'+h.total}}</small>
+  </button>
+</aside>
 <main @scroll="closeWordLookup" @click="focus" :style="{'--size':size+'px'}">
   <div class="typing-article">
     <div class="eyebrow">{{sourceName}}</div>
@@ -648,8 +768,9 @@ function apply(){
         @input="type" @focus="focused=true" @blur="focused=false;last=0"/>
       <article :class="{focused}">
         <div class="section">
-          <template v-for="row in rows" :key="row.id">
-          <span v-if="row.id===index" class="sentence" @contextmenu="contextMenu($event,row.id)" :class="{invalid:mistake}" id="target" :aria-label="mask?'Dictation':target">
+          <template v-for="item in paragraphs" :key="item.key">
+          <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)">{{item.text}}</h3>
+          <span v-else-if="item.kind==='current'" class="sentence" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake}" id="target" :aria-label="mask?'Dictation':target">
             <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
               <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="onArticleWordClick($event,word.word)">
                 <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)"/>
@@ -663,13 +784,14 @@ function apply(){
               <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
             </span>
           </span>
-          <button v-else-if="!mask" class="context" :class="{prior:row.id===index-1, past:row.id<index}" @click.stop="go(row.id)" @contextmenu="contextMenu($event,row.id)"><span v-for="m in Array.from(row.text.matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></button>
+          <p v-else-if="!mask" class="para" :class="{before:item.before,after:item.after}"><span v-for="id in item.ids" :key="id" v-memo="[id===index-1,id<index,sentences[id]]" role="button" class="context" :class="{prior:id===index-1, past:id<index}" @click.stop="go(id)" @contextmenu="contextMenu($event,id)"><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></span></p>
           </template>
         </div>
       </article>
     </div>
   </div>
 </main>
+</div>
 </template>
 <template #footer>
 <footer v-if="target">
@@ -796,12 +918,16 @@ function apply(){
   <div v-show="settingTab==='Display'" role="tabpanel">
   <label>Text size · {{size}} px<input type="range" min="18" max="36" v-model.number="size"></label>
   <label>Serif typeface<input type="checkbox" v-model="serif"></label>
+  <label>Outline beside the text<input type="checkbox" v-model="options.outline"></label>
   <label>Translation language<select v-model="options.language"><option v-for="(name,id) in languages" :value="id" :key="id">{{name}}</option></select></label>
   <label>Dictation<input type="checkbox" v-model="mask"></label>
   <p>Dictation plays each sentence aloud. Press Alt + H to reveal the current word.</p>
   <p>Type Papers uses TypeWords article components under GPLv3.</p>
   </div>
   <div v-show="settingTab==='Data'" role="tabpanel">
+  <h3>Sync</h3>
+  <label>Save progress in a Zotero note<input type="checkbox" v-model="options.syncNote"></label>
+  <p>Type Papers keeps one note per paper, tagged Type Papers Progress, with which sentences you have typed and where you stopped. Zotero sync carries it to your other computers, and the plugin merges it when you open the paper. The note holds sentence fingerprints, not the text. It is written when you pause, finish or close the paper.</p>
   <h3>Backup</h3>
   <p>Type Papers keeps bookmarks, vocabulary, review schedules, history, drafts and settings on this computer only. Export a backup file to keep a copy or move your progress to another computer.</p>
   <div class="buttons backup-buttons">

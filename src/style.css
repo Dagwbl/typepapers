@@ -244,3 +244,26 @@ button.secondary:hover:enabled{border-color:var(--accent)}
 @media(max-width:520px){#next{min-width:0}}
 .backup-buttons{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
 .backup-status{color:var(--accent)!important;overflow-wrap:anywhere}
+/* Paper layout: paragraphs, headings and an outline */
+.practice-body{flex:1;display:flex;min-height:0;position:relative}
+.practice-body main{flex:1;min-width:0}
+aside.outline{width:clamp(210px,22vw,290px);flex-shrink:0;overflow-y:auto;scrollbar-width:thin;border-right:1px solid var(--line);background:var(--paper);padding:16px 10px 40px;font-size:13px}
+aside.outline h3{margin:0 8px 10px;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--soft)}
+aside.outline button{width:100%;justify-content:space-between;align-items:flex-start;text-align:left;padding:6px 8px;font-weight:500;font-size:13px;line-height:1.35;border-radius:8px;color:var(--ink)}
+aside.outline button span{flex:1;overflow-wrap:anywhere}
+aside.outline button small{font-variant-numeric:tabular-nums;white-space:nowrap}
+aside.outline button.level1{font-weight:650}
+aside.outline button.level2{padding-left:20px}
+aside.outline button.level3{padding-left:32px;color:var(--soft)}
+aside.outline button.level4{padding-left:44px;color:var(--soft)}
+aside.outline button.complete small{color:var(--accent)}
+aside.outline button.active{background:var(--tint);color:var(--accent)}
+@media(max-width:820px){aside.outline{display:none}}
+.section .paper-heading{font:650 .72em/1.4 "Segoe UI",system-ui;color:var(--ink);margin:1.5em 0 .55em;letter-spacing:-.2px}
+.section .paper-heading.level1{font-size:.82em}
+.section .paper-heading.level3,.section .paper-heading.level4{font-size:.68em;color:var(--soft)}
+.section .para{margin:0 0 1.05em;line-height:1.7;color:var(--muted)}
+.section .para.before{margin-bottom:.35em}
+.section .para.after{margin-top:-.5em}
+.section .para .context{display:inline;width:auto;margin:0;padding:0;line-height:inherit;border-radius:4px}
+.section .para .context:after{content:" "}
