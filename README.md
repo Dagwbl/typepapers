@@ -27,12 +27,13 @@ To try an unreleased build, open the latest run on the [Actions tab](https://git
 
 ## Quick start
 
-1. Open a PDF in Zotero and expand the right sidebar.
-2. Click the blue **T** icon, then **Practice this paper**. The same section also appears for items in the library.
-3. Type over the highlighted sentence. A wrong key shows in red at the cursor until you type the right character or press Backspace, and the next sentence starts automatically.
-4. Press **Alt + K** at any time to see every shortcut.
+1. Start practice from wherever you are in Zotero:
+   - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
+   - **PDF reader:** click the blue **T** button at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
+2. Type over the highlighted sentence. A wrong key shows in red at the cursor until you type the right character or press Backspace, and the next sentence starts automatically.
+3. Press **Alt + K** at any time to see every shortcut.
 
-In the reader, the plugin uses the PDF that is open. In the library, it uses the parent item's best attachment. If the wrong file opens, select the PDF itself.
+In the reader, the plugin uses the PDF that is open. In the library, it uses the parent item's best PDF attachment. If the wrong file opens, select the PDF itself.
 
 ## What you can do
 

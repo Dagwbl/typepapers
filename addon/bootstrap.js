@@ -1,4 +1,4 @@
-let chromeHandle, section, observer, pluginVersion = "";
+let chromeHandle, observer, pluginVersion = "";
 const backup = {};
 const sessions = new Map();
 const filters = new Map();
@@ -31,45 +31,131 @@ async function startup({id, version, rootURI}) {
       }
     }
   }, ["tab"], "typepapers");
-  section = Zotero.ItemPaneManager.registerSection({
-    pluginID: id, paneID: "typepapers",
-    header: {l10nID: "typepapers-header", icon: base + "icon.svg"},
-    sidenav: {l10nID: "typepapers-side", icon: base + "icon.svg"},
-    onItemChange({item, setEnabled}) {
-      setEnabled(!!(item?.isRegularItem() || item?.isPDFAttachment()));
-    },
-    onRender({doc, body, item}) {
-      const create = tag => doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
-      const button = create("button"), status = create("p");
-      button.textContent = "Practice this paper";
-      button.style.cssText = "background:#4166de;color:white;border:none;border-radius:6px;padding:8px 14px;cursor:pointer;width:100%";
-      status.textContent = "Type one sentence at a time from the PDF.";
-      status.setAttribute("role", "status");
-      const highlights = create("button");
-      highlights.textContent = "Practice highlights";
-      highlights.style.cssText = "width:100%;margin-top:6px;padding:7px;border-radius:6px;cursor:pointer";
-      body.replaceChildren(status,button,highlights);
-      button.onclick = highlights.onclick = async event => {
-        const showHighlights = event.currentTarget === highlights;
-        button.disabled = highlights.disabled = true;
-        try {
-          const win = doc.defaultView;
-          const reader = Zotero.Reader.getByTabID(win.Zotero_Tabs.selectedID);
-          const current = reader ? await Zotero.Items.getAsync(reader.itemID) : item;
-          const pdf = current.isRegularItem() ? await current.getBestAttachment() : current;
-          if (!pdf?.isPDFAttachment()) {
-            status.textContent = "Select a PDF attachment or open it in the reader.";
-            return;
-          }
-          openPractice(win, pdf, showHighlights);
-          status.textContent = "Type one sentence at a time from the PDF.";
-        } catch (err) {
-          Zotero.logError(err);
-          status.textContent = "Could not open practice. Try opening the PDF first.";
-        } finally { button.disabled = highlights.disabled = false; }
-      };
+  registerEntryPoints(id);
+}
+
+const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><rect x="1" y="1" width="22" height="22" rx="6" fill="#4166de"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="white" stroke-width="2" fill="none"/><path stroke="#b5e7ff" stroke-width="2" d="M17.5 12v6"/></svg>';
+const menuIDs = [];
+const readerListeners = [];
+
+// The PDF to practice for a library row: the PDF itself, or a parent's best PDF.
+async function pdfFor(item) {
+  if (!item || item.deleted) return null;
+  if (item.isPDFAttachment()) return item;
+  if (!item.isRegularItem()) return null;
+  let doc = await item.getBestAttachment();
+  if (!doc?.isPDFAttachment()) {
+    doc = item.getAttachments().map(id => Zotero.Items.get(id)).find(a => a?.isPDFAttachment() && !a.deleted);
+  }
+  return doc?.isPDFAttachment() && !doc.deleted ? doc : null;
+}
+
+const practicable = item => !!(item && !item.deleted && (item.isRegularItem() || item.isPDFAttachment()));
+
+// Open the first paper; several papers become the practice queue, in order.
+async function practiceItems(win, items, showHighlights = false) {
+  try {
+    const pdfs = [], seen = new Set();
+    for (const item of items) {
+      const pdf = await pdfFor(item);
+      if (!pdf || seen.has(pdf.id) || (pdfs.length && pdf.libraryID !== pdfs[0].libraryID)) continue;
+      seen.add(pdf.id);
+      pdfs.push(pdf);
     }
+    if (!pdfs.length) {
+      Zotero.alert(win, "Type Papers", "None of the selected items has a PDF to practice.");
+      return;
+    }
+    if (pdfs.length > 1) {
+      const prefix = "typepapers.library." + pdfs[0].libraryID + ".";
+      Zotero.Prefs.set(prefix + "queue", JSON.stringify(pdfs.map(p => p.key)));
+      Zotero.Prefs.set(prefix + "section", "null");
+    }
+    openPractice(win, pdfs[0], showHighlights);
+  } catch (err) {
+    Zotero.logError(err);
+    Zotero.alert(win, "Type Papers", "Could not open practice. Try opening the PDF first.");
+  }
+}
+
+function practiceReader(reader, showHighlights = false) {
+  const item = Zotero.Items.get(reader.itemID);
+  const win = reader._window?.Zotero_Tabs ? reader._window : Zotero.getMainWindow();
+  if (item?.isPDFAttachment()) practiceItems(win, [item], showHighlights);
+  else Zotero.alert(win, "Type Papers", "Type Papers works with PDFs only.");
+}
+
+function registerEntryPoints(pluginID) {
+  const icon = base + "icon.svg";
+  const itemMenu = Zotero.MenuManager.registerMenu({
+    menuID: "typepapers-item", pluginID, target: "main/library/item",
+    menus: [{
+      menuType: "submenu", l10nID: "typepapers-menu", icon,
+      onShowing(event, {items, setVisible}) { setVisible(!!items?.some(practicable)); },
+      menus: [
+        {
+          menuType: "menuitem", l10nID: "typepapers-menu-practice",
+          onShowing(event, {items, setL10nArgs}) {
+            setL10nArgs(JSON.stringify({count: (items || []).filter(practicable).length}));
+          },
+          onCommand(event, {items}) {
+            practiceItems(event.target.ownerGlobal, (items || []).filter(practicable));
+          }
+        },
+        {
+          menuType: "menuitem", l10nID: "typepapers-menu-highlights",
+          onShowing(event, {items, setVisible}) { setVisible((items || []).filter(practicable).length === 1); },
+          onCommand(event, {items}) {
+            practiceItems(event.target.ownerGlobal, (items || []).filter(practicable), true);
+          }
+        }
+      ]
+    }]
   });
+  const collectionMenu = Zotero.MenuManager.registerMenu({
+    menuID: "typepapers-collection", pluginID, target: "main/library/collection",
+    menus: [{
+      menuType: "menuitem", l10nID: "typepapers-menu-collection", icon,
+      onShowing(event, {collectionTreeRows, setVisible}) {
+        setVisible(collectionTreeRows?.length === 1 && collectionTreeRows[0].isCollection());
+      },
+      onCommand(event, {collectionTreeRows}) {
+        const collection = collectionTreeRows?.[0]?.ref;
+        if (collection) practiceItems(event.target.ownerGlobal, collection.getChildItems().filter(practicable));
+      }
+    }]
+  });
+  for (const menuID of [itemMenu, collectionMenu]) if (menuID) menuIDs.push(menuID);
+
+  const toolbar = event => {
+    const {reader, doc, append} = event;
+    if (reader.type !== "pdf") return;
+    const button = doc.createElement("button");
+    button.className = "toolbar-button typepapers-toolbar-button";
+    button.title = "Practice this paper in Type Papers";
+    button.setAttribute("aria-label", button.title);
+    button.innerHTML = ICON_SVG;
+    button.addEventListener("click", () => practiceReader(reader));
+    append(button);
+  };
+  const viewMenu = event => {
+    const {reader, append} = event;
+    if (reader.type !== "pdf") return;
+    append({label: "Practice This Paper", onCommand: () => practiceReader(reader)});
+    append({label: "Practice Highlights", onCommand: () => practiceReader(reader, true)});
+  };
+  for (const [type, handler] of [["renderToolbar", toolbar], ["createViewContextMenu", viewMenu]]) {
+    Zotero.Reader.registerEventListener(type, handler, pluginID);
+    readerListeners.push([type, handler]);
+  }
+}
+
+function unregisterEntryPoints() {
+  for (const menuID of menuIDs.splice(0)) Zotero.MenuManager.unregisterMenu(menuID);
+  for (const [type, handler] of readerListeners.splice(0)) Zotero.Reader.unregisterEventListener(type, handler);
+  for (const reader of Zotero.Reader._readers || []) {
+    reader._iframeWindow?.document.querySelectorAll(".typepapers-toolbar-button").forEach(b => b.remove());
+  }
 }
 
 // Keep Zotero objects in bootstrap. The practice tab receives plain text and IDs.
@@ -596,7 +682,7 @@ async function shutdown(data, reason) {
     return;
   }
   if (observer) Zotero.Notifier.unregisterObserver(observer);
-  if (section) Zotero.ItemPaneManager.unregisterSection(section);
+  unregisterEntryPoints();
   for (const {win, id} of sessions.values()) {
     if (!win.closed) win.Zotero_Tabs.close(id);
   }
