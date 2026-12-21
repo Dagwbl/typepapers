@@ -3,7 +3,7 @@
 <script setup>
 import {ref} from 'vue'
 import {Play,Pause,SkipForward,SkipBack,X,Headphones} from 'lucide-vue-next'
-const props=defineProps({sentences:Array,settings:Object,play:Function,stop:Function,error:String})
+const props=defineProps({sentences:Array,settings:Object,play:Function,stop:Function,error:String,status:String})
 const emit=defineEmits(['focus'])
 const dialog=ref(),cursor=ref(0),running=ref(false),finished=ref(false)
 function pause(){
@@ -14,7 +14,7 @@ function play(){
   if(finished.value) cursor.value=0
   finished.value=false
   running.value=true
-  props.play({sentence:props.sentences[cursor.value],handle:true,failed:pause,ended:()=>{
+  props.play({sentence:props.sentences[cursor.value],next:props.sentences[cursor.value+1],handle:true,failed:pause,ended:()=>{
     if(!running.value)return
     if(cursor.value+1>=props.sentences.length){running.value=false;finished.value=true;return}
     cursor.value++
@@ -39,6 +39,7 @@ defineExpose({open,pause})
   <small>Sentence {{cursor+1}} of {{sentences.length}} · {{finished?'Finished':running?'Playing':'Paused'}}</small>
   <div class="listen-text">{{sentences[cursor]}}</div>
   <p class="error" v-if="error">{{error}}</p>
+  <p v-else-if="status" role="status">{{status}}</p>
   <input type="range" aria-label="Seek to sentence" min="0" :max="sentences.length-1" :value="cursor" @input="seek($event.target.value)">
   <div class="transport">
     <button title="Previous sentence" :disabled="!cursor" @click="seek(cursor-1)"><SkipBack/></button>
