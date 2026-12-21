@@ -750,27 +750,35 @@ function apply(){
 <template>
 <PracticeLayout ref="layout" :concise="concise" :progress="progress" @exit="toggleConciseMode">
 <template #header>
-<header>
-  <strong><img src="icon.svg" alt="">Type Papers</strong>
-  <div class="stats" v-if="target">
-    <span title="Active typing time"><Timer/>{{time}}</span>
-    <span title="Words per minute"><Gauge/>{{speed}} <small>WPM</small></span>
-    <span title="Accuracy"><Crosshair/>{{accuracy}}%</span>
+<header class="toolbar">
+  <strong class="brand"><img src="icon.svg" alt="">Type Papers</strong>
+  <div class="stats" v-if="target" aria-label="This session">
+    <span title="Active typing time"><Timer/><b>{{time}}</b></span>
+    <span title="Words per minute"><Gauge/><b>{{speed}}</b><small>wpm</small></span>
+    <span title="Accuracy"><Crosshair/><b>{{accuracy}}%</b></span>
   </div>
-  <nav>
-    <button v-if="bridge.library?.journal" id="today9" class="selected" title="Today and writing workspace (Alt + Y)" @click="openWorkspace()"><Sun/><span>Today</span></button>
-    <button v-if="bridge.library" id="queue" title="Practice queue (Alt + Q)" @click="showQueue"><Library/></button>
-    <button id="report" title="Practice report (Alt + B)" @click="showReport"><ChartColumn/></button>
-    <button id="study" title="Writing practice (Alt + A)" @click="study('Patterns')"><GraduationCap/><span>Writing</span></button>
-    <button id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
-    <button id="sources" title="Sections and highlights (Alt + S)" @click="chooseSource()"><Layers/><span>Practice from</span></button>
-    <button id="collect" title="Collect a phrase (Alt + P)" :disabled="!target" @click="collect"><NotebookPen/><span>Collect</span></button>
-    <button id="mistakes" title="Library vocabulary (Alt + M)" @click="vocabulary"><SpellCheck/></button>
-    <button id="listen" title="Listen continuously (Alt + L)" :disabled="!target" @click="listen"><Headphones/></button>
-    <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
-    <button id="keys" title="Keyboard shortcuts (Alt + K)" @click="help.showModal()"><Keyboard/></button>
-    <button id="edit" title="Edit text" @click="edit"><PencilLine/><span>Edit text</span></button>
-    <button title="Practice settings" @click="settings.showModal();stop()"><Settings2/></button>
+  <nav aria-label="Tools">
+    <div class="tool-group" role="group" aria-label="Text">
+      <button id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
+      <button id="sources" class="labeled" title="Sections and highlights (Alt + S)" @click="chooseSource()"><Layers/><span>Practice from</span></button>
+      <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
+    </div>
+    <div class="tool-group" role="group" aria-label="This sentence">
+      <button id="listen" title="Listen continuously (Alt + L)" :disabled="!target" @click="listen"><Headphones/></button>
+      <button id="collect" title="Collect a phrase (Alt + P)" :disabled="!target" @click="collect"><NotebookPen/></button>
+      <button id="edit" title="Edit text" @click="edit"><PencilLine/></button>
+    </div>
+    <div class="tool-group" role="group" aria-label="Study">
+      <button v-if="bridge.library?.journal" id="today9" class="labeled" title="Today and writing workspace (Alt + Y)" @click="openWorkspace()"><Sun/><span>Today</span></button>
+      <button id="study" class="labeled" title="Writing practice (Alt + A)" @click="study('Patterns')"><GraduationCap/><span>Writing</span></button>
+      <button id="mistakes" title="Library vocabulary (Alt + M)" @click="vocabulary"><SpellCheck/></button>
+      <button v-if="bridge.library" id="queue" title="Practice queue (Alt + Q)" @click="showQueue"><Library/></button>
+      <button id="report" title="Practice report (Alt + B)" @click="showReport"><ChartColumn/></button>
+    </div>
+    <div class="tool-group" role="group" aria-label="Help and settings">
+      <button id="keys" title="Keyboard shortcuts (Alt + K)" @click="help.showModal()"><Keyboard/></button>
+      <button id="settings-button" title="Practice settings" @click="settings.showModal();stop()"><Settings2/></button>
+    </div>
   </nav>
   <div class="track" role="progressbar" aria-label="Completed sentences" :aria-valuenow="stats.completed" :aria-valuemax="stats.total" :title="stats.completed+' of '+stats.total+' sentences completed'"><div :style="{width:progress+'%'}"></div></div>
 </header>
