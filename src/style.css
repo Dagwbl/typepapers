@@ -144,11 +144,16 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .concise .typing-article{margin-top:32vh}
 .concise .context{opacity:.66}
 .notice{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:9px 16px;background:var(--ink);color:var(--bg);border-radius:10px;z-index:9}
-.listen.settings{width:min(94%,620px)}
-.listen h2 button{margin-left:auto}
-.listen-text{margin:12px 0 0;background:var(--bg);padding:16px;border-radius:12px;max-height:26vh;overflow:auto;font:22px/1.5 Georgia,serif}
-.listen>input{width:100%}
-.transport{display:flex;justify-content:center;gap:18px}
+.read-aloud{display:flex;align-items:center;gap:6px;margin:0 auto 10px;width:max-content;max-width:98%;padding:6px 6px 6px 14px;border:1px solid var(--line);background:var(--paper);border-radius:14px;box-shadow:0 8px 28px #192e6210;text-align:left}
+.read-aloud .lead{color:var(--accent);flex-shrink:0}
+.read-aloud .where{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin-right:8px;min-width:0}
+.read-aloud .where b{font-size:14px}
+.read-aloud .where small{font-size:12px;color:var(--soft)}
+.read-aloud .where small.error{color:var(--red)}
+.read-aloud button{height:36px;min-width:36px;padding:0 8px;justify-content:center}
+.read-aloud select{height:36px;width:76px}
+.section .line.reading{background:var(--tint);color:var(--ink);opacity:1;border-radius:6px;box-shadow:-6px 0 0 var(--tint),6px 0 0 var(--tint)}
+.reading-mode .line.context{cursor:pointer}
 .mistakes .study-tabs button{text-transform:capitalize}
 .mistakes .study-line input{max-width:100%}
 .mx-context-menu{font:14px "Segoe UI",system-ui;border-radius:12px}
@@ -159,6 +164,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .study-line select{max-width:100%}
 .word.autofill{opacity:.47}
 .report .metrics{grid-template-columns:repeat(4,1fr)}
+.today-head{margin-top:18px}.today-head h3{margin:0}.today-head small{display:flex;align-items:center;gap:5px;color:var(--soft)}.today-head svg{width:15px;height:15px;color:var(--accent)}
 @media(max-width:560px){.report .metrics{grid-template-columns:repeat(2,1fr)}}
 
 /* Learning workspace */
@@ -278,11 +284,9 @@ header.toolbar nav{gap:6px;margin-left:auto;color:var(--soft);flex-wrap:wrap;jus
 .tool-group+.tool-group{padding-left:6px;border-left:1px solid var(--line)}
 header.toolbar nav button{height:34px;min-width:34px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;gap:6px}
 header.toolbar nav button svg{width:18px;height:18px}
-header.toolbar nav button.labeled{padding:0 11px 0 9px}
 header.toolbar nav button.selected{background:var(--tint);color:var(--accent)}
 header.toolbar nav button:hover:enabled:not(.selected){background:var(--bg);color:var(--ink)}
 header.toolbar nav button span{white-space:nowrap}
-@media(max-width:1180px){header.toolbar nav button.labeled span{display:none}header.toolbar nav button.labeled{padding:0 8px}}
 @media(max-width:900px){header.toolbar .stats svg{display:none}.brand{font-size:0;gap:0}}
 @media(max-width:760px){header.toolbar .stats{display:none}}
 @media(max-width:560px){header.toolbar{flex-wrap:wrap;gap:6px}header.toolbar nav{gap:2px}.tool-group+.tool-group{padding-left:2px}header.toolbar nav button{min-width:30px;height:30px;padding:0 5px}}

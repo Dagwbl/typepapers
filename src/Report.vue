@@ -1,16 +1,37 @@
 <!-- TypeWords TypingArticle end options and currentPractice learning record, GPL-3.0 -->
 <script setup>
 import {ref,computed} from 'vue'
-import {X,EarOff,SpellCheck,RotateCcw} from 'lucide-vue-next'
-const props=defineProps({passage:String,nextSection:String,stats:Object,library:Object,scope:String,run:Object,dictation:Boolean,sentences:Array,title:String})
-const emit=defineEmits(['dictate','section','focus','pause','restart','resume','vocab','next','go'])
+import {X,EarOff,SpellCheck,RotateCcw,Flame,CalendarCheck} from 'lucide-vue-next'
+import {dayKey,recentDays} from './study.mjs'
+import {streak} from './learning.mjs'
+const props=defineProps({passage:String,nextSection:String,stats:Object,library:Object,scope:String,run:Object,dictation:Boolean,sentences:Array,title:String,bridge:Object})
+const emit=defineEmits(['dictate','section','focus','pause','restart','resume','vocab','next','go','review'])
 const panel=ref(),history=ref([])
+// Today's progress across all papers (formerly the Today page of the workspace).
+const today=ref(null),goals=ref({}),days=ref([]),chain=ref(0)
+const journal=computed(()=>props.library?.journal)
+const count=d=>(d.sentences||0)+(d.cards||0)+(d.imitation||0)+(d.cloze||0)-(d.cardCloze||0)
+const goalTiles=computed(()=>today.value&&[['Active minutes',Math.floor((today.value.ms||0)/60000),'minutes'],['Exercises',today.value.cards||0,'cards'],['Imitations',today.value.imitation||0,'imitation']])
+function readToday(){
+  const read=props.bridge?.study?.read
+  if(!read){today.value=null;return}
+  const day=k=>read('day.'+k)||{}
+  today.value=day(dayKey())
+  days.value=recentDays().map(k=>({date:k,n:count(day(k))}))
+  chain.value=streak(day)
+  goals.value=journal.value?.read('goals')||{}
+}
+function setGoal(key,value){
+  journal.value.put('goals',key,Math.max(1,Math.min(180,Math.round(+value)||1)))
+  readToday()
+}
 const ranked=data=>Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,5)
 const minutes=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')
 const previous=computed(()=>history.value.find(r=>r.passage===props.passage&&!!r.dictation===props.dictation&&r.id!==props.run.id&&r.complete))
 function open(){
   emit('pause')
   history.value=props.library?.history()||[]
+  try{readToday()}catch{today.value=null}
   panel.value.showModal()
 }
 function act(name,value){panel.value.close();emit(name,value)}
@@ -38,6 +59,17 @@ defineExpose({open})
     </div>
     <button class="secondary reset" :title="stats.complete?'Practice this passage again from the start':'Discard this attempt and start over'" @click="act('restart')"><RotateCcw/>{{stats.complete?'Practice again':'Start new attempt'}}</button>
   </div>
+  <template v-if="today">
+    <div class="line9 today-head"><h3>Today</h3><small><Flame/>{{chain}} day streak · {{today.sentences||0}} sentences typed</small></div>
+    <div v-if="journal" class="tiles9">
+      <div v-for="[label,n,key] in goalTiles" :key="key"><small>{{label}}</small><b>{{n}} <small>/ {{goals[key]}}</small></b><progress :max="goals[key]" :value="n"/></div>
+    </div>
+    <div class="days9" aria-label="This week"><div v-for="d in days" :key="d.date" :class="{selected:d.n}">{{d.date.slice(5)}}<b>{{d.n}}</b></div></div>
+    <div v-if="journal" class="line9">
+      <details><summary>Daily goals</summary><div class="line9"><label v-for="[label,n,key] in goalTiles" :key="key">{{label}} <input type="number" min="1" max="180" :value="goals[key]" @change="setGoal(key,$event.target.value)"></label></div></details>
+      <button class="secondary" title="Due reviews, notebook and saved sessions (Alt + Y)" @click="act('review')"><CalendarCheck/>Review and notebook</button>
+    </div>
+  </template>
   <h3 v-if="Object.keys(run.errors).length">Frequently missed</h3>
   <div class="study-line"><small v-for="[word,n] in ranked(run.errors)" :key="word">{{word}} × {{n}}</small></div>
   <h3 v-if="Object.keys(run.difficult).length">Sentences to revisit</h3>
