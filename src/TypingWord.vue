@@ -1,6 +1,6 @@
 <!-- Adapted from zyronon/TypeWords, GPL-3.0, 2026-12-20. Local Vue settings and template rendering.
-     The accepted input is always a correct prefix of the word. A wrong key shows at the caret
-     until it is replaced by the right one or cleared with Backspace. -->
+     Wrong keys stay in place in red (misses: index in the word -> key typed). With "stop at a
+     wrong key" on, a wrong key shows at the caret until it is replaced or cleared with Backspace. -->
 <script setup lang="ts">
 import { computed } from 'vue'
 const props = defineProps<{
@@ -10,6 +10,7 @@ const props = defineProps<{
   dictation?: boolean
   ignoreCase?: boolean
   wrong?: string
+  misses?: Record<string, string>
   attempt?: number
 }>()
 
@@ -21,7 +22,13 @@ const classNames = computed(() => [
 const parts = computed(() => {
   const {word, input} = props.word
   const t: {type:string, val:string}[] = []
-  if (input.length) t.push({ type: input.length >= word.length && !props.wrong ? 'word-complete' : 'input-right', val: input })
+  const misses = props.misses || {}
+  const right = input.length >= word.length && !props.wrong ? 'word-complete' : 'input-right'
+  for (let i = 0; i < input.length; i++) {
+    const miss = misses[i] != null, type = miss ? 'input-missed' : right, val = miss ? misses[i] : input[i]
+    if (!miss && t.at(-1)?.type === type) t.at(-1).val += val
+    else t.push({ type, val })
+  }
   if (props.wrong) t.push({ type: 'input-wrong', val: props.wrong })
   // word-end positions the caret: it sits before the first untyped letter.
   if (input.length < word.length) t.push({ type: 'word-end', val: word.slice(input.length) })
@@ -29,8 +36,9 @@ const parts = computed(() => {
 })
 </script>
 <template>
-  <template v-for="item in parts" :key="item.type === 'input-wrong' ? 'wrong' + attempt : item.type">
-    <span v-if="item.type === 'input-wrong'" class="input-wrong" :class="{blank: item.val === ' '}">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
+  <template v-for="(item, i) in parts" :key="item.type === 'input-wrong' ? 'wrong' + attempt : item.type + i">
+    <span v-if="item.type === 'input-missed'" class="input-missed">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
+    <span v-else-if="item.type === 'input-wrong'" class="input-wrong" :class="{blank: item.val === ' '}">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
     <span v-else :class="[item.type, item.type === 'word-end' && classNames]">{{ item.val }}</span>
   </template>
 </template>
