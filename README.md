@@ -2,7 +2,7 @@
 
 Type Papers is a Zotero 10 plugin for learning academic writing by typing out the papers you already read. Open a PDF, and the plugin turns it into a sentence-by-sentence typing exercise. Along the way it collects the words you miss, finds reusable academic phrases, and schedules short reviews so the patterns stick.
 
-The typing workflow is inspired by [TypeWords Articles](https://typewords.cc/articles) and uses adapted TypeWords Vue components. Everything runs locally inside Zotero unless you turn on online translation.
+The typing workflow is inspired by [TypeWords Articles](https://typewords.cc/articles) and uses adapted TypeWords Vue components. Everything runs locally inside Zotero, except optional online translation and the one-time download of the optional natural voices.
 
 ## Contents
 
@@ -47,7 +47,7 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 ### Listen and take dictation
 
-- Each sentence is read aloud when you start it. **Ctrl + Space** replays it, and **Esc** stops audio.
+- By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in Practice settings. **Ctrl + Space** replays it, and **Esc** stops audio.
 - **Alt + D** hides the sentence for dictation. Hover or press **Alt + H** to reveal the current word.
 - **Alt + L** plays the passage from the current sentence, with controls for speed, volume, repeat, and the gap between sentences. Listening does not move your typing position.
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
@@ -73,7 +73,7 @@ Choose **Writing** in the practice tab, or open the **Today** workspace with **A
 Other writing tools:
 
 - **Cloze** (Alt + C) hides a phrase, expression, or vocabulary word in the current sentence for you to fill in.
-- **Collect** (Alt + P) saves a phrase, optional template, and comment as a Zotero note tagged *Type Papers*, linked to the PDF page.
+- **Collect** (Alt + P) saves a phrase, optional template, and comment as a Zotero note tagged *Type Papers*, linked to the PDF (and its page, when known).
 - **Review** (Alt + V) turns tagged notes into spaced-repetition cards. Rate each card **Again** (10 minutes), **Hard**, **Good**, or **Easy** (1, 2, or 4 days the first time, longer after that, up to a year). **Extra practice** does not change the schedule.
 - **Weekly summary** (Alt + G) shows seven days of completed sentences, active typing time, accuracy, cloze answers, and reviews.
 
@@ -116,13 +116,13 @@ Other writing tools:
 | Alt + P | Collect phrase |
 | Alt + V | Review cards |
 | Alt + G | Weekly summary |
-| Esc | Close lookup or stop audio |
+| Esc | Close lookup, stop audio, or leave focus mode |
 
 Your operating system's own shortcuts may take priority.
 
 ## Your data and privacy
 
-- Type Papers does not upload your practice history. The only network use is the optional MyMemory translation and the one-time Kokoro voice download.
+- Type Papers does not upload your practice history. The plugin itself only goes online for the optional MyMemory translation and the one-time Kokoro voice download. The optional Enpuz shortcut in the right-click menu copies a sentence and opens enpuz.com in your browser. Pasting it there is up to you.
 - Bookmarks, vocabulary, review schedules, and settings are stored in Zotero preferences. Larger learning data is stored in `typepapers-{libraryID}.json` (with a `.bak` copy) in your Zotero profile. These files can contain sentences from your papers and your typed answers. Automatic mistake collection can be turned off in Practice settings.
 - Local data does not sync between computers. Notes you save to Zotero do sync, following your library's settings.
 - **Back up or move your data** in **Practice settings → Data**. **Export backup…** saves everything to one JSON file. **Restore from file…** replaces all Type Papers data on this computer, after first saving the current data as `typepapers-before-restore-{time}.json`. Progress is matched by Zotero item key and library, so restore into a profile that syncs the same libraries.
