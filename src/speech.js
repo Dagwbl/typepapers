@@ -1,11 +1,12 @@
 import {ref, shallowRef} from 'vue'
+import {isNatural, synthesize, playClip, naturalStatus} from './natural.js'
 
 // TypeWords sentence/handle contract, with local voices instead of recording URLs.
 export function usePlaySentenceAudio(settings) {
   const synth = window.speechSynthesis
   const voices = shallowRef([])
   const speaking = ref(false), audioError = ref('')
-  let active, pending, timeout, generation=0
+  let active, pending, timeout, stopClip, generation=0
   function refresh() {
     voices.value = (synth?.getVoices() || []).filter(v=>v.localService)
     if (pending && voices.value.length) playSentenceAudio(pending)
@@ -17,6 +18,8 @@ export function usePlaySentenceAudio(settings) {
     const old = active
     active = null
     speaking.value = false
+    stopClip?.()
+    stopClip = null
     if (old) synth.cancel()
   }
   function playSentenceAudio(event) {
@@ -31,6 +34,38 @@ export function usePlaySentenceAudio(settings) {
       audioError.value=message
       event.failed?.()
     }
+    const speed = () => event.word?settings.wordSoundSpeed:settings.articleSoundSpeed
+    const volume = () => (event.word?settings.wordSoundVolume:settings.articleSoundVolume)/100
+    // After a sentence plays: repeat it, report the end or go idle.
+    function finish(pass, again){
+      const repeat=!event.word && pass<settings.repeats
+      if(repeat || event.ended){
+        timeout=setTimeout(()=>{
+          if(id!==generation)return
+          if(repeat)again(pass+1)
+          else {speaking.value=false;event.ended()}
+        },settings.delay*1000)
+      }else speaking.value=false
+    }
+    function speakNatural(pass){
+      if(id!==generation)return
+      synthesize(event.sentence, settings.voice, speed()).then(clip=>{
+        if(id!==generation)return
+        stopClip = playClip(clip, volume(), ()=>{
+          if(id!==generation)return
+          stopClip=null
+          finish(pass, speakNatural)
+        })
+        if(event.next) synthesize(event.next, settings.voice, speed()).catch(()=>{})
+      }, err=>{
+        if(id!==generation)return
+        naturalStatus.value=''
+        if(!voices.value.length) return fail('Natural voice unavailable. Check your connection for the first download. '+err.message)
+        speak(pass)
+        audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
+      })
+    }
+    if (isNatural(settings.voice)) return speakNatural(1)
     if (!voices.value.length) {
       pending = event
       timeout = setTimeout(()=>fail('No local voice available. Install a system speech voice.'), 1600)
@@ -44,20 +79,13 @@ export function usePlaySentenceAudio(settings) {
       const utterance = new SpeechSynthesisUtterance(event.sentence)
       utterance.voice = voice
       utterance.lang = voice.lang
-      utterance.rate = event.word?settings.wordSoundSpeed:settings.articleSoundSpeed
-      utterance.volume = (event.word?settings.wordSoundVolume:settings.articleSoundVolume)/100
+      utterance.rate = speed()
+      utterance.volume = volume()
       active = utterance
       utterance.onend = () => {
         if (active !== utterance || generation!==id) return
         active=null
-        const repeat=!event.word && pass<settings.repeats
-        if(repeat || event.ended){
-          timeout=setTimeout(()=>{
-            if(id!==generation)return
-            if(repeat)speak(pass+1)
-            else {speaking.value=false;event.ended()}
-          },settings.delay*1000)
-        }else speaking.value=false
+        finish(pass, speak)
       }
       utterance.onerror = () => {
         if(active===utterance) fail('Speech unavailable. Try a different local voice.')
@@ -72,7 +100,7 @@ export function usePlaySentenceAudio(settings) {
     stop()
     synth?.removeEventListener('voiceschanged',refresh)
   },{once:true})
-  return {playSentenceAudio,stop,speaking,audioError,voices}
+  return {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}
 }
 
 // Adapted TypeWords usePlayKeyboardAudio/usePlayBeep settings. Synthesize locally.

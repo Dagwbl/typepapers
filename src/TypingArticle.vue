@@ -24,6 +24,7 @@ import {useTranslation,languages} from './translation'
 import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
+import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
 import Space from './Space.vue'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
@@ -32,7 +33,7 @@ const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,a
   autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,
   references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false})
 const {ignoreCase,mask,size,serif}=toRefs(options)
-const {playSentenceAudio,stop,speaking,audioError,voices}=usePlaySentenceAudio(options)
+const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 const typed=ref(''), mistake=ref(''), expected=ref('')
 let saveOptions=()=>{}, started=false, announced=false
 function configure(json,remember){
@@ -389,7 +390,7 @@ function focus(){
 }
 function play(handle=true){
   announced=true
-  playSentenceAudio({sentence:target.value,handle})
+  playSentenceAudio({sentence:target.value,handle,next:sentences.value[index.value+1]})
 }
 function replay(){play();focus()}
 function stopAudio(){stop();announced=false;last=0}
@@ -662,6 +663,7 @@ function apply(){
     <span v-else-if="mistake" class="error">Try again · Type {{expected===' '?'a space':'“'+expected+'”'}}</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
+    <span v-else-if="naturalStatus">{{naturalStatus}}</span>
     <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
     <span v-else><Keyboard/>{{!focused?'Click the passage to type':typed?'Keep typing':'Start typing the first word'}}</span>
   </div>
@@ -695,7 +697,7 @@ function apply(){
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
 <Mistakes ref="book" :library="bridge.library" :example="example" :items="globalWords" :context="mistakeContext" @focus="focus" @pause="pausePractice" @practice="practiceMistakes" @change="saveGlobal" @speak="playWordAudio"/>
-<ArticleAudio ref="player" :sentences="sentences" :settings="options" :play="playSentenceAudio" :stop="stop" :error="audioError" @focus="focus"/>
+<ArticleAudio ref="player" :sentences="sentences" :settings="options" :play="playSentenceAudio" :stop="stop" :error="audioError" :status="naturalStatus" @focus="focus"/>
 <Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="vocabulary" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
@@ -746,10 +748,16 @@ function apply(){
   </div>
   <div v-show="settingTab==='Audio'" role="tabpanel">
   <label>Read aloud in copy mode<input type="checkbox" v-model="options.articleSound"></label>
-  <label>Local voice<select v-model="options.voice">
-    <option value="">Automatic · English</option>
-    <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{v.name}}</option>
+  <label>Voice<select v-model="options.voice">
+    <optgroup label="System voices">
+      <option value="">Automatic · English</option>
+      <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{v.name}}</option>
+    </optgroup>
+    <optgroup label="Natural voices · Kokoro, about 90 MB download once">
+      <option v-for="[id,name] in NATURAL_VOICES" :key="id" :value="NATURAL_PREFIX+id">{{name}}</option>
+    </optgroup>
   </select></label>
+  <p v-if="naturalStatus" role="status">{{naturalStatus}}</p>
   <label>Speed · {{options.articleSoundSpeed}}×<input type="range" min="0.5" max="2" step="0.1" v-model.number="options.articleSoundSpeed"></label>
   <label>Volume · {{options.articleSoundVolume}}%<input type="range" min="0" max="100" v-model.number="options.articleSoundVolume"></label>
   <button @click="speaking?stop():play()" :disabled="!target"><Volume2/>{{speaking?'Stop reading':'Preview current sentence'}}</button>
