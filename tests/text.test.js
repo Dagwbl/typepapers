@@ -91,3 +91,30 @@ test("removes running headers repeated across form-feed pages",()=>{
   const raw="Introduction\n"+[1,2,3,4].map(page).join("\f");
   assert.equal(paperText(raw),"Sentence 1 is here. Sentence 2 is here. Sentence 3 is here. Sentence 4 is here.");
 });
+
+test("plain text: running heads with page numbers, tables and equations are not typed",()=>{
+  const raw=["1. Introduction","Grouts seal the borehole and carry heat between the ground and the pipes, so working fluids may","",
+    " leak from the pipes into the water. Cement-based grouts are common.","Table 1. Mix proportions.","Mixtures w/c s/c","100 OPC 0.5 2.0 100 0 0 0.4","Journal of Sustainable Materials 679","",
+    " the samples were cured for seven days before testing in the laboratory.","DLx 1⁄4 Lt − L0","L0","100 (1)","AH3 þ 3CH þ 3CS 2H þ 20H ! C6AS3H32 (2)","680 J. Zhao et al.","",
+    " Results showed that cementbased grouts were stable.","Journal of Sustainable Materials 681","",
+    " The main conclusions are: 1. The grouts flowed well. 2. They did not shrink.","Nomenclature","ACI American Concrete Institute","682 J. Zhao et al."].join("\n");
+  const rows=parsePaper(raw).flatMap(s=>s.rows.map(r=>r.text));
+  assert.deepEqual(rows,["Grouts seal the borehole and carry heat between the ground and the pipes, so working fluids may leak from the pipes into the water.",
+    "Cement-based grouts are common.","the samples were cured for seven days before testing in the laboratory.",
+    "Results showed that cement-based grouts were stable.","The main conclusions are: The grouts flowed well.","They did not shrink."]);
+});
+
+test("structured blocks: skip furniture and auxiliary blocks, join parts split by a page break, keep list items apart",()=>{
+  const blocks=[{type:"heading",text:"1. Introduction",page:0,index:0},
+    {type:"paragraph",text:"Working fluids may",page:0,index:1},
+    {type:"paragraph",text:"Journal of Sustainable Materials, 2024",page:0,index:2,flowClass:"excluded"},
+    {type:"table",text:"SiO2 19.9",page:1,index:3,flowClass:"auxiliary"},
+    {type:"math",text:"DLx 1⁄4 Lt",page:1,index:4,flowClass:"auxiliary"},
+    {type:"paragraph",text:"Leakage contaminates water.",page:1,index:5,previousPart:1},
+    {type:"listitem",text:"1. The grouts flowed well.",page:1,index:6},
+    {type:"listitem",text:"2. They did not shrink.",page:1,index:6},
+    {type:"heading",text:"Nomenclature",page:1,index:7},
+    {type:"listitem",text:"ACI American Concrete Institute",page:1,index:8}];
+  const rows=parsePaper("",blocks).flatMap(s=>s.rows.map(r=>r.text));
+  assert.deepEqual(rows,["Working fluids may Leakage contaminates water.","The grouts flowed well.","They did not shrink."]);
+});

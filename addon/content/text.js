@@ -13,7 +13,7 @@ function paperText(raw,trim=true){
 }
 
 const knownHeading=/^(?:abstract|summary|introduction|background(?: and motivation)?|related (?:work|literature)|literature review|theoretical framework|motivation|materials and methods|methods?(?: and materials)?|methodology|study design|participants|data(?: and methods)?|analysis|statistical analysis|experimental (?:setup|design)|experiments?|evaluation|results?(?: and discussion)?|findings|discussion(?: and conclusions?)?|limitations|future work|conclusions?(?: and future work)?|implications|overview|objectives?)$/i
-const ending=/^(?:references(?: and notes)?|bibliography|literature cited|works cited|acknowledg(?:e)?ments?|author contributions|conflicts? of interest|declaration of competing interest|funding|supplementary (?:material|information)|appendix(?: [a-z])?)$/i
+const ending=/^(?:references(?: and notes)?|bibliography|literature cited|works cited|acknowledg(?:e)?ments?|author contributions|conflicts? of interest|declaration of (?:competing )?interests?|disclosure statement|data availability(?: statement)?|credit authorship contribution statement|orcid|notes on contributors|funding|supplementary (?:material|information)|appendix(?: [a-z])?)$/i
 const numbering=/^(?:\d+(?:\.\d+)*|[IVX]+)[.)]?\s+/
 // Publisher and author metadata that PDF text extraction mixes into the body,
 // usually from first-page footnotes and running headers.
@@ -52,64 +52,121 @@ function cleanProse(text,keepCitations=false){
   if(!keepCitations)text=text.replace(/\s*\[\s*\d{1,3}(?:\s*[,;-]\s*\d{1,3})*\s*\]/g,"")
   return text.replace(/\s+([,.;:!?])/g,"$1").replace(/\s+/g," ").trim()
 }
+const skipped=/^(?:nomenclature|abbreviations|list of (?:abbreviations|symbols|notations?)|notations?|symbols|highlights|graphical abstract)$/i
+const proseWord=/\b(?:the|of|and|was|were|is|are|in|to|with|for|by|on|as|that|this|which|from|at|be|has|have|can|an|a)\b/i
+// Table cells, axis ticks and equations: mostly numbers or symbols, with no ordinary words.
+function isNonProse(text){
+  const tokens=text.split(/\s+/).filter(Boolean)
+  const numeric=tokens.filter(t=>/^[(\[]?[-+±]?\d[\d.,:/%±-]*[)\]]?%?$/.test(t)).length
+  if(tokens.length>=2 && numeric/tokens.length>=0.45)return true
+  if((text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)||[]).length>=4)return false
+  // Formula symbols, including "+" and "=" that some fonts extract as "þ" and "1⁄4".
+  const math=tokens.filter(t=>/^(?:[A-Z][A-Za-z]{0,2}\d|\d+[A-Z]|[þ=+×→←⇌!<>≤≥]$|1⁄4)/.test(t)).length
+  if(!proseWord.test(text) && (math/tokens.length>=0.5 || /\(\d+[a-z]?\)$/.test(text)) && tokens.length<15)return true
+  if(/[.?!:;]$/.test(text) || tokens.length>=15)return false
+  return !/\b[a-z]{3,}\b/.test(text)
+}
+function isProseLine(text){
+  const tokens=text.split(/\s+/)
+  const numeric=tokens.filter(t=>/\d/.test(t)).length
+  return tokens.length>=8 && numeric/tokens.length<0.3 && /\b(?:the|was|were|is|are|this|that|which|has|have|been|can|with|by)\b/i.test(text)
+}
+// PDF extraction drops the hyphen of compounds broken across lines ("cementbased").
+// Restore it when the same paper spells the compound with a hyphen elsewhere.
+function compoundRepair(text){
+  const map=new Map()
+  for(const m of text.matchAll(/\b(\p{L}{2,})-(\p{L}{2,})\b/gu))map.set((m[1]+m[2]).toLowerCase(),m[1].length)
+  return s=>map.size?s.replace(/\b\p{L}{4,}\b/gu,w=>{
+    const cut=map.get(w.toLowerCase())
+    return cut?w.slice(0,cut)+"-"+w.slice(cut):w
+  }):s
+}
+const headKey=text=>text.toLowerCase().replace(/[^a-z]+/g,"")
 function parsePaper(raw,blocks=[],keepCitations=false){
   const structured=blocks.length>0
   let lines
   if(structured)lines=blocks
   else{
-    // Plain text has no page objects. Form feeds still mark pages for header detection.
-    const pages=normalizePDF(raw).split("\f")
+    // Plain text has no page objects. Form feeds, or blank lines in Zotero's extracted text, mark pages.
+    const text=normalizePDF(raw)
+    let pages=text.split("\f")
+    if(pages.length<2){
+      const blank=text.split(/\n[ \t]*\n/)
+      if(blank.length>=3)pages=blank
+    }
     lines=pages.flatMap((p,i)=>p.split("\n").filter(t=>t.trim()).map(text=>({text:text.trim(),pageHint:pages.length>1?i:null})))
   }
+  const repair=compoundRepair(lines.map(l=>l.text).join("\n"))
+  // Running heads and footers repeat on many pages, with a changing page number or year.
   const repeated=new Map()
-  for(const {text,page:blockPage,pageHint} of lines){
-    const page=blockPage??pageHint
-    if(page==null || text.length>95 || /[.?!]$/.test(text))continue
-    const key=text.replace(/\d+/g,"#")
+  for(const {text,type,page:blockPage,pageHint} of lines){
+    if(text.length>95 || (/[.?!]$/.test(text) && !/\bet al\.$/i.test(text)) || numbering.test(text))continue
+    const key=headKey(text)
+    if(key.length<4)continue
     if(!repeated.has(key))repeated.set(key,new Set())
-    repeated.get(key).add(page)
+    repeated.get(key).add(blockPage??pageHint??repeated.get(key).size)
   }
   const sections=[]
-  let name="Paper",parts=[],started=false
+  let name="Paper",parts=[],started=false,skipping=false,table=null
   function flush(){
     if(!parts.length)return
     const rows=[]
     for(const part of parts){
-      const text=cleanProse(part.text,keepCitations)
+      // Inline list markers ("are: 1. The grouts") would otherwise become sentences of their own.
+      const text=cleanProse(repair(part.text),keepCitations).replace(/(^|[a-z][.:;]|[.:;]\s+)(?<!\b(?:[Ff]igs?|[Ee]qs?|[Nn]os?|[Rr]efs?|[Ss]ec|[Tt]ab|[Vv]ol|pp?|ch|al)\.\s*)\(?\d{1,2}[.)]\s+(?=[A-Z])/g,"$1 ").replace(/\s+/g," ").trim()
       for(const sentence of splitPaper(text))rows.push({text:sentence,page:part.page,label:part.label,section:name})
     }
     if(rows.length)sections.push({name,rows})
     parts=[]
   }
   for(const block of lines){
-    if(/^(?:pageHeader|pageFooter|header|footer|pageNumber|footnote|figure|caption|table|formula|equation|reference|title|author)$/i.test(block.type))continue
+    // Furniture can include a section heading that sits beside line numbers in preprints.
+    if((block.flowClass==="excluded" || block.flowClass==="auxiliary") && !knownHeading.test(block.text.replace(numbering,"").replace(/[:.]$/,"").trim()))continue
+    if(/^(?:pageHeader|pageFooter|header|footer|pageNumber|footnote|figure|image|caption|table|formula|equation|math|reference|title|author)$/i.test(block.type))continue
     let text=paperText(block.text,false)
+    if(block.type==="listitem")text=text.replace(/^(?:\(?(?:\d+|[a-z]|[ivx]+)[.)]|[•●▪◦*-])\s+/i,"")
     if(!text || /^(?:page\s*)?\d+(?:\s*(?:\/|of)\s*\d+)?$/i.test(text))continue
-    if((repeated.get(block.text.replace(/\d+/g,"#"))?.size||0)>=3)continue
+    const pageNow=block.page??block.pageHint
+    if(table!=null && (pageNow!==table || isProseLine(text) || numbering.test(text) || knownHeading.test(text)))table=null
+    if(table!=null)continue
+    if((repeated.get(headKey(block.text))?.size||0)>=3)continue
     if(metadataLine.test(text) || /^CONTACT\s/.test(text))continue
     text=stripMetadata(text)
     if(!text || isMetadata(text))continue
-    if(/^(?:doi\s*:|https?:\/\/(?:dx\.)?doi\.org\/|arxiv:|©|keywords?\s*[:\-]|index terms\s*[:\-]|downloaded from|corresponding author:|(?:fig(?:ure)?\.?|table)\s+\d+[.:]\s)/i.test(text))continue
+    if(/^(?:doi\s*:|https?:\/\/(?:dx\.)?doi\.org\/|arxiv:|©|keywords?\s*[:\-]|index terms\s*[:\-]|downloaded from|corresponding author:)/i.test(text))continue
+    if(/^(?:fig(?:ure)?\.?|table|scheme|plate)\s+[A-Z]?\d+[a-z]?\s*[.:|]\s/i.test(text)){
+      // In plain text the rows of a table follow its caption until prose resumes.
+      if(!structured && /^table/i.test(text))table=pageNow??-1
+      continue
+    }
     const inline=text.replace(numbering,"").match(/^(abstract|introduction|summary|methods|results|discussion|conclusions?)\s*[:.-]\s*(.{5,})$/i)
     const heading=(inline?.[1]||text).replace(numbering,"").replace(/[:.]$/,"").trim()
     if(ending.test(heading) && (started||parts.length))break
     const explicit=knownHeading.test(heading)
-    const numbered=!/^I [a-z]/.test(text) && numbering.test(text) && /^[A-Z]/.test(heading) && !/[.?!]$/.test(text)
+    const numbered=block.type!=="listitem" && !/^I [a-z]/.test(text) && numbering.test(text) && /^[A-Z]/.test(heading) && !/[.?!]$/.test(text)
     const semantic=block.type==="heading" && (started||numbered) && !/[?!]$/.test(text)
+    if(skipped.test(heading) && (block.type==="heading" || !structured)){
+      skipping=true;continue
+    }
     if(explicit || ((numbered||semantic) && heading.length<85 && heading.split(/\s+/).length<=10)){
       if(!started && (explicit||numbered) && /^(abstract|summary|introduction|background)/i.test(heading)) parts=[]
       flush()
       name=heading
       started=true
+      skipping=false
 
       if(!inline)continue
       text=inline[2]
     } else if(block.type==="heading" && !started) continue
-    if(!/[\p{L}\p{N}]/u.test(text) || /^(?:[A-Za-z\d]\s+){6,}[A-Za-z\d]$/.test(text))continue
+    // Nomenclature boxes can sit beside the body without a heading after them.
+    if(skipping && !isProseLine(text))continue
+    skipping=false
+    if(!/[\p{L}\p{N}]/u.test(text) || /^(?:[A-Za-z\d]\s+){6,}[A-Za-z\d]$/.test(text) || isNonProse(text))continue
     const last=parts.at(-1)
+    const continues=last && block.previousPart!=null && block.previousPart===last.index
     if(last && !structured){
       last.text+=" "+text
-    }else if(last && !/[.!?]["')\]]?$/.test(last.text) && /^[a-z]/.test(text)){
+    }else if(last && block.type!=="listitem" && (continues || (!/[.!?:]["')\]]?$/.test(last.text) && /^[a-z\d]/.test(text)))){
       last.text=normalizePDF(last.text+"\n"+text).replace(/\s+/g," ")
     }else parts.push({...block,text})
   }
