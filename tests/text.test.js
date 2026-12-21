@@ -63,3 +63,31 @@ test("expansion respects page, color, uniqueness and exact mode",()=>{
   assert.equal(highlightedRows([{...a,text:"ample"}],rows)[0].text,"ample");
   assert.equal(highlightedRows([a],[])[0].text,a.text);
 });
+
+const {isMetadata}=require("../addon/content/text.js");
+
+test("drops author contacts, copyright and publisher lines from the body",()=>{
+  const raw=["Title","1. Introduction","Thermal insulation matters in deep mines.",
+    "* Corresponding author. Email: someone@example.edu",
+    "ß 2024 Informa UK Limited, trading as Taylor & Francis Group",
+    "Heat flows from the rock into the airway.","\f2 A. AUTHOR ET AL.",
+    "The mortar layer reduces this flow.","References","Entry"].join("\n");
+  assert.equal(paperText(raw),"Thermal insulation matters in deep mines. Heat flows from the rock into the airway. The mortar layer reduces this flow.");
+});
+
+test("strips metadata glued to prose and keeps ordinary sentences",()=>{
+  const raw="Introduction\nWe tested mortar. Corresponding author. Email: a.b@uni.ca © 2024 Elsevier Ltd. All rights reserved.\nIt worked.";
+  assert.equal(paperText(raw),"We tested mortar. It worked.");
+  for(const t of ["© 2023 The Authors. Published by Elsevier Ltd.","CONTACT Jane Doe jane@x.org Department of Mining",
+    "Received 12 January 2024","ARTICLE HISTORY","2024, VOL. 38, NO. 5, 345-360","E-mail address: x@y.com","ISSN 1234-5678"])
+    assert.ok(isMetadata(t),t);
+  for(const t of ["Contact angle was measured with water.","Correspondence analysis grouped the samples.",
+    "Citation counts were not used.","Samples were received from the mine in 2020.","Copyright law is not discussed here."])
+    assert.ok(!isMetadata(t),t);
+});
+
+test("removes running headers repeated across form-feed pages",()=>{
+  const page=n=>"Journal of Mining Studies\nSentence "+n+" is here.\n";
+  const raw="Introduction\n"+[1,2,3,4].map(page).join("\f");
+  assert.equal(paperText(raw),"Sentence 1 is here. Sentence 2 is here. Sentence 3 is here. Sentence 4 is here.");
+});

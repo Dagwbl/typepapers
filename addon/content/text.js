@@ -15,15 +15,55 @@ function paperText(raw,trim=true){
 const knownHeading=/^(?:abstract|summary|introduction|background(?: and motivation)?|related (?:work|literature)|literature review|theoretical framework|motivation|materials and methods|methods?(?: and materials)?|methodology|study design|participants|data(?: and methods)?|analysis|statistical analysis|experimental (?:setup|design)|experiments?|evaluation|results?(?: and discussion)?|findings|discussion(?: and conclusions?)?|limitations|future work|conclusions?(?: and future work)?|implications|overview|objectives?)$/i
 const ending=/^(?:references(?: and notes)?|bibliography|literature cited|works cited|acknowledg(?:e)?ments?|author contributions|conflicts? of interest|declaration of competing interest|funding|supplementary (?:material|information)|appendix(?: [a-z])?)$/i
 const numbering=/^(?:\d+(?:\.\d+)*|[IVX]+)[.)]?\s+/
+// Publisher and author metadata that PDF text extraction mixes into the body,
+// usually from first-page footnotes and running headers.
+const email=/(?:\be-?mails?(?: address(?:es)?)?\s*[:.]?\s*)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi
+const copyright=/(?:©|ß|\(c\)|copyright\s*(?:©|\(c\))?)\s*(?:19|20)\d{2}\b/i
+const metadataLine=new RegExp("^(?:"+[
+  "\\*?\\s*(?:corresponding authors?\\b|correspondence(?: to\\b|\\s*:)|address for correspondence\\b)",
+  "\\*?\\s*(?:e-?mails?(?: address(?:es)?)?|tel(?:ephone)?|fax|orcid)\\s*[:.]",
+  "(?:©|(?:ß|\\(c\\)|copyright\\s*(?:©|\\(c\\))?)\\s*(?:19|20)\\d{2}\\b|copyright\\s*:)",
+  "(?:article history|to cite this article|to link to this article|cite this article|how to cite)\\b",
+  "citation\\s*:",
+  "(?:received|revised|accepted|published(?: online)?|available online)\\s*:?\\s*(?:\\d{1,2}\\s+[A-Za-z]+|[A-Za-z]+\\s+\\d{1,2},?)\\s+(?:19|20)\\d{2}",
+  "(?:e-?)?issn\\b",
+  "(?:downloaded|accessed) (?:by|from)\\b",
+  "(?:this is an open access article|this article is licensed under|licensee\\s)",
+  "\\d*\\s*[A-Z][A-Z.\\s'-]*\\bET AL\\.?\\s*\\d*$",
+  "(?:19|20)\\d{2}\\s*,\\s*vol\\.?\\s*\\d+",
+  "vol(?:ume)?\\.?\\s*\\d+\\s*,\\s*(?:no|issue)\\.?\\s*\\d+",
+].join("|")+")","i")
+const metadataAnywhere=/\b(?:all rights reserved|informa uk limited|trading as taylor & francis|published by (?:elsevier|springer|taylor & francis|informa|wiley|the royal society|iop)|creative commons (?:attribution|licen[cs]e)|elsevier (?:ltd|b\.v\.|inc)|springer nature|john wiley & sons|crown copyright)\b/i
+function isMetadata(text){
+  if(metadataLine.test(text) || /^CONTACT\s/.test(text) || /^\W*$/.test(text.replace(email,"")))return true
+  // Long blocks are prose with a glued fragment: stripMetadata cleans those instead.
+  return text.length<=200 && (copyright.test(text) || metadataAnywhere.test(text))
+}
+// Remove metadata fragments that share a line with prose.
+function stripMetadata(text){
+  return text.replace(/\*?\s*corresponding authors?\.?\s*(?:at\s*:?)?[^.@]{0,80}?\s*(?=[\w.+-]+@|e-?mail)/gi," ")
+    .replace(email," ")
+    .replace(/(?:©|ß|\(c\)|copyright)\s*(?:19|20)\d{2}\b.*?(?:group|ltd\.?|limited|inc\.?|llc|gmbh|b\.v\.|publishing|press|society|authors?|reserved\.?|$)/gi," ")
+    .replace(/\ball rights reserved\.?/gi," ")
+    .replace(/\s+/g," ").trim()
+}
+
 function cleanProse(text,keepCitations=false){
   if(!keepCitations)text=text.replace(/\s*\[\s*\d{1,3}(?:\s*[,;-]\s*\d{1,3})*\s*\]/g,"")
   return text.replace(/\s+([,.;:!?])/g,"$1").replace(/\s+/g," ").trim()
 }
 function parsePaper(raw,blocks=[],keepCitations=false){
   const structured=blocks.length>0
-  const lines=structured ? blocks : normalizePDF(raw).split(/[\n\f]+/).map(text=>({text}))
+  let lines
+  if(structured)lines=blocks
+  else{
+    // Plain text has no page objects. Form feeds still mark pages for header detection.
+    const pages=normalizePDF(raw).split("\f")
+    lines=pages.flatMap((p,i)=>p.split("\n").filter(t=>t.trim()).map(text=>({text:text.trim(),pageHint:pages.length>1?i:null})))
+  }
   const repeated=new Map()
-  for(const {text,page} of lines){
+  for(const {text,page:blockPage,pageHint} of lines){
+    const page=blockPage??pageHint
     if(page==null || text.length>95 || /[.?!]$/.test(text))continue
     const key=text.replace(/\d+/g,"#")
     if(!repeated.has(key))repeated.set(key,new Set())
@@ -46,6 +86,9 @@ function parsePaper(raw,blocks=[],keepCitations=false){
     let text=paperText(block.text,false)
     if(!text || /^(?:page\s*)?\d+(?:\s*(?:\/|of)\s*\d+)?$/i.test(text))continue
     if((repeated.get(block.text.replace(/\d+/g,"#"))?.size||0)>=3)continue
+    if(metadataLine.test(text) || /^CONTACT\s/.test(text))continue
+    text=stripMetadata(text)
+    if(!text || isMetadata(text))continue
     if(/^(?:doi\s*:|https?:\/\/(?:dx\.)?doi\.org\/|arxiv:|©|keywords?\s*[:\-]|index terms\s*[:\-]|downloaded from|corresponding author:|(?:fig(?:ure)?\.?|table)\s+\d+[.:]\s)/i.test(text))continue
     const inline=text.replace(numbering,"").match(/^(abstract|introduction|summary|methods|results|discussion|conclusions?)\s*[:.-]\s*(.{5,})$/i)
     const heading=(inline?.[1]||text).replace(numbering,"").replace(/[:.]$/,"").trim()
@@ -118,6 +161,6 @@ function splitPaper(text) {
     return [...parts, sentence];
   });
 }
-if (typeof module !== "undefined") module.exports = {cleanProse,paperText, splitPaper, parsePaper, highlightedRows};
+if (typeof module !== "undefined") module.exports = {isMetadata,cleanProse,paperText, splitPaper, parsePaper, highlightedRows};
 
 
