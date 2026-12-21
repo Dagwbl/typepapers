@@ -1,19 +1,44 @@
+<div align="center">
+
+<img src="docs/images/icon.svg" width="72" height="72" alt="Type Papers icon">
+
 # Type Papers
 
-Type Papers is a Zotero 10 plugin for learning academic writing by typing out the papers you already read. Open a PDF, and the plugin turns it into a sentence-by-sentence typing exercise. Along the way it collects the words you miss, finds reusable academic phrases, and schedules short reviews so the patterns stick.
+**Learn academic writing by typing out the papers you already read.**
 
-The typing workflow is inspired by [TypeWords Articles](https://typewords.cc/articles) and uses adapted TypeWords Vue components. Everything runs locally inside Zotero, except optional online translation and the one-time download of the optional natural voices.
+A Zotero 10 plugin that turns any PDF into a sentence-by-sentence typing exercise,<br>
+then helps you keep the words, phrases, and sentence patterns you meet along the way.
 
-## Contents
+[![Latest release](https://img.shields.io/github/v/release/Dagwbl/typepapers?label=release&color=4166de)](https://github.com/Dagwbl/typepapers/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/Dagwbl/typepapers/build.yml?branch=main&label=build)](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml)
+[![Zotero 10](https://img.shields.io/badge/Zotero-10-cc2936)](https://www.zotero.org/)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-- [Install](#install)
-- [Quick start](#quick-start)
-- [What you can do](#what-you-can-do)
-- [Keyboard shortcuts](#keyboard-shortcuts)
-- [Your data and privacy](#your-data-and-privacy)
-- [Known limitations](#known-limitations)
-- [Development](#development)
-- [Credits and license](#credits-and-license)
+[Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Shortcuts](#keyboard-shortcuts) · [Privacy](#your-data-and-privacy)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/practice-dark.png">
+  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green, and a wrong letter shown in red in the current sentence">
+</picture>
+
+</div>
+
+## Why Type Papers
+
+Reading a good paper shows you what strong academic writing looks like. Typing it out makes you notice how it is built: the verbs, the hedges, the transitions, the way a gap is stated. Type Papers makes that habit easy inside Zotero, where your papers already live.
+
+| | |
+| --- | --- |
+| ⌨️ **Type the real paper** | The whole PDF loads under its own headings, one sentence per line, with live green and red feedback as you type. |
+| 🧭 **Never lose your place** | An outline shows progress per section, and your position syncs between computers through a Zotero note. |
+| 🎧 **Listen as you go** | Hear each sentence, take dictation, or have the whole paper read aloud with offline Kokoro natural voices. |
+| 📒 **Keep the words that matter** | Words you mistype and phrases you highlight in grey collect in one word notebook with context and review. |
+| ✍️ **Learn the patterns** | Find reusable academic phrases, imitate real sentences, and review them with spaced repetition. |
+| 🔒 **Stays on your computer** | Everything runs locally. Only optional translation and the one-time voice download go online. |
+
+The typing workflow is inspired by [TypeWords Articles](https://typewords.cc/articles) and uses adapted TypeWords Vue components.
 
 ## Install
 
@@ -21,23 +46,53 @@ The typing workflow is inspired by [TypeWords Articles](https://typewords.cc/art
 2. In Zotero, open **Tools → Plugins**.
 3. Click the gear menu, choose **Install Plugin From File…**, and select the file.
 
-Zotero checks for new versions and offers them under **Tools → Plugins**. Installs of v0.9.0 or earlier have no working update address, so install v0.9.1 or later once by hand. After that, updates arrive automatically.
+That is the only manual step. Zotero checks for new versions on its own and offers them under **Tools → Plugins**, so you get every improvement as soon as it lands on main.
+
+> [!NOTE]
+> Installs of v0.9.0 or earlier have no working update address. Install v0.9.1 or later once by hand, and updates arrive automatically after that.
 
 To try an unreleased build, open the latest run on the [Actions tab](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml), download the **Type-Papers-…** artifact, and unzip it to get the `.xpi`.
 
 ## Quick start
 
-1. Start practice from wherever you are in Zotero:
-   - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
+1. **Open a paper for practice**, from wherever you are in Zotero:
    - **PDF reader:** click the keyboard button next to **Aa** at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
-2. Type over the highlighted sentence. A wrong key stays where you typed it, shown in red, and you keep going. Press Backspace if you want to fix it. To stop at each wrong key instead, turn on **Stop at a wrong key until it is fixed** in Practice settings → Typing. When a sentence is done, the next sentence starts automatically.
-3. Press **Alt + K** at any time to see every shortcut.
+   - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
+2. **Type over the highlighted sentence.** Correct letters turn green. A wrong key stays where you typed it, in red, and you keep going. Press Backspace if you want to fix it. When a sentence is done, the next one starts automatically.
+3. **Press Alt + K** at any time to see every shortcut.
 
 In the reader, the plugin uses the PDF that is open. In the library, it uses the parent item's best PDF attachment. If the wrong file opens, select the PDF itself.
 
-## What you can do
+## Features
 
-### Type the paper
+### Typing practice with an outline
+
+<img src="docs/images/practice-dark.png" width="100%" alt="Practice view in the dark theme with the outline, typed sentences in green, and a wrong letter in red">
+
+Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check, a wrong key shows in red without stopping you, and the outline on the left shows how much of each section you have finished. Click a section to jump there. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm. The moon or sun button switches between light and dark, and by default the theme matches your system.
+
+### Read aloud with natural voices
+
+<img src="docs/images/read-aloud.png" width="100%" alt="Read aloud in progress: the sentence being spoken is orange and the sentences already read are light blue">
+
+Press the headphones button or **Alt + L** to hear the paper from the current sentence. The sentence being spoken turns orange, and sentences already read turn light blue. Click any sentence to read from there. Pick a system voice or one of the optional **Kokoro natural voices**, which run offline after a one-time download.
+
+### Word notebook (生词本)
+
+<img src="docs/images/word-notebook.png" width="100%" alt="Word notebook with mistyped words, highlighted words and collocations, dictionary meanings, and the source sentence">
+
+Words you keep mistyping and words or phrases you highlight in grey collect in one notebook for your whole library. Each entry has its pronunciation, offline Chinese and English meanings, the sentence where you met it, and a link back to the PDF page.
+
+<img src="docs/images/word-review.png" width="100%" alt="Context cloze review card asking for a missing word in a sentence from the paper">
+
+Review due words as context cloze cards built from your own papers.
+
+## Full guide
+
+<details>
+<summary><b>Everything Type Papers can do</b> (click to expand)</summary>
+
+#### Type the paper
 
 - The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn green with a check. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
@@ -50,7 +105,7 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 - **Progress syncs between computers** through one Zotero note per paper, tagged *Type Papers Progress*. It is written when you pause, finish, or close the paper, and merged when you open it. Turn it off in **Practice settings → Data**.
 - **Edit text** (Alt + E) lets you fix extraction problems or practice a selected range. **Full PDF text** shows everything, including sections the plugin filtered out. Edits apply only to the current tab.
 
-### Listen and take dictation
+#### Listen and take dictation
 
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in Practice settings. **Ctrl + Space** replays it, and **Esc** stops audio.
 - **Alt + D** hides the sentence for dictation. Hover or press **Alt + H** to reveal the current word.
@@ -58,14 +113,14 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
 - **Voices.** Choose a system voice, or pick one of the optional **Kokoro natural voices** listed below them. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. If the download fails, the system voice is used instead. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
 
-### Look up and learn words
+#### Look up and learn words
 
 - Click a word or press **Alt + W** for offline English and Chinese definitions, pronunciation, and base forms from a built-in dictionary of about 400,000 entries (ECDICT). Some specialist terms are missing.
 - Words you mistype are collected automatically. **Alt + M** opens your vocabulary for the whole library, with one shared review schedule per word. You can filter to the current PDF, review due cards, see source sentences, or copy the list as CSV.
 - The **Words** tab (Alt + U) offers copying, spelling from English definitions, dictation, Chinese cues, cloze, self-test, and mixed practice in groups of seven.
 - Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
 
-### Word notebook (生词本)
+#### Word notebook (生词本)
 
 The notebook button in the toolbar (**Alt + P**) opens one list of the words worth learning across your Zotero library. It has two sources.
 
@@ -74,7 +129,7 @@ The notebook button in the toolbar (**Alt + P**) opens one list of the words wor
 
 Each entry shows the pronunciation and meanings from the offline dictionary, the sentence where you met it with the word marked, and a link back to the PDF page. Filter by source, search, sort, and review due words as context cloze cards. Mark words as mastered or hide them. Hiding never changes your Zotero highlights. The settings button changes the mistake count and the highlight color, and the copy button copies the filtered list as tab-separated text for Anki or a spreadsheet.
 
-### Learn writing patterns
+#### Learn writing patterns
 
 Choose **Writing** (the graduation cap) in the practice tab, or open the **Review** workspace with **Alt + Y**. The workspace has five tabs.
 
@@ -91,14 +146,16 @@ Other writing tools:
 - **Review** (Alt + V) turns tagged notes into spaced-repetition cards. Rate each card **Again** (10 minutes), **Hard**, **Good**, or **Easy** (1, 2, or 4 days the first time, longer after that, up to a year). **Extra practice** does not change the schedule.
 - **Weekly summary** (Alt + G) shows seven days of completed sentences, active typing time, accuracy, cloze answers, and reviews.
 
-### Track progress across papers
+#### Track progress across papers
 
 - **Alt + B** opens the practice report: progress, active time, accuracy, speed, frequent errors, and sentences to revisit. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
 - **Alt + Q** builds a reading queue from selected items or a collection. You can ask for the same section in every paper. Papers without a matching heading fall back to the whole text. Use **Next paper** in the report to move on.
 
-### Translate (optional, online)
+#### Translate (optional, online)
 
 **Alt + T** translates the current sentence into Simplified Chinese or another language you choose, either once or for every sentence as you practice. This uses the MyMemory service, which receives the sentence and may log it. Do not use it for confidential text. All other features work offline.
+
+</details>
 
 ## Keyboard shortcuts
 
