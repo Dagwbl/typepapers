@@ -22,6 +22,7 @@ function connect() {
   if (worker) return worker
   worker = new Worker(new URL('kokoro/worker.js', document.baseURI), {type: 'module'})
   worker.onmessage = ({data}) => {
+    if (data.type === 'cache') { answerCache(data); return }
     if (data.type === 'progress') {
       status.value = `Downloading natural voice (one time) · ${Math.floor(100 * data.loaded / data.total)}%`
       return
@@ -42,6 +43,32 @@ function connect() {
   }
   window.addEventListener('pagehide', () => worker?.terminate(), {once: true})
   return worker
+}
+
+// Model and voice files live in the Zotero profile, read through IOUtils.
+// Without IOUtils (a plain browser) nothing is stored and files download again.
+const store = globalThis.IOUtils && globalThis.PathUtils?.profileDir
+  ? PathUtils.join(PathUtils.profileDir, 'typepapers-kokoro') : null
+async function fileFor(key) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))
+  return PathUtils.join(store, Array.from(hash, b => b.toString(16).padStart(2, '0')).join(''))
+}
+async function answerCache({op, id, key, data}) {
+  let reply = null
+  try {
+    if (store && op === 'get') {
+      const path = await fileFor(key)
+      if (await IOUtils.exists(path)) reply = (await IOUtils.read(path)).buffer
+    } else if (store && op === 'put') {
+      const path = await fileFor(key)
+      await IOUtils.makeDirectory(store, {ignoreExisting: true})
+      await IOUtils.write(path, new Uint8Array(data), {tmpPath: path + '.part'})
+    }
+  } catch (err) {
+    console.warn('Type Papers natural voice cache', err)
+    reply = null
+  }
+  worker?.postMessage({type: 'cache-reply', id, data: reply}, reply ? [reply] : [])
 }
 
 export function synthesize(text, voice, speed) {
