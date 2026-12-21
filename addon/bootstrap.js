@@ -1,4 +1,5 @@
-let chromeHandle, section, observer;
+let chromeHandle, section, observer, pluginVersion = "";
+const backup = {};
 const sessions = new Map();
 const filters = new Map();
 const base = "chrome://typepapers/content/";
@@ -13,7 +14,9 @@ function onMainWindowLoad({window}) {
   }
 }
 
-async function startup({id, rootURI}) {
+async function startup({id, version, rootURI}) {
+  pluginVersion = version;
+  Services.scriptloader.loadSubScript(rootURI + "content/backup.js", backup);
   const manager = Components.classes["@mozilla.org/addons/addon-manager-startup;1"]
     .getService(Components.interfaces.amIAddonManagerStartup);
   chromeHandle = manager.registerChrome(Services.io.newURI(rootURI + "manifest.json"),
@@ -256,7 +259,14 @@ async function openJournal(id){
         flush();
         return true;
       },
-      drain:()=>writing
+      drain:()=>writing,
+      snapshot:()=>clone(data),
+      replace:next=>{
+        data=clone(next);
+        broken=false;
+        flush();
+        return writing;
+      }
     };
   })();
   journals.set(id,load);
@@ -363,7 +373,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
   const title = (pdf.parentItem || pdf).getField("title") || pdf.attachmentFilename;
   const {id, container} = tabs.add({
     type: "typepapers", title: "Type Papers · " + title, data: {icon:"document"}, select:true,
-    onClose() { frame.contentWindow?.suspendPractice?.(); if (sessions.get(key)?.id === id) sessions.delete(key); }
+    onClose() { if (!session.discard) frame.contentWindow?.suspendPractice?.(); if (sessions.get(key)?.id === id) sessions.delete(key); }
   });
   const frame = win.document.createElementNS("http://www.w3.org/1999/xhtml", "iframe");
   const session = {win,id,frame,sectionName,highlights:showHighlights,ready:false};
@@ -385,7 +395,8 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
         savePhrase:data=>savePhrase(pdf,data),
         writable:Zotero.Libraries.get(pdf.libraryID).editable,
         child:!!pdf.parentItem,
-        shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group"
+        shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
+        backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)}
       });
       const {text,blocks} = await readPaper(pdf);
       if (!frame.isConnected) return;
@@ -402,6 +413,91 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
   }, {once:true});
   frame.src = base + "practice.html";
   container.appendChild(frame);
+}
+
+// Backups hold every Type Papers preference and each library's learning journal.
+const journalPath=id=>PathUtils.join(PathUtils.profileDir,"typepapers-"+id+".json");
+async function journalIDs(){
+  const ids=new Set();
+  for(const path of await IOUtils.getChildren(PathUtils.profileDir)){
+    const m=PathUtils.filename(path).match(/^typepapers-(\d+)\.json$/);
+    if(m)ids.add(m[1]);
+  }
+  for(const id of journals.keys())ids.add(String(id));
+  return [...ids];
+}
+function readPrefs(){
+  const prefs={},branch=Services.prefs;
+  for(const name of branch.getChildList(backup.PREF_ROOT)){
+    const type=branch.getPrefType(name);
+    if(type===branch.PREF_STRING)prefs[name]=branch.getStringPref(name);
+    else if(type===branch.PREF_INT)prefs[name]=branch.getIntPref(name);
+    else if(type===branch.PREF_BOOL)prefs[name]=branch.getBoolPref(name);
+  }
+  return prefs;
+}
+async function collectBackup(){
+  for(const journal of journals.values())await (await journal).drain();
+  const data={};
+  for(const id of await journalIDs()){
+    try{
+      const path=journalPath(id);
+      if(journals.has(Number(id)))data[id]=(await journals.get(Number(id))).snapshot();
+      else if(await IOUtils.exists(path))data[id]=JSON.parse(await IOUtils.readUTF8(path));
+    }catch(e){Zotero.logError(e)}
+  }
+  return backup.buildBackup({prefs:readPrefs(),journals:data,pluginVersion});
+}
+async function pickFile(win,save){
+  const {FilePicker}=ChromeUtils.importESModule("chrome://zotero/content/modules/filePicker.mjs");
+  const fp=new FilePicker();
+  fp.init(win,save?"Export Type Papers backup":"Restore Type Papers backup",save?fp.modeSave:fp.modeOpen);
+  fp.appendFilter("JSON","*.json");
+  if(save)fp.defaultString=backup.backupFileName();
+  const rv=await fp.show();
+  return rv===fp.returnOK||rv===fp.returnReplace?fp.file:null;
+}
+async function exportBackup(win){
+  const path=await pickFile(win,true);
+  if(!path)return {cancelled:true};
+  for(const {frame} of sessions.values())frame.contentWindow?.suspendPractice?.();
+  const data=await collectBackup();
+  await IOUtils.writeUTF8(path,JSON.stringify(data,null,1),{tmpPath:path+".tmp"});
+  return {path,...backup.summarize(data)};
+}
+async function restoreBackup(win){
+  const path=await pickFile(win,false);
+  if(!path)return {cancelled:true};
+  const incoming=backup.parseBackup(await IOUtils.readUTF8(path));
+  const count=backup.summarize(incoming);
+  const when=incoming.created?" from "+new Date(incoming.created).toLocaleString():"";
+  if(!Services.prompt.confirm(win,"Restore Type Papers backup",
+    "Replace all Type Papers data on this computer with the backup"+when+"?\n\n"+
+    count.papers+" papers, "+count.libraries+" libraries, "+count.settings+" saved settings.\n\n"+
+    "Open Type Papers tabs will close. A copy of your current data is saved in the Zotero profile first."))return {cancelled:true};
+  // Keep a copy of the current data before anything changes.
+  const safety=PathUtils.join(PathUtils.profileDir,"typepapers-before-restore-"+Date.now()+".json");
+  await IOUtils.writeUTF8(safety,JSON.stringify(await collectBackup()),{tmpPath:safety+".tmp"});
+  // Close practice tabs without saving their in-memory state over the restored data.
+  for(const session of sessions.values()){
+    session.discard=true;
+    if(!session.win.closed)session.win.Zotero_Tabs.close(session.id);
+  }
+  sessions.clear();
+  for(const name of Services.prefs.getChildList(backup.PREF_ROOT))Services.prefs.clearUserPref(name);
+  for(const [name,value] of Object.entries(incoming.prefs)){
+    if(typeof value==="boolean")Services.prefs.setBoolPref(name,value);
+    else if(Number.isInteger(value)&&Math.abs(value)<2**31)Services.prefs.setIntPref(name,value);
+    else Services.prefs.setStringPref(name,String(value));
+  }
+  const ids=new Set([...await journalIDs(),...Object.keys(incoming.journals)]);
+  for(const id of ids){
+    const next=incoming.journals[id]||backup.emptyJournal();
+    if(journals.has(Number(id)))await (await journals.get(Number(id))).replace(next);
+    else await IOUtils.writeUTF8(journalPath(id),JSON.stringify(next),{tmpPath:journalPath(id)+".tmp",backupFile:journalPath(id)+".bak"});
+  }
+  Services.prompt.alert(win,"Type Papers backup restored","Restored "+count.papers+" papers. Open a paper again to continue practicing.\n\nYour previous data was saved to:\n"+safety);
+  return {path,safety,...count};
 }
 
 async function shutdown(data, reason) {
