@@ -59,8 +59,8 @@ textarea{resize:vertical;max-height:42vh;margin-bottom:14px}
 .settings label{padding:12px 0;border-bottom:1px solid var(--line)}
 .settings p{font-size:12px}
 @media(max-height:620px){.typing-article{margin-top:22px}h1{margin-bottom:20px}footer{padding-bottom:14px}.hint{margin-bottom:8px}}
-@media(max-width:680px){nav span,.stats svg,.eyebrow{display:none}.stats{gap:12px;font-size:13px}strong{font-size:15px}header{gap:2px}.dock{gap:0}.typing-article{width:91%}article{font-size:min(var(--size),22px)}}
-@media(max-width:460px){strong{font-size:0;gap:0}.dock button{padding:7px;min-width:34px}.stats small{font-size:10px}}
+@media(max-width:680px){.eyebrow{display:none}.dock{gap:0}.typing-article{width:91%}article{font-size:min(var(--size),22px)}}
+@media(max-width:460px){.dock button{padding:7px;min-width:34px}.stats small{font-size:10px}}
 .opacity-0{opacity:0}
 .context:before{content:" "}
 .word-space.wait:not(.opacity-0){opacity:1}
@@ -97,8 +97,8 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .sentence-translate.error{color:var(--red)}
 .sentence-translate button{display:inline;padding:2px 8px}
 .dock{flex-wrap:wrap;justify-content:center}
-@media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}.dock i{display:none}#lookup{display:none}.stats{gap:6px}}
-@media(max-width:440px){.hint{font-size:12px}.stats span:first-child{display:none}}
+@media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}.dock i{display:none}#lookup{display:none}}
+@media(max-width:440px){.hint{font-size:12px}}
 
 .paper-dialog{width:min(94%,680px);max-height:90vh;overflow:auto}
 .paper-dialog .modes,.paper-dialog .expand,.paper-dialog .success{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 16px}
@@ -116,9 +116,6 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .swatch[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
 .filters{border-top:1px solid var(--line);padding-top:12px}
 .expand{font-size:14px}
-@media(max-width:940px){nav span{display:none}}
-@media(max-width:580px){.stats{display:none}}
-@media(max-width:390px){nav button{padding:6px}}
 .study-dialog{width:min(94%,740px);max-height:91vh;overflow:auto;overflow-wrap:anywhere}
 .study-dialog p{font-size:14px}
 .study-dialog h3{font-size:18px;line-height:1.45;margin:9px 0}
@@ -128,7 +125,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .study-dialog select{color:inherit;background:var(--bg);padding:9px;border-radius:9px;border:1px solid var(--line);font:inherit}
 .study-list{max-height:47vh;overflow:auto;scrollbar-width:thin}
 .example{padding:17px 19px 6px;background:var(--bg);margin:0 6px 12px 0;border-radius:14px}
-.example small,.study-dialog summary,.suggestion,#study{color:var(--accent)}
+.example small,.study-dialog summary,.suggestion{color:var(--accent)}
 .study-dialog summary{cursor:pointer;padding:12px 0}
 .suggestion{text-align:left;background:var(--tint);width:100%;justify-content:flex-start}
 .cloze-text{font:23px/1.65 Georgia,serif;margin:14px 0 18px;padding:20px;border-radius:14px;background:var(--bg)}
@@ -143,13 +140,10 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .week div{display:flex;align-items:center;flex-direction:column;gap:5px;font-size:13px}
 .week i{background:var(--accent);border-radius:5px;width:clamp(12px,5vw,42px)}
 .week small{padding-bottom:8px}
-@media(max-width:1060px){nav button#edit span,nav button#sources span{display:none}}
 @media(max-width:640px){.metrics{grid-template-columns:repeat(2,1fr)}.study-tabs svg{display:none}.study-tabs{gap:0}.study-dialog{padding:15px}.week{padding:0}.week small{font-size:10px}}
 .study-dialog.exercise::backdrop{background:var(--bg)}
 .study-dialog.exercise{box-shadow:0 12px 55px #11214415;border:1px solid var(--line)}
 #PracticeArea{height:100%;display:flex;flex-direction:column;min-height:0}
-#PracticeArea header{gap:8px}
-#PracticeArea .stats{gap:14px}
 .footer-wrap{transition:opacity .2s,transform .2s}
 .concise header,.concise .eyebrow,.concise h1{display:none}
 .concise .footer-wrap{position:fixed;inset:auto 0 0;z-index:3;background:linear-gradient(transparent,var(--bg) 35%)}
@@ -168,21 +162,14 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .transport{display:flex;justify-content:center;gap:18px}
 .mistakes .study-tabs button{text-transform:capitalize}
 .mistakes .study-line input{max-width:100%}
-#mistakes small{color:var(--accent)}
 .mx-context-menu{font:14px "Segoe UI",system-ui;border-radius:12px}
 .mx-context-menu .mx-context-menu-item{padding:7px 12px}
-@media(max-width:1200px){#PracticeArea nav span{display:none}}
-@media(max-width:830px){#PracticeArea nav{gap:0}#PracticeArea nav button{padding:7px}#PracticeArea .stats svg{display:none}}
-@media(max-width:720px){#PracticeArea .stats{display:none}}
-@media(max-width:535px){#PracticeArea strong{font-size:0;gap:0}#PracticeArea nav{flex-wrap:wrap;justify-content:flex-end}#PracticeArea nav button{padding:5px}}
 .paper-item{display:flex;align-items:center;width:100%;text-align:left;gap:14px;border-bottom:1px solid var(--line);padding:14px 8px}
 .paper-item span{flex:1;white-space:normal}
 .paper-item small,.report .study-line small{color:var(--accent)}
 .study-line select{max-width:100%}
 .word.autofill{opacity:.47}
 .report .metrics{grid-template-columns:repeat(4,1fr)}
-@media(max-width:1280px){#PracticeArea nav button span{display:none}}
-@media(max-width:900px){#PracticeArea nav{flex-wrap:wrap;justify-content:flex-end}#PracticeArea header{padding:8px 2%}}
 @media(max-width:560px){.report .metrics{grid-template-columns:repeat(2,1fr)}}
 
 /* Learning workspace */
@@ -291,3 +278,27 @@ aside.outline li>.outline-link{position:relative}
 .section .para.after{margin-top:-.5em}
 .section .para .context{display:inline;width:auto;margin:0;padding:0;line-height:inherit;border-radius:4px}
 .section .para .context:after{content:" "}
+
+/* Toolbar: brand, session stats, and tools in labelled groups */
+header.toolbar{gap:16px;padding:10px clamp(12px,2.4vw,28px);min-height:58px}
+.brand{gap:9px;font-size:16px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;flex-shrink:0}
+.brand img{width:26px;height:26px}
+header.toolbar .stats{gap:0;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:500;flex-shrink:0}
+header.toolbar .stats span{gap:6px;padding:4px 11px;font-size:13px;color:var(--soft)}
+header.toolbar .stats span+span{border-left:1px solid var(--line)}
+header.toolbar .stats svg{width:15px;height:15px}
+header.toolbar .stats b{color:var(--ink);font-weight:650;font-size:14px}
+header.toolbar .stats small{font-size:11px;margin-left:-3px}
+header.toolbar nav{gap:6px;margin-left:auto;color:var(--soft);flex-wrap:wrap;justify-content:flex-end;min-width:0;row-gap:4px}
+.tool-group{display:flex;align-items:center;gap:2px}
+.tool-group+.tool-group{padding-left:6px;border-left:1px solid var(--line)}
+header.toolbar nav button{height:34px;min-width:34px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;gap:6px}
+header.toolbar nav button svg{width:18px;height:18px}
+header.toolbar nav button.labeled{padding:0 11px 0 9px}
+header.toolbar nav button.selected{background:var(--tint);color:var(--accent)}
+header.toolbar nav button:hover:enabled:not(.selected){background:var(--bg);color:var(--ink)}
+header.toolbar nav button span{white-space:nowrap}
+@media(max-width:1180px){header.toolbar nav button.labeled span{display:none}header.toolbar nav button.labeled{padding:0 8px}}
+@media(max-width:900px){header.toolbar .stats svg{display:none}.brand{font-size:0;gap:0}}
+@media(max-width:760px){header.toolbar .stats{display:none}}
+@media(max-width:560px){header.toolbar{flex-wrap:wrap;gap:6px}header.toolbar nav{gap:2px}.tool-group+.tool-group{padding-left:2px}header.toolbar nav button{min-width:30px;height:30px;padding:0 5px}}
