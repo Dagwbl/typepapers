@@ -289,7 +289,7 @@ header.toolbar .stats span+span{border-left:1px solid var(--line)}
 header.toolbar .stats svg{width:15px;height:15px}
 header.toolbar .stats b{color:var(--ink);font-weight:650;font-size:14px}
 header.toolbar .stats small{font-size:11px;margin-left:-3px}
-header.toolbar nav{gap:6px;margin-left:auto;color:var(--soft)}
+header.toolbar nav{gap:6px;margin-left:auto;color:var(--soft);flex-wrap:wrap;justify-content:flex-end;min-width:0;row-gap:4px}
 .tool-group{display:flex;align-items:center;gap:2px}
 .tool-group+.tool-group{padding-left:6px;border-left:1px solid var(--line)}
 header.toolbar nav button{height:34px;min-width:34px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;gap:6px}
@@ -301,4 +301,4 @@ header.toolbar nav button span{white-space:nowrap}
 @media(max-width:1180px){header.toolbar nav button.labeled span{display:none}header.toolbar nav button.labeled{padding:0 8px}}
 @media(max-width:900px){header.toolbar .stats svg{display:none}.brand{font-size:0;gap:0}}
 @media(max-width:760px){header.toolbar .stats{display:none}}
-@media(max-width:560px){header.toolbar{flex-wrap:wrap;gap:6px}header.toolbar nav{gap:2px;flex-wrap:wrap;justify-content:flex-end;min-width:0}.tool-group+.tool-group{padding-left:2px}header.toolbar nav button{min-width:30px;height:30px;padding:0 5px}}
+@media(max-width:560px){header.toolbar{flex-wrap:wrap;gap:6px}header.toolbar nav{gap:2px}.tool-group+.tool-group{padding-left:2px}header.toolbar nav button{min-width:30px;height:30px;padding:0 5px}}
