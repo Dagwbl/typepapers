@@ -32,11 +32,11 @@ const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,
-  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:25,serif:false,theme:'system'})
+  outline:true,syncNote:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:20,serif:false,theme:'system',layout:2})
 const {ignoreCase,mask,size,serif}=toRefs(options)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 const reader=useReadAloud({sentences:()=>sentences.value,play:playSentenceAudio,stop})
-const {cursor:readingAt,active:reading}=reader
+const {cursor:readingAt,active:reading,spoken}=reader
 const {dark,toggleTheme}=useTheme(options)
 const typed=ref(''), mistake=ref(''), expected=ref(''), misses=ref({})  // misses: sentence offset -> wrong key left in place
 let saveOptions=()=>{}, started=false, announced=false
@@ -48,6 +48,8 @@ function configure(json,remember){
     }
   } catch {}
   if(!json?.includes('wordSound'))options.wordSound=options.articleSound
+  // Layout 2 (2026-12-21) tightened the reading column; move the old 25 px default to the new one.
+  if(json&&!/"layout":[2-9]/.test(json)&&options.size===25)options.size=20
   saveOptions=remember
 }
 watch(options,()=>saveOptions(JSON.stringify(options)))
@@ -850,7 +852,7 @@ function apply(){
           <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
           <div v-else-if="!mask||item.ids.includes(index)" class="para">
           <template v-for="id in item.ids" :key="id">
-            <div v-if="id===index" class="line sentence" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id}" id="target" :aria-label="mask?'Dictation':target">
+            <div v-if="id===index" class="line sentence" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
@@ -865,7 +867,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
               </span>
             </div>
-            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></div>
+            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id)]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="m in Array.from((sentences[id]||'').matchAll(/\S+\s*/g))" :key="m.index" :data-start="m.index">{{m[0]}}</span></div>
           </template>
           </div>
           </template>
@@ -1002,7 +1004,7 @@ function apply(){
   </div>
   <div v-show="settingTab==='Display'" role="tabpanel">
   <label>Theme<select v-model="options.theme"><option value="system">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-  <label>Text size · {{size}} px<input type="range" min="18" max="36" v-model.number="size"></label>
+  <label>Text size · {{size}} px<input type="range" min="16" max="32" v-model.number="size"></label>
   <label>Serif typeface<input type="checkbox" v-model="serif"></label>
   <label>Outline beside the text<input type="checkbox" v-model="options.outline"></label>
   <label>Translation language<select v-model="options.language"><option v-for="(name,id) in languages" :value="id" :key="id">{{name}}</option></select></label>

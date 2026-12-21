@@ -60,3 +60,14 @@ test('start is clamped and ignores an empty passage', ()=>{
   empty.reader.start(0)
   assert.equal(empty.calls.length,0)
 })
+
+test('remembers which sentences were read until reading ends', ()=>{
+  const {reader,calls}=setup()
+  reader.start(0)
+  calls[0].ended()
+  assert.deepEqual([...reader.spoken.value],[0])
+  reader.start(2)
+  assert.deepEqual([...reader.spoken.value],[0])
+  reader.end()
+  assert.equal(reader.spoken.value.size,0)
+})
