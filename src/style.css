@@ -1,4 +1,5 @@
-:root{--ui:"Inter Variable","Segoe UI",system-ui,sans-serif;--serif:"Source Serif 4 Variable",Georgia,serif;color-scheme:light dark;--spoken-done:light-dark(#5e9fd8,#8cc3ef);--spoken:light-dark(#b4540a,#f5b545);--bg:light-dark(#f6f8fc,#151924);--paper:light-dark(#fff,#212735);--ink:light-dark(#212c43,#e9edf7);--soft:light-dark(#68768f,#aab6cc);--muted:light-dark(#99a5ba,#818da4);--accent:light-dark(#4166de,#92adff);--line:light-dark(#e1e7f1,#343e52);--tint:light-dark(#eaf0ff,#303c59);--red:light-dark(#d43c51,#ff909f);--bad:light-dark(#ffe1e6,#57313e);--typed:light-dark(#2d7a66,#86d0b8);--typed-past:light-dark(#4d7b6e,#86ab9f);--ahead:light-dark(#66728a,#a3aec3);--color-article:var(--accent)}
+/* The other colors come from the chosen theme: see palettes.mjs. */
+:root{--ui:"Inter Variable","Segoe UI",system-ui,sans-serif;--serif:"Source Serif 4 Variable",Georgia,serif;color-scheme:light dark;--spoken-done:light-dark(#4a8cc4,#8cc3ef);--spoken:light-dark(#b4540a,#f5b545);--color-article:var(--accent)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 var(--ui)}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -38,10 +39,10 @@ article{font:400 var(--size)/var(--leading,1.6) var(--ui);letter-spacing:-.005em
 .error{color:var(--red)}
 .success{color:var(--accent)}
 .dock button{height:36px;min-width:36px;padding:8px;border-radius:9px}
-button.primary{background:#4166de;color:white;padding:9px 15px}
-button.primary:hover:enabled{background:#3051be;color:white}
+button.primary{background:var(--fill);color:white;padding:9px 15px}
+button.primary:hover:enabled{background:color-mix(in srgb,var(--fill) 86%,#000);color:white}
 dialog{color:inherit;background:var(--paper);width:min(92%,720px);border:none;border-radius:20px;padding:26px;box-shadow:0 12px 70px #132c5020}
-dialog::backdrop{background:#111c3860}
+dialog::backdrop{background:#15181d66}
 h2,.buttons,.settings label{justify-content:space-between}
 h2{font-size:21px;margin:0 0 14px}
 p{color:var(--soft)}
@@ -252,7 +253,7 @@ aside.outline li>.outline-link{position:relative}
 
 /* Toolbar: brand, session stats, and tools in labelled groups */
 header.toolbar{gap:16px;padding:10px clamp(12px,2.4vw,28px);min-height:58px}
-.brand img{width:26px;height:26px}
+.brand svg.logo{width:26px;height:26px;stroke-width:2}
 header.toolbar .stats{gap:0;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:500;flex-shrink:0}
 header.toolbar .stats span{gap:6px;padding:4px 11px;font-size:13px;color:var(--soft)}
 header.toolbar .stats span+span{border-left:1px solid var(--line)}
@@ -417,7 +418,7 @@ label.pref{cursor:pointer}
 .prefs :is(input,select):focus-visible,.segmented input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .switch{appearance:none;flex-shrink:0;width:36px;height:22px;margin:0;padding:0;border:0;border-radius:11px;background:var(--muted);cursor:inherit;transition:background .15s}
 .switch:before{content:"";display:block;width:18px;height:18px;margin:2px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
-.switch:checked{background:#4166de}
+.switch:checked{background:var(--fill)}
 .switch:checked:before{transform:translateX(14px)}
 .segmented{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--bg)}
 .segmented label{position:relative;gap:0;cursor:pointer}
@@ -549,8 +550,16 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .reading-choice .segmented{display:flex}
 .reading-choice .segmented label{flex:1}
 .reading-choice .segmented label span{flex:1;padding:5px 4px;text-align:center}
-.reading-theme{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.reading-mode{margin-bottom:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .reading-panel :is(input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* In a smaller window the outline makes room, so the paper stays visible beside the controls. */
 @media(max-width:1179px){.practice-body:has(.reading-panel) aside.outline,#PracticeArea:has(.reading-panel) #outline-toggle{display:none}}
 @media(max-width:760px){aside.reading-panel{position:absolute;inset:0 0 0 auto;z-index:4;width:min(300px,88%);box-shadow:-12px 0 40px #13254a1f}}
+.themes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -4px}
+.themes button{flex-direction:column;gap:5px;padding:5px 0;font-size:11px;font-weight:500;color:var(--soft);border-radius:8px}
+.themes i{display:grid;align-content:center;gap:3px;width:38px;height:30px;padding:0 6px;border:1px solid var(--line);border-radius:7px}
+.themes i:before,.themes i:after{content:"";height:3px;border-radius:2px;background:var(--a)}
+.themes i:before{width:60%}
+.themes i:after{background:var(--b)}
+.themes button[aria-pressed=true]{color:var(--ink);font-weight:650}
+.themes button[aria-pressed=true] i{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}

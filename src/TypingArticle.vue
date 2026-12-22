@@ -843,7 +843,7 @@ function apply(){
 <PracticeLayout ref="layout" :concise="concise" :progress="progress" @exit="toggleConciseMode">
 <template #header>
 <header class="toolbar">
-  <div class="brand"><img src="icon.svg" alt="Type Papers"><div class="where"><b :title="title">{{title}}</b><small v-if="target">{{sourceName}}</small></div></div>
+  <div class="brand"><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Type Papers"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--fill)"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="#fff" fill="none"/><path stroke="#fff" stroke-opacity=".65" d="M17.5 12v6"/></svg><div class="where"><b :title="title">{{title}}</b><small v-if="target">{{sourceName}}</small></div></div>
   <div class="stats" v-if="target" aria-label="This session">
     <span title="Active typing time"><Timer/><b>{{time}}</b></span>
     <span title="Words per minute"><Gauge/><b>{{speed}}</b><small>wpm</small></span>
