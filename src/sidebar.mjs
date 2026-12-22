@@ -97,7 +97,7 @@ export function dictionary(create){
 // single line makes the pane wider than the window shows, and every button on the right is out of sight.
 const CSS=`
 .tp-side{contain:inline-size;display:flex;flex-direction:column;gap:12px;padding:4px 4px 8px;color:var(--fill-primary);font-size:inherit;line-height:1.4;
-  --tp:light-dark(#456487,#46658a);--tp-ink:light-dark(#3f5d80,#9db7d6);--tp-red:light-dark(#b23a48,#f0929b)}
+  --tp:light-dark(#3e68c6,#3f6bd1);--tp-ink:light-dark(#3b63bd,#8fb0f5);--tp-red:light-dark(#b81d29,#ff8a90)}
 .tp-side *{box-sizing:border-box}
 .tp-side p{margin:0}
 .tp-side button{appearance:none;font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;border-radius:5px;min-height:0;min-width:0;cursor:default}

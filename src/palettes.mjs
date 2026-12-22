@@ -2,10 +2,24 @@
 // The page has one focus: the caret is strongest, then the sentence being typed (typed, next),
 // then typed sentences (typed-past), and the text still ahead (ahead) is the softest.
 // tests/palettes.test.mjs checks that every text color stays readable on its backgrounds.
+// A theme may also color the parts of the window apart: the page behind the text, the bars, the side panels,
+// the strip under the current sentence, and the fields inside a side panel (well). Without them, bg and paper are used.
+const PARTS={page:'bg',bar:'paper',side:'paper',now:'paper',well:'bg'}
 const NAMES=['bg','paper','ink','soft','ahead','muted','line','tint','accent','fill','typed','typed-past','red','bad','next']
-const set=text=>Object.fromEntries(text.trim().split(/\s+/).map((c,i)=>[NAMES[i],c]))
+const set=(text,parts)=>{
+  const colors=Object.fromEntries(text.trim().split(/\s+/).map((c,i)=>[NAMES[i],c]))
+  for(const [part,same] of Object.entries(PARTS))colors[part]=parts?.[part]||colors[same]
+  return colors
+}
 export const PALETTES=[
-  {id:'slate',name:'Slate', // blue-gray, the default
+  // Zotero's own surfaces and text (scss/themes in zotero/zotero), the default. Its blue is a little
+  // deeper here, because #4072e5 is too light for small text on Zotero's grays.
+  {id:'zotero',name:'Zotero',
+    light:set('#f2f2f2 #ffffff #262626 #666666 #7a7a7a #808080 #dadada #e6e6e6 #3b63bd #3e68c6 #287346 #52746a #b81d29 #fce8ea #4c4c4c',
+      {page:'#ffffff',bar:'#f9f9f9',side:'#f2f2f2',now:'#f2f2f2',well:'#e4e4e4'}),
+    dark: set('#1e1e1e #272727 #e8e8e8 #b0b0b0 #8a8a8a #8f8f8f #404040 #3c3c3c #8fb0f5 #3f6bd1 #7fc79b #7d9c89 #ff8a90 #40191c #c2c2c2',
+      {bar:'#272727',side:'#303030',now:'#2b2b2b',well:'#1e1e1e'})},
+  {id:'slate',name:'Slate', // blue-gray
     light:set('#f5f6f8 #ffffff #20262e #5d6774 #777f8a #808a97 #e2e5ea #e8edf3 #3f5d80 #456487 #2c7361 #52796d #b23a48 #fae4e6 #474c53'),
     dark: set('#16191e #1f2329 #e4e7eb #a5adb8 #808690 #7b8491 #323841 #2b3440 #9db7d6 #46658a #84c4ae #79988e #f0929b #4a2c31 #bcbfc3')},
   {id:'graphite',name:'Graphite', // neutral grays, with color only for what was typed
@@ -24,5 +38,5 @@ export const PALETTES=[
 export const paletteOf=id=>PALETTES.find(p=>p.id===id)||PALETTES[0]
 export function paletteVariables(id){
   const {light,dark}=paletteOf(id)
-  return Object.fromEntries(NAMES.map(n=>['--'+n,`light-dark(${light[n]},${dark[n]})`]))
+  return Object.fromEntries(Object.keys(light).map(n=>['--'+n,`light-dark(${light[n]},${dark[n]})`]))
 }

@@ -58,6 +58,8 @@ function configure(json,remember){
   if(json&&!/"layout":[2-9]/.test(json)&&options.size===25)options.size=20
   // Layout 3 (2026-12-22) fits more on the page; move the old 20 px default to the new one.
   if(json&&!/"layout":[3-9]/.test(json)&&options.size===20)options.size=DEFAULTS.size
+  // Layout 4 (2026-12-22) made Zotero's own colors the default; move the old default, Slate, to them.
+  if(json&&!/"layout":[4-9]/.test(json)&&options.palette==='slate')options.palette=DEFAULTS.palette
   options.layout=DEFAULTS.layout
   saveOptions=remember
 }
