@@ -52,6 +52,8 @@ function load() {
         files.set(p.file, [p.loaded, p.total])
         let loaded = 0, total = 0
         for (const [l, t] of files.values()) { loaded += l; total += t }
+        // The small files arrive first and would show 100% before the model starts.
+        if (total < 1e7) return
         const percent = Math.floor(100 * loaded / total)
         if (percent !== shown) self.postMessage({type: 'progress', loaded, total})
         shown = percent
@@ -70,7 +72,7 @@ function load() {
 let turn = Promise.resolve()
 function warm(tts) {
   // The first inference compiles slow paths. Do it before the reader asks.
-  return tts.generate('Ready.', {voice: 'af_heart'}).catch(() => {})
+  return tts.generate('Ready.', {voice: 'af_heart'})
 }
 async function speak(job) {
   try {
@@ -87,7 +89,8 @@ self.onmessage = ({data}) => {
     replies.get(data.id)?.(data.data)
     replies.delete(data.id)
   } else if (data.type === 'load') {
-    turn = turn.then(load).then(warm).catch(() => {})
+    turn = turn.then(load).then(warm).then(() => self.postMessage({type: 'loaded'}),
+      err => self.postMessage({type: 'load-failed', message: String(err?.message || err)}))
   } else if (data.type === 'speak') {
     turn = turn.then(() => speak(data.job))
   }

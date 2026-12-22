@@ -141,12 +141,12 @@ defineExpose({open})
           <SettingRow title="Voice" class="pref-voice">
             <template #hint><span v-if="audioError" class="error" role="status">{{audioError}}</span><span v-else-if="voiceStatus" role="status">{{voiceStatus}}</span><template v-else>Natural voices download about 90 MB once, then work offline.</template></template>
             <select aria-label="Voice" v-model="options.voice">
+              <optgroup label="Natural voices (Kokoro)">
+                <option v-for="[id,name] in NATURAL_VOICES" :key="id" :value="NATURAL_PREFIX+id">{{name}}</option>
+              </optgroup>
               <optgroup label="System voices">
                 <option value="">Automatic English</option>
                 <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{v.name}}</option>
-              </optgroup>
-              <optgroup label="Natural voices (Kokoro)">
-                <option v-for="[id,name] in NATURAL_VOICES" :key="id" :value="NATURAL_PREFIX+id">{{name}}</option>
               </optgroup>
             </select>
             <button class="secondary" :disabled="!canListen" title="Hear the current sentence" @click="speaking?emit('stop'):emit('listen')"><Square v-if="speaking"/><Volume2 v-else/>{{speaking?'Stop':'Listen'}}</button>
