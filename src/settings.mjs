@@ -29,7 +29,17 @@ export const typingSounds={
   }
 }
 
-// Reading layout for the practice page and the preview in Settings, so both follow the same rules.
+// Starting points for the reading panel. Comfortable is the default look. None of them changes the theme.
+const LAYOUT_KEYS=['size','serif','lineSpacing','sentenceGap','paragraphGap','textWidth','align','sentenceFlow']
+export const READING_PRESETS=[
+  {id:'compact',name:'Compact',values:{size:16,serif:false,lineSpacing:1.4,sentenceGap:.06,paragraphGap:.5,textWidth:960,align:'left',sentenceFlow:false}},
+  {id:'comfortable',name:'Comfortable',values:Object.fromEntries(LAYOUT_KEYS.map(k=>[k,DEFAULTS[k]]))},
+  {id:'paper',name:'Like the paper',values:{size:19,serif:true,lineSpacing:1.5,sentenceGap:.18,paragraphGap:.75,textWidth:720,align:'justify',sentenceFlow:true}}
+]
+export function applyPreset(options,id){Object.assign(options,READING_PRESETS.find(p=>p.id===id)?.values)}
+export const readingPreset=options=>READING_PRESETS.find(p=>LAYOUT_KEYS.every(k=>options[k]===p.values[k]))?.id||''
+
+// Reading layout as classes and CSS variables for the practice page.
 export function readingLayout(o){
   return {
     class:{serif:o.serif,justify:o.align==='justify',flow:o.sentenceFlow},

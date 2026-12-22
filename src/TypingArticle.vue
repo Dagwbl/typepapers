@@ -11,7 +11,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,visibleWords} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, Cloud } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
@@ -28,6 +28,7 @@ import {onTyping, del, passWrong} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import Settings from './Settings.vue'
+import ReadingPanel from './ReadingPanel.vue'
 import {DEFAULTS,readingLayout} from './settings.mjs'
 import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
@@ -39,6 +40,7 @@ const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), que
 const options=reactive({...DEFAULTS})
 const {ignoreCase,mask}=toRefs(options)
 const pageLayout=computed(()=>readingLayout(options))
+const readingPanel=ref(false)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 const reader=useReadAloud({sentences:()=>sentences.value,play:playSentenceAudio,stop})
 const {cursor:readingAt,active:reading,spoken}=reader
@@ -743,8 +745,16 @@ function showWord(){
   if(mask.value) revealed.value=!revealed.value
   focus()
 }
+// The reading panel takes the place of the notes while it is open.
+function toggleReadingPanel(open=!readingPanel.value){
+  readingPanel.value=open
+  focus()
+  nextTick(()=>positionSentence())
+}
+watch(pageLayout,()=>nextTick(()=>positionSentence()))
 function toggleNotes(){
-  options.notes=!options.notes
+  options.notes=readingPanel.value||!options.notes
+  readingPanel.value=false
   focus()
   nextTick(()=>positionSentence())
 }
@@ -782,7 +792,7 @@ const shortcuts=[
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
-  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
+  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
 ]
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
@@ -850,6 +860,7 @@ function apply(){
     </div>
     <div class="tool-group"><MoreMenu :items="moreTools" @close="focus"/></div>
     <div class="tool-group" role="group" aria-label="Help and settings">
+      <button id="reading-layout" :class="{selected:readingPanel}" :aria-pressed="readingPanel" title="Reading layout: text size, spacing and alignment" @click="toggleReadingPanel()"><ALargeSmall/></button>
       <button id="theme" :title="dark?'Switch to light theme':'Switch to dark theme'" @click="toggleTheme();focus()"><Sun v-if="dark"/><Moon v-else/></button>
       <button id="settings-button" title="Settings" @click="settings.open()"><Settings2/></button>
     </div>
@@ -914,7 +925,8 @@ function apply(){
     </div>
   </div>
 </main>
-<SentenceNotes v-if="options.notes&&!concise&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
+<ReadingPanel v-if="readingPanel&&!concise" :options="options" @focus="focus" @close="toggleReadingPanel(false)"/>
+<SentenceNotes v-else-if="options.notes&&!concise&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Imitate',currentRow)"/>
 </div>
@@ -948,7 +960,7 @@ function apply(){
   </div>
   <div class="footer-right">
     <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
-    <button v-if="!concise" id="notes-toggle" :class="{selected:options.notes}" :aria-pressed="options.notes" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
+    <button v-if="!concise" id="notes-toggle" :class="{selected:options.notes&&!readingPanel}" :aria-pressed="options.notes&&!readingPanel" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
   </div>
 </footer>
 </template>
@@ -999,5 +1011,5 @@ function apply(){
   </div>
 </dialog>
 <Settings ref="settings" :options="options" :voices="voices" :voice-status="naturalStatus" :audio-error="audioError" :speaking="speaking" :can-listen="!!target"
-  :backup="bridge.backup" :before-backup="savePracticeData" @open="stop()" @listen="play()" @stop="stop()" @close="focus();positionSentence()"/>
+  :backup="bridge.backup" :before-backup="savePracticeData" @open="stop()" @reading="toggleReadingPanel(true)" @listen="play()" @stop="stop()" @close="focus();positionSentence()"/>
 </template>

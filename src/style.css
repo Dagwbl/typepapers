@@ -380,7 +380,7 @@ dialog.notebook[open]{display:flex}
 .nb-placeholder svg{width:34px;height:34px}
 @media(max-width:760px){.nb-body{grid-template-columns:1fr;grid-template-rows:38% 1fr}.nb-list{border-right:none;border-bottom:1px solid var(--line)}.nb-detail{padding-top:18px}.nb-filters,.nb-head{padding-left:14px;padding-right:14px}}
 /* Settings: sections on the left, one page of rows on the right */
-dialog.prefs{width:min(94%,900px);height:min(90vh,720px);padding:0;overflow:hidden}
+dialog.prefs{width:min(94%,860px);height:min(90vh,680px);padding:0;overflow:hidden}
 dialog.prefs[open]{display:grid;grid-template-columns:212px minmax(0,1fr)}
 .prefs-nav{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:22px 12px;background:var(--bg);color:var(--soft)}
 .prefs-nav h2{margin:0;padding:0 12px;font-size:18px;letter-spacing:-.3px;color:var(--ink)}
@@ -389,6 +389,8 @@ dialog.prefs[open]{display:grid;grid-template-columns:212px minmax(0,1fr)}
 .prefs-nav button svg{width:18px;height:18px}
 .prefs-nav button[aria-selected=true]{background:var(--tint);color:var(--accent);font-weight:600}
 .prefs-nav button:hover:enabled:not([aria-selected=true]){background:var(--line);color:var(--ink)}
+.prefs-nav .prefs-reading{margin-top:auto}
+.prefs-reading svg:last-child{margin-left:auto;width:15px;height:15px}
 .prefs-main{display:flex;flex-direction:column;min-height:0;min-width:0}
 .prefs-main>header{padding:16px 16px 10px 28px;background:none}
 .prefs-main h3{margin:0;font-size:18px;letter-spacing:-.3px}
@@ -438,12 +440,6 @@ label.pref{cursor:pointer}
 .pref-sample p{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
 .pref-sample .filled{color:var(--muted)}
 .pref-sample small{display:block;margin-top:4px;font-weight:400}
-.prefs-preview{flex:0 0 clamp(150px,34%,250px);margin:0 28px 16px;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.prefs-preview article{padding:18px 28px 18px 58px;cursor:default}
-.prefs-preview .section{max-width:var(--preview-measure);margin:auto;padding:0}
-.prefs-preview .section .line{cursor:default}
-.prefs-preview .section .context:not(.typed):hover{color:var(--ahead)}
-.prefs-preview .section .para:last-child{margin-bottom:0}
 .swatches{display:flex;gap:9px}
 .swatches .swatch{padding:0;width:20px;height:20px}
 .pref-status{margin:0;padding:12px 16px;font-size:13px;overflow-wrap:anywhere}
@@ -454,10 +450,9 @@ label.pref{cursor:pointer}
   .prefs-nav [role=tablist]{display:flex;overflow-x:auto;scrollbar-width:none}
   .prefs-nav button{padding:7px 10px;white-space:nowrap;flex-shrink:0}
   .prefs-nav button svg{display:none}
+  .prefs-nav .prefs-reading{margin:0;align-self:flex-start;color:var(--accent)}
   .prefs-main>header{padding:8px 8px 4px 18px}
   .prefs-body{padding:0 14px 20px}
-  .prefs-preview{margin:0 14px 12px}
-  .prefs-preview article{padding:14px 18px}
   .pref:not(label){flex-wrap:wrap;gap:8px 16px}
   .pref-control{flex-shrink:1;flex-wrap:wrap;justify-content:flex-start}
 }
@@ -537,3 +532,25 @@ header.toolbar nav .more-menu button{width:100%;height:36px;padding:0 10px;justi
 .more-menu button small{margin-left:auto;font-weight:400}
 header.toolbar nav .more-menu button:focus{background:var(--tint);color:var(--accent);outline:none}
 .more-menu button:focus svg{color:var(--accent)}
+/* Reading layout panel, in the place of the sentence notes */
+aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;scrollbar-width:thin;padding:0 18px 20px;border-left:1px solid var(--line);background:var(--paper);font-size:13px}
+.reading-panel header{position:sticky;top:0;z-index:1;padding:12px 0 8px;margin-right:-8px;background:var(--paper)}
+.reading-panel h2{margin:0;font-size:14px;font-weight:650;letter-spacing:0}
+.reading-panel header button{padding:7px;color:var(--soft)}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.presets button{flex-direction:column;justify-content:flex-start;gap:6px;padding:8px 1px;font-size:11px;font-weight:500;line-height:1.3;color:var(--soft);border:1px solid var(--line);border-radius:9px}
+.presets svg{width:52px;height:38px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.presets button[aria-pressed=true]{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+.reading-panel .reading-slider{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0;font-weight:500}
+.reading-slider output{color:var(--soft);font-weight:400;font-variant-numeric:tabular-nums}
+.reading-slider input{grid-column:1/-1;width:100%;margin:0;padding:0;border:0;background:none}
+.reading-slider small{grid-column:1/-1;font-weight:400;line-height:1.4}
+.reading-choice{display:grid;gap:5px;padding:6px 0;font-weight:500}
+.reading-choice .segmented{display:flex}
+.reading-choice .segmented label{flex:1}
+.reading-choice .segmented label span{flex:1;padding:5px 4px;text-align:center}
+.reading-theme{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.reading-panel :is(input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* In a smaller window the outline makes room, so the paper stays visible beside the controls. */
+@media(max-width:1179px){.practice-body:has(.reading-panel) aside.outline{display:none}}
+@media(max-width:760px){aside.reading-panel{position:absolute;inset:0 0 0 auto;z-index:4;width:min(300px,88%);box-shadow:-12px 0 40px #13254a1f}}

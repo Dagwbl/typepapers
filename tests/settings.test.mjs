@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {DEFAULTS,SAMPLE,FILLS,autoRead,typingSounds,resetSettings,sampleParts,readingLayout} from '../src/settings.mjs'
+import {DEFAULTS,SAMPLE,FILLS,autoRead,typingSounds,resetSettings,sampleParts,readingLayout,READING_PRESETS,applyPreset,readingPreset} from '../src/settings.mjs'
 
 test('one automatic reading choice maps to the two stored switches',()=>{
   const o={...DEFAULTS}
@@ -32,4 +32,12 @@ test('reading layout turns stored choices into page classes and variables',()=>{
   assert.deepEqual(l.class,{serif:false,justify:true,flow:true})
   assert.equal(l.style['--leading'],1.8)
   assert.equal(l.style['--measure'],'900px')
+})
+test('presets change the layout only, and the panel recognizes them',()=>{
+  const o={...DEFAULTS,theme:'dark'}
+  assert.equal(readingPreset(o),'comfortable')
+  for(const {id} of READING_PRESETS){applyPreset(o,id);assert.equal(readingPreset(o),id)}
+  assert.equal(o.theme,'dark')
+  o.size++
+  assert.equal(readingPreset(o),'')
 })
