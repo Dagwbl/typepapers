@@ -132,6 +132,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .study-dialog.exercise::backdrop{background:var(--bg)}
 .study-dialog.exercise{box-shadow:0 12px 55px #11214415;border:1px solid var(--line)}
 #PracticeArea{height:100%;display:flex;flex-direction:column;min-height:0}
+.footer-wrap footer{background:var(--bar)}
 .footer-wrap{transition:opacity .2s,transform .2s}
 .concise header,.concise h1{display:none}
 .concise .footer-wrap{position:fixed;inset:auto 0 0;z-index:3}
@@ -203,9 +204,10 @@ button.secondary:hover:enabled{border-color:var(--accent)}
 .report-actions .reset{color:var(--soft)}
 .report-actions svg{width:17px;height:17px}
 /* Paper layout: paragraphs, headings and an outline */
-.practice-body{flex:1;display:flex;min-height:0;position:relative}
+.practice-body{flex:1;display:flex;min-height:0;position:relative;background:var(--page)}
 .practice-body main{flex:1;min-width:0}
-.outline-head{position:sticky;top:0;z-index:1;background:var(--paper);padding:18px 18px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.practice-body aside{--bg:var(--well)}
+.outline-head{position:sticky;top:0;z-index:1;background:var(--side);padding:18px 18px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}
 .outline-head>div:first-child{display:flex;justify-content:space-between;align-items:baseline}
 .outline-head span{font-size:13px;font-weight:650;color:var(--ink)}
 .outline-head small{font-variant-numeric:tabular-nums}
@@ -244,7 +246,7 @@ aside.outline li>.outline-link{position:relative}
 .section .paper-heading.level3,.section .paper-heading.level4{font-size:.68em;color:var(--soft)}
 
 /* Toolbar: brand, and tools in labelled groups */
-header.toolbar{gap:16px;padding:10px clamp(12px,2.4vw,28px);min-height:58px}
+header.toolbar{background:var(--bar);gap:16px;padding:10px clamp(12px,2.4vw,28px);min-height:58px}
 .brand svg.logo{width:26px;height:26px;stroke-width:2}
 header.toolbar nav{gap:6px;margin-left:auto;color:var(--soft);flex-wrap:wrap;justify-content:flex-end;min-width:0;row-gap:4px}
 .tool-group{display:flex;align-items:center;gap:2px}
@@ -271,7 +273,7 @@ header.toolbar nav button span{white-space:nowrap}
 .sentence .ln:before{color:var(--accent);font-weight:700;opacity:1}
 .invalid .ln:before{color:var(--red)}
 /* The line being typed sits on a strip of paper. */
-.sentence:before{content:"";position:absolute;z-index:-1;inset:-.3em -.7em -.3em calc(-1 * clamp(14px,1.6vw,26px) - 2.1em);background:var(--paper);border-radius:10px;box-shadow:0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
+.sentence:before{content:"";position:absolute;z-index:-1;inset:-.3em -.7em -.3em calc(-1 * clamp(14px,1.6vw,26px) - 2.1em);background:var(--now);border-radius:10px;box-shadow:0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
 .sentence .ln{font-size:inherit}
 .sentence .word-end{color:var(--next)}
 .sentence.reading .word :is(.word-end,.word-complete,.input-right){color:var(--spoken)}
@@ -483,7 +485,7 @@ h1{font:700 clamp(20px,1.5em,27px)/1.3 var(--ui);letter-spacing:-.4px;margin:0 0
 .section{padding-bottom:30vh}
 .section .sentence{margin:.42em 0 .5em}
 .section .para>.sentence:last-child{margin-bottom:.42em}
-aside.outline,aside.notes{flex-shrink:0;overflow-y:auto;scrollbar-width:thin;background:var(--paper)}
+aside.outline,aside.notes{flex-shrink:0;overflow-y:auto;scrollbar-width:thin;background:var(--side)}
 aside.outline{width:clamp(216px,18vw,290px);border-right:1px solid var(--line);font:13px/1.4 var(--ui);padding-bottom:20px}
 .outline-head{padding:14px 18px 12px}
 aside.outline ol{padding:8px}
@@ -553,9 +555,9 @@ header.toolbar nav .more-menu button{width:100%;height:36px;padding:0 10px;justi
 header.toolbar nav .more-menu button:focus{background:var(--tint);color:var(--accent);outline:none}
 .more-menu button:focus svg{color:var(--accent)}
 /* Reading layout panel, in the place of the sentence notes */
-aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;scrollbar-width:thin;padding:0 18px 20px;border-left:1px solid var(--line);background:var(--paper);font-size:13px}
+aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;scrollbar-width:thin;padding:0 18px 20px;border-left:1px solid var(--line);background:var(--side);font-size:13px}
 @media(max-width:820px){aside:is(.outline,.notes,.reading-panel){position:absolute;inset:0 0 0 auto;z-index:4;width:min(300px,88%);box-shadow:0 0 40px #13254a2e}aside.outline{inset:0 auto 0 0}}
-.reading-panel header{position:sticky;top:0;z-index:1;padding:12px 0 8px;margin-right:-8px;background:var(--paper)}
+.reading-panel header{position:sticky;top:0;z-index:1;padding:12px 0 8px;margin-right:-8px;background:var(--side)}
 .reading-panel h2{margin:0;font-size:14px;font-weight:650;letter-spacing:0}
 .reading-panel header button{padding:7px;color:var(--soft)}
 .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
@@ -573,7 +575,7 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .reading-mode{margin-bottom:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .reading-panel :is(input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* In a smaller window the outline makes room, so the paper stays visible beside the controls. */
-.themes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -4px}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 -4px}
 .themes button{flex-direction:column;gap:5px;padding:5px 0;font-size:11px;font-weight:500;color:var(--soft);border-radius:8px}
 .themes i{display:grid;align-content:center;gap:3px;width:38px;height:30px;padding:0 6px;border:1px solid var(--line);border-radius:7px}
 .themes i:before,.themes i:after{content:"";height:3px;border-radius:2px;background:var(--a)}
@@ -634,7 +636,7 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .report tr:last-child td{border-bottom:none}
 @media(max-width:640px){.study-dialog.report{padding:0 16px 20px}.report-head{margin:0 -16px;padding:16px 16px 10px}.report-tiles{grid-template-columns:1fr 1fr}.report-charts,.report-goals{grid-template-columns:1fr;gap:14px}.report :is(th,td):nth-child(3),.report :is(th,td):nth-child(6){display:none}}
 /* Speak: the field that the computer's dictation writes into. Its height never changes. */
-.speak-bar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--paper);border-top:1px solid var(--line);color:var(--soft)}
+.speak-bar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--bar);border-top:1px solid var(--line);color:var(--soft)}
 .speak-bar .segmented{flex:none}
 .speak-bar .segmented span{white-space:nowrap}
 #repeat-missed{display:flex;align-items:center;gap:6px;padding:6px 9px;font-size:12.5px;color:var(--red);white-space:nowrap}
