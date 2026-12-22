@@ -78,8 +78,8 @@ export function recentDays(now=new Date()){
 // A word is five characters. Without enough typing there is no speed or accuracy to show.
 export const speedOf=(hits,ms)=>hits&&ms>1000?Math.round(hits*12000/ms):null
 export const accuracyOf=(hits,attempts)=>attempts?Math.round(1000*hits/attempts)/10:null
-// Active typing time as minutes and seconds, always with two digits each.
-export const clock=ms=>[Math.floor(ms/60000),Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':')
+// Active typing time as hours, minutes and seconds, always with two digits each.
+export const clock=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':')
 // Speed and accuracy for a glance while typing. Accuracy always has one decimal, and 100.0 means not a single slip.
 export function glance(attempts,hits,ms){
   const accuracy=accuracyOf(hits,attempts)

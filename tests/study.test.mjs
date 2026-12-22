@@ -65,5 +65,5 @@ test('live numbers keep their digits, and 100.0% means no slips',()=>{
   assert.deepEqual(glance(300,300,61000),{speed:59,accuracy:'100.0'})
   assert.equal(glance(10000,9999,60000).accuracy,'99.9')
   assert.equal(glance(1000,970,60000).accuracy,'97.0')
-  assert.deepEqual([0,65000,3725000].map(clock),['00:00','01:05','62:05'])
+  assert.deepEqual([0,65000,3725000].map(clock),['00:00:00','00:01:05','01:02:05'])
 })
