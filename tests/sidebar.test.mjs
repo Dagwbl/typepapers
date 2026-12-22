@@ -77,3 +77,7 @@ test('a word is read with the chosen voice, else an English one, and reports a m
   assert.equal(speak({},'mitigate'),false)
   assert.deepEqual(said,[['mitigate','en2'],['mitigate','en1']])
 })
+test('a long meaning cannot widen the pane and push the buttons out of sight',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  assert.match(await readFile(new URL('../addon/content/sidebar.js',import.meta.url),'utf8'),/\.tp-side\{contain:inline-size;/)
+})
