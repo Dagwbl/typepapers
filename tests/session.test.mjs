@@ -47,3 +47,22 @@ test('progress saved under an earlier spelling of a word still finds its sentenc
   const point={index:0,id:fingerprint(was),offset:'The superpl-asticizer w'.length,signature:'old'}
   assert.equal(resumeWithCitations([row],point).input,'The superplasticizer w')
 })
+
+test('a slip counts once per occasion and a missed spoken word keeps the schedule',async()=>{
+  const {recordWrong,recordMissed}=await import('../src/session.mjs')
+  const words=[]
+  recordWrong(words,'grout',{id:'a'},1,true)
+  recordWrong(words,'grout',{id:'a'},1,false)
+  recordWrong(words,'grout',{id:'a'},1,false)
+  assert.equal(words[0].errors,3)
+  assert.equal(words[0].slips,1)
+  words[0].state={due:99,reviews:2}
+  recordMissed(words,'grout',{id:'a'},5)
+  assert.equal(words[0].missed,1)
+  assert.deepEqual(words[0].state,{due:99,reviews:2})
+  recordMissed(words,'zeolite',{id:'b'},6)
+  assert.equal(words[1].errors,0)
+  assert.equal(words[1].missed,1)
+  words.push({word:'skip',errors:0,status:'ignored',state:{}})
+  assert.equal(recordMissed(words,'skip',{id:'c'}),undefined)
+})

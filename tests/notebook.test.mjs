@@ -13,8 +13,8 @@ test('highlights become words or collocations, and sentences are skipped',()=>{
 
 test('the notebook keeps words mistyped often enough and merges grey highlights',()=>{
   const typed=[
-    {word:'hydration',errors:4,last:20,status:'active',state:{},sources:[{pdf:'A',title:'Paper A',id:'x'}]},
-    {word:'the',errors:1,last:30,status:'active',state:{},sources:[{pdf:'A',title:'Paper A',id:'y'}]},
+    {word:'hydration',errors:9,slips:4,last:20,status:'active',state:{},sources:[{pdf:'A',title:'Paper A',id:'x'}]},
+    {word:'the',errors:7,slips:1,last:30,status:'active',state:{},sources:[{pdf:'A',title:'Paper A',id:'y'}]},
     {word:'clinker',errors:0,saved:true,last:5,status:'active',state:{},sources:[{pdf:'B',title:'Paper B',id:'z'}]}
   ]
   const marks=[
@@ -61,4 +61,22 @@ test('due labels read naturally',()=>{
   assert.equal(relativeDue(1000+864e5,1000),'Due tomorrow')
   assert.equal(relativeDue(1000+3*864e5,1000),'Due in 3 days')
   assert.equal(relativeDue(1000+2*36e5,1000),'Due in 2 h')
+})
+
+test('mistakes count by occasion, and misspoken words have their own reason',()=>{
+  const typed=[
+    {word:'content',errors:6,last:1,status:'active',state:{},sources:[{pdf:'A',title:'A'}]},          // old per-letter count only
+    {word:'grout',errors:5,slips:1,last:2,status:'active',state:{},sources:[{pdf:'A',title:'A'}]},     // one slip, many letters
+    {word:'volumetric',errors:0,slips:0,missed:3,last:3,status:'active',state:{},sources:[{pdf:'A',title:'A'}]},
+    {word:'sorptivity',errors:4,slips:3,missed:1,last:4,status:'active',state:{},sources:[{pdf:'A',title:'A'}]}
+  ]
+  const book=buildNotebook({typed,threshold:3})
+  const by=Object.fromEntries(book.map(e=>[e.key,e]))
+  assert.deepEqual(Object.keys(by).sort(),['sorptivity','volumetric'])
+  assert.equal(by.volumetric.errors,0)
+  assert.equal(by.volumetric.missed,3)
+  assert.equal(by.sorptivity.errors,3)
+  assert.equal(by.sorptivity.missed,0)
+  assert.deepEqual(view(book,{source:'spoken'}).map(e=>e.key),['volumetric'])
+  assert.deepEqual(view(book,{source:'typing'}).map(e=>e.key),['sorptivity'])
 })

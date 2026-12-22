@@ -2,7 +2,7 @@
      while practicing, and words or collocations highlighted in one Zotero color. -->
 <script setup>
 import {ref,computed,watch,nextTick} from 'vue'
-import {X,Volume2,Check,Undo2,EyeOff,ExternalLink,Search,Keyboard,Highlighter,Settings2,Copy,GraduationCap,BookA,MessageSquareText,RefreshCw} from 'lucide-vue-next'
+import {X,Volume2,Check,Undo2,EyeOff,ExternalLink,Search,Keyboard,Highlighter,Settings2,Copy,GraduationCap,BookA,MessageSquareText,RefreshCw,Mic} from 'lucide-vue-next'
 import {resolveWordLookup} from './dictionary.mjs'
 import {buildNotebook,view,isDue,markTerm,toTSV,relativeDue,GREY,HIGHLIGHT_COLORS} from './notebook.mjs'
 import {aggregate} from './academic.mjs'
@@ -22,6 +22,7 @@ const due=computed(()=>active.value.filter(e=>isDue(e,now.value)))
 const counts=computed(()=>({
   all:entries.value.filter(e=>e.status===status.value).length,
   typing:entries.value.filter(e=>e.status===status.value&&e.errors>0).length,
+  spoken:entries.value.filter(e=>e.status===status.value&&e.missed>0).length,
   highlight:entries.value.filter(e=>e.status===status.value&&e.marks>0).length,
   phrase:entries.value.filter(e=>e.status===status.value&&e.kind==='phrase').length,
   active:active.value.length,
@@ -150,12 +151,12 @@ defineExpose({open})
   </header>
   <div class="nb-filters">
     <div class="nb-seg" role="tablist" aria-label="Source">
-      <button v-for="[k,label] in [['all','All'],['typing','Mistyped'],['highlight','Highlighted'],['phrase','Collocations']]" :key="k" role="tab" :aria-selected="source===k" :class="{selected:source===k}" @click="source=k">
-        <Keyboard v-if="k==='typing'"/><i v-else-if="k==='highlight'" class="nb-dot" :style="{backgroundColor:color}"></i>{{label}}<b>{{counts[k]}}</b>
+      <button v-for="[k,label] in [['all','All'],['highlight','Highlighted'],['typing','Mistyped'],['spoken','Misspoken'],['phrase','Collocations']]" :key="k" role="tab" :aria-selected="source===k" :class="{selected:source===k}" @click="source=k">
+        <Keyboard v-if="k==='typing'"/><Mic v-else-if="k==='spoken'"/><i v-else-if="k==='highlight'" class="nb-dot" :style="{backgroundColor:color}"></i>{{label}}<b>{{counts[k]}}</b>
       </button>
     </div>
     <label class="nb-search"><Search/><input type="search" v-model="query" placeholder="Search words" aria-label="Search words"></label>
-    <select v-model="sort" aria-label="Sort"><option value="recent">Newest first</option><option value="due">Due first</option><option value="errors">Most mistyped</option><option value="alpha">A to Z</option></select>
+    <select v-model="sort" aria-label="Sort"><option value="recent">Newest first</option><option value="due">Due first</option><option value="errors">Most mistakes</option><option value="alpha">A to Z</option></select>
     <select v-model="status" aria-label="Status"><option value="active">Learning · {{counts.active}}</option><option value="mastered">Mastered · {{counts.mastered}}</option><option value="ignored">Hidden · {{counts.ignored}}</option></select>
     <label class="nb-check"><input type="checkbox" v-model="paperOnly">This paper</label>
   </div>
@@ -167,7 +168,8 @@ defineExpose({open})
         <span class="nb-gloss" lang="zh">{{e.kind==='phrase'?'Collocation':defs[e.key]?.short}}</span>
         <span class="nb-tags">
           <i v-if="e.marks" class="nb-dot" :style="{backgroundColor:color}" :title="'Highlighted '+plural(e.marks,'time')"></i>
-          <em v-if="e.errors" :title="plural(e.errors,'typing mistake')"><Keyboard/>{{e.errors}}</em>
+          <em v-if="e.errors" :title="'Mistyped on '+plural(e.errors,'occasion')"><Keyboard/>{{e.errors}}</em>
+          <em v-if="e.missed" class="spoken" :title="'Not heard on '+plural(e.missed,'occasion')+' when you spoke it'"><Mic/>{{e.missed}}</em>
           <i v-if="status==='active'&&isDue(e,now)" class="nb-due" title="Due for review"></i>
         </span>
       </button>
@@ -176,7 +178,8 @@ defineExpose({open})
         <template v-if="query||paperOnly||source!=='all'||status!=='active'"><b>No words match.</b><span>Clear the search or choose another filter.</span></template>
         <template v-else>
           <b>Your notebook is empty</b>
-          <span><Keyboard/>Words you mistype {{threshold}} times while practicing are added automatically.</span>
+          <span><Keyboard/>A word you mistype on {{threshold}} different occasions while typing is added.</span>
+          <span><Mic/>A word Speak does not hear on {{threshold}} different occasions is added as misspoken.</span>
           <span><i class="nb-dot" :style="{backgroundColor:color}"></i>Highlight a word or collocation in {{colorName}} in the Zotero reader to add it.</span>
         </template>
       </div>
@@ -191,6 +194,8 @@ defineExpose({open})
         <span v-if="defs[selected.key]?.lemma">from <b>{{defs[selected.key].lemma}}</b></span>
         <span v-if="selected.kind==='phrase'" class="nb-chip">Collocation</span>
         <span v-if="selected.errors" class="nb-chip warn"><Keyboard/>Mistyped {{plural(selected.errors,'time')}}</span>
+        <span v-if="selected.missed" class="nb-chip spoken"><Mic/>Not heard {{plural(selected.missed,'time')}} when spoken</span>
+        <span v-if="selected.saved&&!selected.errors&&!selected.missed&&!selected.marks" class="nb-chip">Added by you</span>
         <span v-if="selected.marks" class="nb-chip"><i class="nb-dot" :style="{backgroundColor:color}"></i>Highlighted{{selected.papers>1?' in '+selected.papers+' papers':''}}</span>
       </div>
       <section class="nb-def">
@@ -212,7 +217,7 @@ defineExpose({open})
         <p v-else-if="s.text" class="nb-sentence muted">“{{s.text}}”</p>
         <p v-else class="nb-sentence muted">The sentence is not available. The PDF may have changed since you practiced it.</p>
         <footer>
-          <span class="nb-src"><Keyboard v-if="s.typed"/><i v-if="s.marked" class="nb-dot" :style="{backgroundColor:s.color||color}"></i><span class="nb-paper" :title="s.title">{{s.title}}</span><span v-if="pageOf(s)" class="nb-page">· p. {{pageOf(s)}}</span></span>
+          <span class="nb-src"><Keyboard v-if="s.typed&&selected.errors"/><Mic v-if="s.typed&&selected.missed"/><i v-if="s.marked" class="nb-dot" :style="{backgroundColor:s.color||color}"></i><span class="nb-paper" :title="s.title">{{s.title}}</span><span v-if="pageOf(s)" class="nb-page">· p. {{pageOf(s)}}</span></span>
           <button @click="library.source(s.pdf,s.page,s.annotation)">Open PDF<ExternalLink/></button>
         </footer>
       </div>

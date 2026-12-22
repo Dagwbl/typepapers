@@ -21,9 +21,9 @@ test('the newer progress record wins, so another computer can be ahead',()=>{
 })
 test('words are the active ones of this paper, newest first, with their place',()=>{
   const vocabulary=[
-    {key:'P1',title:'Paper',words:[{word:'hydration',errors:2,first:now-5000,last:now-5000,source:{page:4},status:'active',state:{}}]},
-    {key:'P2',title:'Other',words:[{word:'hydration',errors:1,first:now-9000,last:now-9000,source:{page:1},status:'active',state:{}},
-      {word:'elsewhere',errors:5,first:now,last:now,source:{page:1},status:'active',state:{}}]}]
+    {key:'P1',title:'Paper',words:[{word:'hydration',errors:2,slips:2,first:now-5000,last:now-5000,source:{page:4},status:'active',state:{}}]},
+    {key:'P2',title:'Other',words:[{word:'hydration',errors:1,slips:1,first:now-9000,last:now-9000,source:{page:1},status:'active',state:{}},
+      {word:'elsewhere',errors:5,slips:5,first:now,last:now,source:{page:1},status:'active',state:{}}]}]
   const state=w=>w==='envelopes'?{status:'mastered',state:{}}:w==='in terms of'?{status:'active',state:{due:now+864e5}}:null
   const d=summarize({pdf:'P1',marks:[mark('Mitigate'),mark('envelopes'),mark('in terms of','P1',{added:now-2000})],vocabulary,state,now})
   assert.deepEqual(d.words.map(w=>w.key),['mitigate','in terms of','hydration'])
@@ -65,7 +65,7 @@ test('the dictionary remembers answers and survives a broken worker',async()=>{
   assert.equal((await dictionary(()=>{throw Error()}).lookup(['a'])).get('a'),null)
 })
 test('highlighted words come before mistyped ones',()=>{
-  const vocabulary=[{key:'P1',title:'Paper',words:[{word:'graphite',errors:3,first:now,last:now,source:{page:4},status:'active',state:{}}]}]
+  const vocabulary=[{key:'P1',title:'Paper',words:[{word:'graphite',errors:3,slips:3,first:now,last:now,source:{page:4},status:'active',state:{}}]}]
   assert.deepEqual(summarize({pdf:'P1',marks:[mark('mitigate')],vocabulary,now}).words.map(w=>w.key),['mitigate','graphite'])
 })
 test('a word is read with the chosen voice, else an English one, and reports a missing voice',()=>{
