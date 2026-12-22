@@ -134,3 +134,14 @@ test("structured blocks: the PDF outline names sections, keeps levels and lists 
   assert.deepEqual(s.outline.map(h=>[h.name,h.section]),[["Introduction",0],["Materials and methods",null],["Materials",1]]);
   assert.deepEqual(s[0].rows.map(r=>r.para),[1,1,2]);
 });
+
+test("a word broken in a table cell does not put a hyphen in the text",()=>{
+  const p=(text,more)=>({type:"paragraph",text,...more})
+  const rows=parsePaper("",[p("The superplasticizer was added to the cement-based grout."),
+    p("Mix superpl-asticizer w/c",{type:"table",flowClass:"auxiliary"}),
+    p("Modelling of the cementbased grout used one modelling tool. The modelling worked, and model-ling is fast."),p("It was shown before. [18].")],true).flatMap(s=>s.rows)
+  assert.deepEqual(rows.map(r=>r.text),["The superplasticizer was added to the cement-based grout.",
+    "Modelling of the cement-based grout used one modelling tool.","The modelling worked, and modelling is fast.","It was shown before."])
+  assert.equal(rows[0].was,"The superpl-asticizer was added to the cement-based grout.")
+  assert.ok(!("was" in rows[3]))
+})
