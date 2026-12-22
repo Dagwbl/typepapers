@@ -95,6 +95,7 @@ Review due words as context cloze cards built from your own papers.
 #### Type the paper
 
 - The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn green with a check. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
+- The buttons in the bottom corners show or hide the outline and the sentence notes.
 - **Sentence notes** on the right (Alt + X) show the progress and time left in the section, the sentence's writing pattern, and its less common words with pronunciation and meaning from the offline dictionary. Click a word for its full entry, or the plus sign to add it to your word notebook. The notes appear in windows at least 1180 px wide.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.

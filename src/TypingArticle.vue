@@ -828,8 +828,6 @@ function apply(){
   </div>
   <nav aria-label="Tools">
     <div class="tool-group" role="group" aria-label="Text">
-      <button id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
-      <button id="notes-toggle" :class="{selected:options.notes}" :aria-pressed="options.notes" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
       <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
       <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
     </div>
@@ -918,6 +916,7 @@ function apply(){
 <template #footer>
 <footer v-if="target">
   <div class="footer-left">
+    <button v-if="!concise" id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
   <button id="jump" title="Find a sentence" @click="findSentence()"><List/>{{index+1}} <small>/ {{sentences.length}}</small></button>
   <div class="hint" role="status">
     <span v-if="reading&&audioError" class="error">{{audioError}}</span>
@@ -942,7 +941,10 @@ function apply(){
     <button id="reveal" :disabled="!mask" :class="{selected:mask&&revealed}" :title="mask?'Reveal current word (Alt + H)':'Reveal word (dictation only)'" @click="showWord"><Lightbulb/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
   </div>
-  <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
+  <div class="footer-right">
+    <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
+    <button v-if="!concise" id="notes-toggle" :class="{selected:options.notes}" :aria-pressed="options.notes" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
+  </div>
 </footer>
 </template>
 </PracticeLayout>

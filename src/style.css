@@ -507,14 +507,18 @@ aside.notes{width:clamp(248px,20vw,320px);border-left:1px solid var(--line);font
 .notes-missed button{padding:3px 9px;gap:4px;font-size:12.5px;font-weight:500;color:var(--red);background:var(--bad);border-radius:7px}
 .notes-missed small{color:inherit}
 footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:6px 14px;background:var(--paper);border-top:1px solid var(--line)}
-.footer-left{display:flex;align-items:center;gap:12px;min-width:0}
+.footer-left,.footer-right{display:flex;align-items:center;gap:10px;min-width:0}
+.footer-right{justify-content:flex-end}
+/* Each panel's switch sits in the corner below that panel. */
+#outline-toggle,#notes-toggle{flex-shrink:0;width:36px;height:36px;padding:0;color:var(--soft)}
+:is(#outline-toggle,#notes-toggle).selected{color:var(--accent)}
 .hint{min-width:0;font-size:12.5px;line-height:1.35;color:var(--soft)}
 .hint span{gap:7px}
 .hint svg{width:16px;height:16px}
 .dock{display:flex;align-items:center;gap:2px}
 .dock button,#jump{height:36px;min-width:36px;padding:8px;border-radius:8px}
 #jump{flex-shrink:0;font-variant-numeric:tabular-nums}
-#next{justify-self:end;height:36px;border-radius:8px}
+#next{height:36px;border-radius:8px}
 /* Notes need a wide window; the outline a medium one. Their buttons go with them. */
 @media(max-width:1179px){aside.notes,#notes-toggle{display:none}}
 @media(max-width:820px){#outline-toggle{display:none}.typing-article{width:min(100% - 110px,var(--measure))}footer{grid-template-columns:auto 1fr auto;gap:2px 8px}.footer-left{display:contents}.hint{grid-row:1;grid-column:1/-1}.hint span{justify-content:center}.dock{justify-content:center}}
