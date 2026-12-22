@@ -11,7 +11,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,visibleWords,speakable} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, SkipBack, SkipForward } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
@@ -912,11 +912,11 @@ function apply(){
 <template #header>
 <header class="toolbar">
   <div class="brand"><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Type Papers"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--fill)"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="#fff" fill="none"/><path stroke="#fff" stroke-opacity=".65" d="M17.5 12v6"/></svg><div class="where"><b :title="title">{{title}}</b><small v-if="target">{{sourceName}}</small></div></div>
-  <div class="stats" v-if="target" aria-label="This session">
+  <button id="stats" class="stats" v-if="target" title="Open the practice report (Alt + B)" @click="showReport">
     <span title="Active typing time"><Timer/><b>{{time}}</b></span>
     <span title="Words per minute"><Gauge/><b>{{speed}}</b><small>wpm</small></span>
     <span title="Accuracy"><Crosshair/><b>{{accuracy}}%</b></span>
-  </div>
+  </button>
   <nav aria-label="Tools">
     <div class="tool-group" role="group" aria-label="Text">
       <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
@@ -1003,7 +1003,6 @@ function apply(){
 <footer v-if="target">
   <div class="footer-left">
     <button v-if="!concise" id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
-  <button id="jump" title="Find a sentence" @click="findSentence()"><List/>{{(reading?readingAt:index)+1}} <small>/ {{sentences.length}}</small></button>
   <div class="hint" role="status">
     <span v-if="reading&&audioError" class="error">{{audioError}}</span>
     <template v-else-if="reading"><span v-if="readingOn&&(naturalStatus||readingWaits)">{{naturalStatus||'Preparing audio…'}}</span></template>
@@ -1013,28 +1012,37 @@ function apply(){
     <span v-else-if="audioError" class="error">{{audioError}}</span>
     <span v-else-if="naturalStatus">{{naturalStatus}}</span>
     <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
-    <span v-else><Keyboard/>{{!focused?'Click the passage to type':typed?'Keep typing':'Start typing the first word'}}</span>
+    <span v-else-if="!focused||!typed"><Keyboard/>{{focused?'Start typing the first word':'Click the passage to type'}}</span>
   </div>
   </div>
-  <div v-if="reading" class="dock" role="group" aria-label="Read aloud">
-    <button id="reading-prev" title="Previous sentence (Left arrow)" :disabled="!readingAt" @click="reader.skip(-1);focus()"><SkipBack/></button>
-    <button id="reading-toggle" class="selected" :title="readingOn?'Pause (Space)':'Continue (Space)'" @click="reader.toggle();focus()"><Pause v-if="readingOn"/><Play v-else/></button>
-    <button id="reading-next" title="Next sentence (Right arrow)" :disabled="readingAt+1>=sentences.length" @click="reader.skip(1);focus()"><SkipForward/></button>
-    <button id="reading-speed" title="Reading speed" @click="nextReadingSpeed();focus()">{{options.articleSoundSpeed}}×</button>
-    <button id="reading-stop" title="Stop reading aloud (Esc)" @click="reader.end();focus()"><X/></button>
-  </div>
-  <div v-else class="dock">
-    <button id="prev" title="Previous sentence (Alt + Left)" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
-    <button id="play" :class="{selected:speaking}" title="Replay sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
-    <button v-if="speaking&&!reading" title="Stop reading" @click="stop();focus()"><Square/></button>
-    <button v-else title="Toggle automatic read-aloud" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><VolumeX v-if="!options.articleSound"/><span v-else class="auto">Auto</span></button>
-    <button id="repeat" title="Retry sentence" @click="go(index)"><RotateCcw/></button>
+  <div class="dock">
+    <div class="mover" role="group" aria-label="Move between sentences">
+      <button v-if="reading" id="reading-prev" title="Previous sentence (Left arrow)" :disabled="!readingAt" @click="reader.skip(-1);focus()"><ChevronLeft/></button>
+      <button v-else id="prev" title="Previous sentence (Alt + Left)" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
+      <button id="jump" title="Find a sentence (Alt + J)" @click="findSentence()">{{(reading?readingAt:index)+1}} <small>/ {{sentences.length}}</small></button>
+      <button v-if="reading" id="reading-next" title="Next sentence (Right arrow)" :disabled="readingAt+1>=sentences.length" @click="reader.skip(1);focus()"><ChevronRight/></button>
+      <button v-else id="next" :class="{primary:done}" :title="(final?'Practice report':done?'Next sentence':'Skip to the next sentence')+' (Alt + Right)'" @click="next"><ChartColumn v-if="final"/><ChevronRight v-else/></button>
+    </div>
+    <div v-if="reading" class="tool-group" role="group" aria-label="Read aloud">
+      <button id="reading-toggle" class="selected" :title="readingOn?'Pause (Space)':'Continue (Space)'" @click="reader.toggle();focus()"><Pause v-if="readingOn"/><Play v-else/></button>
+      <button id="reading-speed" title="Reading speed" @click="nextReadingSpeed();focus()">{{options.articleSoundSpeed}}×</button>
+      <button id="reading-stop" title="Stop reading aloud (Esc)" @click="reader.end();focus()"><X/></button>
+    </div>
+    <template v-else>
+    <div class="tool-group" role="group" aria-label="Listen">
+      <button v-if="speaking" id="play" class="selected" title="Stop the voice (Esc)" @click="stop();focus()"><Square fill="currentColor"/></button>
+      <button v-else id="play" title="Hear this sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
+      <button id="auto-read" :class="{selected:options.articleSound}" title="Read each sentence aloud when you start it" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><AudioLines/></button>
+    </div>
+    <div class="tool-group" role="group" aria-label="This sentence">
+    <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
-    <button id="reveal" :disabled="!mask" :class="{selected:mask&&revealed}" :title="mask?'Reveal current word (Alt + H)':'Reveal word (dictation only)'" @click="showWord"><Lightbulb/></button>
+    <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
+    </div>
+    </template>
   </div>
   <div class="footer-right">
-    <button v-if="!reading" id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
     <button v-if="!concise" id="notes-toggle" :class="{selected:options.notes&&!readingPanel}" :aria-pressed="options.notes&&!readingPanel" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
   </div>
 </footer>
