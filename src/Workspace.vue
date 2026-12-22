@@ -2,7 +2,7 @@
 import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
 import {CalendarCheck,NotebookPen,BookMarked,Layers,SpellCheck,X,Star} from 'lucide-vue-next'
 import DeckPractice from './DeckPractice.vue'
-import {modes,flow,compareDraft,due,patternGroups,sourceID} from './learning.mjs'
+import {modes,flow,reviewFlow,compareDraft,due,patternGroups,sourceID} from './learning.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 import {aggregate} from './academic.mjs'
 import {fingerprint} from './session.mjs'
@@ -14,14 +14,14 @@ const panel=ref(),deck=ref(),page=ref('Review'),message=ref(''),failure=ref(''),
 const goals=ref({}),now=ref(Date.now()),resumeList=ref([])
 const words=ref([]),phrases=ref([]),entries=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
 const drafts=ref([])
-const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,...(v.example?{context:v.example}:{})})
+const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,spoken:(v.missed||0)>0&&v.missed>=(v.slips??v.errors??0),...(v.example?{context:v.example}:{})})
 const sentenceCard=r=>({id:'sentence/'+r.id,kind:'sentence',key:r.id,answer:r.text,source:r.title,state:r.state})
 const noteCard=n=>({id:'phrase/'+n.key,kind:'phrase',key:n.key,answer:n.phrase,context:n.context,source:n.source,state:n.state})
 const dueWords=computed(()=>due(words.value,now.value).map(wordCard))
 const duePhrases=computed(()=>due(phrases.value,now.value).map(noteCard))
 const dueSentences=computed(()=>due(entries.value,now.value).map(sentenceCard))
 const daily=computed(()=>{
-  const lists=[flow(dueWords.value,'spell'),flow(duePhrases.value,'cloze'),flow(dueSentences.value,'dictation')]
+  const lists=[reviewFlow(dueWords.value,'spell'),flow(duePhrases.value,'cloze'),flow(dueSentences.value,'dictation')]
   const items=[]
   for(let i=0;i<Math.max(...lists.map(l=>l.length));i++)for(const list of lists)if(list[i])items.push(list[i])
   return items.slice(0,goals.value.cards||10)
@@ -120,7 +120,13 @@ function startWords(items,review=false,mode=wordMode.value){
   start('words','Vocabulary · '+modes[mode],flow(items.map(wordCard),mode),review)
 }
 function reviewNotes(items){open();start('phrases','Phrase review',flow(items.map(noteCard),'cloze'),true)}
-function reviewWords(items,review){open();startWords(items,review,review?'cloze':wordMode.value)}
+function reviewWords(items,review){
+  open()
+  const cards=items.map(wordCard)
+  if(review)start('words','Word review',reviewFlow(cards,'cloze'),true)
+  else if(cards.every(c=>c.spoken))start('words','Vocabulary · '+modes.say,flow(cards,'say'))
+  else startWords(items,false,wordMode.value)
+}
 const wordMode=ref('mixed'),wordQuery=ref('')
 const filteredWords=computed(()=>words.value.filter(v=>v.word.includes(wordQuery.value.trim().toLowerCase())))
 const filter=ref('All'),query=ref(''),sentenceMode=ref('followWrite')
@@ -233,7 +239,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <div class="card9">
         <div class="line9"><h3>Due for review</h3><button id="daily9" class="primary" :disabled="loading||!daily.length" @click="start('daily','Daily review',daily,true)">Start review · {{daily.length}}</button></div>
         <div class="line9">
-          <button :disabled="!dueWords.length" @click="start('words','Word review',flow(dueWords,'spell'),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
+          <button :disabled="!dueWords.length" @click="start('words','Word review',reviewFlow(dueWords,'spell'),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
           <button :disabled="!duePhrases.length" @click="start('phrases','Phrase review',flow(duePhrases,'cloze'),true)">{{duePhrases.length}} {{duePhrases.length===1?'phrase':'phrases'}}</button>
           <button :disabled="!dueSentences.length" @click="start('sentences','Sentence review',flow(dueSentences,'dictation'),true)">{{dueSentences.length}} {{dueSentences.length===1?'sentence':'sentences'}}</button>
         </div>

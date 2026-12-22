@@ -115,3 +115,14 @@ test('a citation the sentence needs is raised and never typed',async()=>{
   for(const w of words)assert.equal(text.slice(w.start,w.end),w.word)
   assert.equal(enter(text,'As shown in, steel helps.',{hideCitations:true}),text)
 })
+
+test('a review card for a misspoken word is checked against what dictation heard',async()=>{
+  const {heardWord}=await import('../src/speaking.mjs')
+  const {reviewFlow}=await import('../src/learning.mjs')
+  assert.equal(heardWord('the pozzolanic reaction','pozzolanic'),true)
+  assert.equal(heardWord('puzzle annick','pozzolanic'),false)
+  assert.equal(heardWord('trade off','tradeoff'),true)
+  assert.equal(heardWord('it sheds light on','shed light on'),false)
+  assert.equal(heardWord('Hydration.','hydration'),true)
+  assert.deepEqual(reviewFlow([{id:'a',spoken:true},{id:'b'}],'cloze').map(c=>c.step),['say','cloze'])
+})

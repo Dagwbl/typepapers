@@ -1,7 +1,11 @@
 // TypeWords practice-flow-config.ts step templates and seven-word loop adapted for local cards.
 import {extractPattern,dayKey} from './study.mjs'
 import {fingerprint} from './session.mjs'
-export const modes={mixed:'Mixed',followWrite:'Copy',spell:'Spell from definition',dictation:'Dictation',reverse:'Chinese cue',cloze:'Context cloze',identify:'Self-test'}
+export const modes={mixed:'Mixed',followWrite:'Copy',spell:'Spell from definition',dictation:'Dictation',reverse:'Chinese cue',cloze:'Context cloze',identify:'Self-test',say:'Say it'}
+// A word kept because Speak missed it is practiced by saying it; the rest use the given step.
+export function reviewFlow(cards,mode){
+  return cards.flatMap(c=>flow([c],c.spoken?'say':mode))
+}
 export function flow(cards,mode){
   const out=[]
   const add=(card,step)=>out.push({...card,step,id:card.id+':'+step})
