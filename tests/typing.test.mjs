@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {onTyping,del} from '../src/typing.mjs'
 import {SYMBOLS,spans,skipEntries,skipPreview} from '../src/academic.mjs'
+import {READY_RULES} from '../src/settings.mjs'
 
 const all=Object.fromEntries(SYMBOLS.map(name=>[name,true]))
 
@@ -63,8 +64,8 @@ test('a skipped symbol or phrase leaves one space to type', () => {
   for(const [text,keys,settings] of [
     ['peaks (Fig. 3) of mortar','peaks of mortar',{references:true,brackets:true}],
     ['a = b','a b',{signs:true}],['fell by 5 %.','fell by 5',{signs:true,stops:true}],
-    ['at 40 MPa and','at 40 and',{skipAlso:['MPa']}],['at 40 MPa.','at 40.',{skipAlso:['MPa']}],
-    ['at 40 MPa and','at and',{numbers:true,skipAlso:['MPa']}]
+    ['at 40 MPa and','at 40 and',{rules:[{text:'MPa',on:true}]}],['at 40 MPa.','at 40.',{rules:[{text:'MPa',on:true}]}],
+    ['at 40 MPa and','at and',{numbers:true,rules:[{text:'MPa',on:true}]}]
   ])assert.deepEqual(enter(text,keys,settings),{input:text,errors:[]},text)
 })
 test('own entries match whole words, and symbols one by one', () => {
@@ -72,7 +73,7 @@ test('own entries match whole words, and symbols one by one', () => {
   assert.deepEqual(skipEntries('MPa,  et  al., wt.%'),['MPa','et al.','wt.%'])
   assert.deepEqual(skipEntries('“–'),['"','-'])
   assert.deepEqual(skipEntries('  '),[])
-  const at=(text,entry)=>spans(text,{skipAlso:[entry]})
+  const at=(text,entry)=>spans(text,{rules:[{text:entry,on:true}]})
   assert.equal(at('MPas or XMPa or mpa','MPa').length,0)
   assert.deepEqual(at('40MPa','MPa'),[[2,5]])
   // Every symbol is literal, never a pattern.
@@ -87,11 +88,11 @@ test('typing a filled symbol out of habit is not a mistake', () => {
 test('text in brackets is skipped whole, but not inside a word', () => {
   for(const [text,keys] of [
     ['Perlite (EP) fell (by volume), and rose.','Perlite fell, and rose.'],['It grew (see (a) and b) fast.','It grew fast.'],
-    ['Mix [type A] with Al(OH)3 now.','Mix with Al(OH)3 now.'],['It rose (twice).','It rose.'],['An (open one.','An (open one.']
-  ])assert.deepEqual(enter(text,keys,{bracketed:true}),{input:text,errors:[]},text)
+    ['Mix (type A) with Al(OH)3 now.','Mix with Al(OH)3 now.'],['It rose (twice).','It rose.'],['An (open one.','An (open one.']
+  ])assert.deepEqual(enter(text,keys,{rules:[{...READY_RULES[0],on:true}]}),{input:text,errors:[]},text)
 })
 test('regular expressions between slashes', () => {
-  const skip=(text,keys,...skipAlso)=>assert.deepEqual(enter(text,keys,{skipAlso}),{input:text,errors:[]},text)
+  const skip=(text,keys,...list)=>assert.deepEqual(enter(text,keys,{rules:list.map(text=>({text,on:true}))}),{input:text,errors:[]},text)
   skip('Cured (in water) for 28 days here.','Cured for here.','/\\([^)]*\\)/','/\\d+ days?/')
   skip('The MIX set.','The set.','/mix/i')
   skip('A well-known mix.','A wellknown mix.','/\\-/')
@@ -99,7 +100,7 @@ test('regular expressions between slashes', () => {
   assert.deepEqual(skipEntries(' /a, b|(c)/i '),['/a, b|(c)/i'])
   assert.deepEqual(skipEntries('/'),['/'])
   // An error, an empty match or a match of everything leaves the sentence to type.
-  for(const bad of ['/(/','/x*/','/.*/'])assert.deepEqual(spans('One two.',{skipAlso:[bad]}),[],bad)
+  for(const bad of ['/(/','/x*/','/.*/'])assert.deepEqual(spans('One two.',{rules:[{text:bad,on:true}]}),[],bad)
 })
 test('the preview counts matches and explains a broken pattern', () => {
   const text=['Cured for 7 days.','Cured for 28 days, then 7 days.']

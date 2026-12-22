@@ -430,8 +430,10 @@ label.pref{cursor:pointer}
 .skip-preview{font-size:12.5px;font-weight:400;line-height:1.45;overflow-wrap:anywhere}
 .skip-add{display:flex;gap:8px}
 .skip-add input{flex:1;min-width:0;padding:7px 12px;font:500 14px var(--ui);color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px}
-.skip-rule{display:grid;grid-template-columns:minmax(0,1fr) 58px 92px auto;gap:12px;min-height:42px;padding:4px 8px 4px 16px;font-size:14px}
+.skip-rule{display:grid;grid-template-columns:minmax(0,1fr) 54px 88px 30px auto;gap:10px;min-height:46px;padding:6px 16px;font-size:14px}
 .skip-text{font-weight:500;overflow-wrap:anywhere}
+.skip-text code{display:block;font-size:12.5px;font-weight:400;color:var(--soft)}
+.skip-rule.paused>:is(.skip-text,small){opacity:.6}
 .skip-rule small{font-size:12.5px;font-weight:400}
 .skip-rule button{padding:7px;color:var(--soft)}
 .skip-rule button svg{width:16px;height:16px}

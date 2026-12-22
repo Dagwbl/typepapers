@@ -1,21 +1,39 @@
 // Practice settings: defaults, and the few places where one control stands for two stored values.
 // Stored names stay as they were, so settings saved by earlier versions keep working.
-import {spans,citations,SYMBOLS} from './academic.mjs'
+import {spans,citations,skipEntries,SYMBOLS} from './academic.mjs'
 
+// Rules that come with Type Papers. They can be switched off but not removed.
+// Text in brackets leaves brackets attached to a word, as in Al(OH)3.
+export const READY_RULES=Object.freeze([
+  {name:'Text in brackets',text:'/\\B\\(([^()]|\\([^()]*\\))*\\)/',on:false}
+].map(Object.freeze))
+const readyRule=text=>READY_RULES.find(r=>r.text===text)
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,bracketed:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,skipAlso:Object.freeze([]),skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
+  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
 
 // Saved choices from the profile, keeping only values of the expected type.
 export function loadSettings(options,values){
   for(const key of Object.keys(options)){
     const value=values[key]
-    if(key==='skipAlso'){if(Array.isArray(value))options[key]=value.filter(v=>v&&typeof v==='string')}
+    if(key==='rules'){
+      const saved=(Array.isArray(value)?value:[]).filter(r=>r?.text&&typeof r.text==='string').map(({text,on})=>({text,on:on===true}))
+      options.rules=[...READY_RULES.map(r=>({...r,on:saved.find(s=>s.text===r.text)?.on??r.on})),...saved.filter(r=>!readyRule(r.text))]
+    }
     else if(typeof value===typeof options[key])options[key]=value
   }
   // One Punctuation choice used to cover every symbol.
   if(values.ignoreSymbol===true)for(const name of SYMBOLS)options[name]=true
 }
+
+// The reader's own rules. Each change makes a new list, so the defaults stay as they are.
+export function addRules(options,text){
+  const added=[...new Set(skipEntries(text))],known=options.rules.map(r=>r.text)
+  options.rules=[...options.rules.map(r=>added.includes(r.text)?{...r,on:true}:r),
+    ...added.filter(t=>!known.includes(t)).map(text=>({text,on:true}))]
+}
+export function switchRule(options,text,on){options.rules=options.rules.map(r=>r.text===text?{...r,on}:r)}
+export function removeRule(options,text){if(!readyRule(text))options.rules=options.rules.filter(r=>r.text!==text)}
 
 // Dictation, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
 export function resetSettings(options){
@@ -67,19 +85,12 @@ export const FILLS=[
   ['abbreviations','Abbreviations','XRD'],
   ['stops','Punctuation','. , ; :'],
   ['signs','Signs','% ° ± = /'],
+  ['brackets','Brackets','( ) [ ]'],
   ['quotes','Quotes','" "'],
   ['hyphens','Hyphens','-']
 ]
-// Brackets have one choice: type them, skip the marks, or skip them with the text inside.
-export const bracketMode={
-  get:o=>o.bracketed?'text':o.brackets?'marks':'type',
-  set(o,value){
-    o.bracketed=value==='text'
-    o.brackets=value==='marks'
-  }
-}
 // How much of a sentence is left to type. Each level sets every fill; the reader's own rules stay as they are.
-const FILL_KEYS=[...FILLS.map(([key])=>key),'bracketed','brackets']
+const FILL_KEYS=FILLS.map(([key])=>key)
 const level=(id,name,hint,...on)=>({id,name,hint,values:Object.fromEntries(FILL_KEYS.map(key=>[key,on.includes(key)]))})
 const data=['numbers','references','math','links']
 export const TYPING_LEVELS=[

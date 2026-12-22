@@ -30,7 +30,7 @@ import {prepare,warmUp} from './natural.js'
 import {pauseBefore} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
-import {DEFAULTS,loadSettings,readingLayout,sidePanels} from './settings.mjs'
+import {DEFAULTS,loadSettings,addRules,removeRule,readingLayout,sidePanels} from './settings.mjs'
 import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
@@ -480,9 +480,11 @@ function suspendPractice(){
   savePracticeData()
   syncNote()
 }
+const skips=text=>options.rules.some(r=>r.on&&r.text===text)
 function toggleSkip(text){
-  const on=options.skipAlso.includes(text)
-  options.skipAlso=on?options.skipAlso.filter(v=>v!==text):[...options.skipAlso,text]
+  const on=skips(text)
+  if(on)removeRule(options,text)
+  else addRules(options,text)
   flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings, What you type.')
 }
 function contextMenu(e,i){
@@ -493,7 +495,7 @@ function contextMenu(e,i){
     say:playWordAudio,
     play:()=>playSentenceAudio({sentence:row.text,handle:true}),
     favorite:()=>favorite(row),imitate:()=>openWorkspace('Imitate',row),
-    add:(word,status)=>addWord(word,row,status),skips:text=>options.skipAlso.includes(text),toggleSkip,translate:menuTranslation,analyze:()=>analyze(row),
+    add:(word,status)=>addWord(word,row,status),skips,toggleSkip,translate:menuTranslation,analyze:()=>analyze(row),
     jump:offset=>{
       go(i)
       run.value.partial=offset>advance(ranges.value,0)

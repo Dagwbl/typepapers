@@ -2,8 +2,6 @@
 import {speedOf,accuracyOf} from './study.mjs'
 const rules=[
  ['references',/\[(?:\d+[\s,;–-]*)+\]|\b(?:fig(?:ure)?s?|tables?|eq(?:uation)?s?)\.?\s*\d+[a-z]?(?:\([a-z]\))?(?:\s*[-–—]\s*(?:\d+[a-z]?|[a-z]|\([a-z]\)))?|\((?:[\p{L}.'’& -]+,\s*)?\d{4}[a-z]?(?:;\s*[\p{L}.'’& -]+,\s*\d{4}[a-z]?)*\)/giu],
- // Not brackets attached to a word, as in Al(OH)3.
- ['bracketed',/(?<![\p{L}\p{N}])(?:\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\])/gu],
  ['links',/(?:https?:\/\/|www\.|(?:doi:\s*)?10\.\d{4,9}\/)\S*?[\w/](?=[.,;:!?)]*(?:\s|$))/gi],
  ['math',/\$[^$\n]+\$|\b[a-zα-ω]\s*(?:[<>=≤≥≈±]+)\s*[-+]?(?:\d*\.?\d+|[a-zα-ω])(?:\s*[+*/−-]\s*[\w.]+)*/gi],
  ['numbers',/(?<![\p{L}\d-])[-+−]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?(?:\s*(?:±|[-–—])\s*[-+]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?)?(?![\p{L}\d])/gu],
@@ -135,7 +133,7 @@ export function spans(text,settings){
     for(const m of text.matchAll(re))ranges.push(widen(text,m.index,m[0].length))
   }
   for(const [name,re] of symbols)if(settings[name])for(const m of text.matchAll(re))ranges.push([m.index,m.index+m[0].length])
-  for(const entry of settings.skipAlso||[])ranges.push(...entryRanges(entry,text))
+  for(const rule of settings.rules||[])if(rule.on)ranges.push(...entryRanges(rule.text,text))
   // Neighbours join first, so "(Fig. 3) shows" leaves one space to type, not two.
   const result=merge(merge(ranges).map(([a,b])=>text[b-1]===' '||a&&text[a-1]!==' '?[a,b]:
     text[b]===' '?[a,b+1]:a&&/^(?:$|[.,;:!?)\]]+(?:\s|$))/.test(text.slice(b))?[a-1,b]:[a,b]))
