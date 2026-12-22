@@ -876,13 +876,12 @@ watch(speaking,on=>{
   else echoTimer=setTimeout(()=>echo=false,700)
 })
 watch(reading,on=>muteEar(on||speaking.value))
-// Starts or stops listening. The computer's dictation writes where the cursor is.
+// Starts listening. The computer's dictation writes where the cursor is.
 const listening=ref(false)  // dictation could be turned on, so its shortcut need not be named
 let before=''  // what was in the field when the plugin began to listen
 async function dictate(){
   focus()
   if(canListen){
-    if(['on','starting'].includes(ear.state))return stopEar()
     before=transcript.value
     stopAudio()
     return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
@@ -987,6 +986,11 @@ watch(()=>options.speakThrough,on=>{
 watch(mask,on=>{if(on&&saying.value)options.speakThrough=false})
 // A click must not take the focus from the field, because that ends dictation.
 const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
+// The one microphone button: it starts Speak, starts listening again if that stopped, or goes back to typing.
+function pressMic(){
+  if(saying.value&&canListen&&['off','failed'].includes(ear.state))dictate()
+  else toggleSpeak()
+}
 function toggleSpeak(){
   stopAudio()
   clearTimeout(advanceTimer)
@@ -1073,7 +1077,7 @@ const shortcuts=[
   ['Alt+L','Read aloud',listen],
   ['Alt+R','Retry sentence',()=>go(index.value)],
   ['Alt+D','Toggle dictation',toggleDictation],
-  ['Alt+Enter','Speak instead of typing',toggleSpeak],
+  ['Alt+Enter','Speak instead of typing',pressMic],
   ['Alt+H','Reveal or hide current word',showWord],
   ['Alt+W','Look up current word',lookupCurrent],
   ['Alt+T','Show or hide translation',toggle],
@@ -1228,7 +1232,6 @@ function apply(){
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
   <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
   <EarSetup v-if="['offer','downloading'].includes(ear.state)"/>
-  <button v-else id="dictate" class="mic" :class="{live:ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="ear.state==='on'?'Stop listening':system==='mac'?'Start or stop dictation (microphone key)':'Start listening'" :aria-label="ear.state==='on'?'Stop listening':'Start listening'" @click="dictate"><Check v-if="ready"/><Mic v-else/></button>
   <textarea v-show="!['offer','downloading'].includes(ear.state)" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
   <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
@@ -1281,7 +1284,7 @@ function apply(){
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying}" title="Speak instead of typing (Alt + Enter)" @click="toggleSpeak"><Mic/></button>
+    <button id="speak" :aria-pressed="saying" :class="{selected:saying,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':canListen&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>
