@@ -1,13 +1,14 @@
-import {ref, shallowRef} from 'vue'
-import {isNatural, synthesize, prepare, playClip, naturalStatus} from './natural.js'
-import {uncited} from './academic.mjs'
+import {ref, shallowRef, watch} from 'vue'
+import {isNatural, synthesize, prepare, playClip, naturalStatus, boost, passageOutput} from './natural.js'
+import {createPassage, PAUSES, AHEAD} from './passage.mjs'
+import {speakable} from './academic.mjs'
 
 // TypeWords sentence/handle contract, with local voices instead of recording URLs.
 export function usePlaySentenceAudio(settings) {
   const synth = window.speechSynthesis
   const voices = shallowRef([])
   const speaking = ref(false), audioError = ref('')
-  let active, pending, timeout, stopClip, generation=0
+  let active, pending, timeout, stopClip, passage, generation=0
   function refresh() {
     voices.value = (synth?.getVoices() || []).filter(v=>v.localService)
     if (pending && voices.value.length) playSentenceAudio(pending)
@@ -22,11 +23,25 @@ export function usePlaySentenceAudio(settings) {
     stopClip?.()
     stopClip = null
     if (old) synth.cancel()
+    const reading = passage
+    passage = null
+    if (reading) { reading.close(); reading.stopped() }
+  }
+  const systemVoice = () => voices.value.find(v=>v.voiceURI===settings.voice)
+    || voices.value.find(v=>v.lang.startsWith('en') && v.default)
+    || voices.value.find(v=>v.lang.startsWith('en')) || voices.value[0]
+  function utter(text) {
+    const voice = systemVoice(), utterance = new SpeechSynthesisUtterance(text)
+    utterance.voice = voice
+    utterance.lang = voice.lang
+    utterance.rate = settings.articleSoundSpeed
+    utterance.volume = settings.articleSoundVolume/100
+    return utterance
   }
   function playSentenceAudio(event) {
     stop()
-    // Citation markers like "[12]" break the flow of listening, so they are never read.
-    if (!event.word) event = {...event, sentence: event.sentence && uncited(event.sentence), next: event.next && uncited(event.next)}
+    // Citation markers and abbreviation periods break the flow of listening.
+    if (!event.word) event = {...event, sentence: event.sentence && speakable(event.sentence), next: event.next && speakable(event.next)}
     audioError.value = ''
     if (!event.sentence || (!event.handle && !settings.articleSound)) return
     const id=generation
@@ -53,14 +68,14 @@ export function usePlaySentenceAudio(settings) {
     function speakNatural(pass){
       if(id!==generation)return
       const pieces = synthesize(event.sentence, settings.voice, speed())
-      if(event.next) prepare([event.next], settings.voice, speed())
+      prepare([event.next], settings.voice, speed())
       function play(k){
         pieces[k].then(clip=>{
           if(id!==generation)return
           stopClip = playClip(clip, volume(), ()=>{
             if(id!==generation)return
             stopClip=null
-            if(k+1<pieces.length) play(k+1)
+            if(k+1<pieces.length) timeout=setTimeout(play,PAUSES.clause*1000,k+1)
             else finish(pass, speakNatural)
           })
         }, err=>{
@@ -81,14 +96,7 @@ export function usePlaySentenceAudio(settings) {
     }
     function speak(pass){
       if(id!==generation)return
-      const voice = voices.value.find(v=>v.voiceURI===settings.voice)
-        || voices.value.find(v=>v.lang.startsWith('en') && v.default)
-        || voices.value.find(v=>v.lang.startsWith('en')) || voices.value[0]
-      const utterance = new SpeechSynthesisUtterance(event.sentence)
-      utterance.voice = voice
-      utterance.lang = voice.lang
-      utterance.rate = speed()
-      utterance.volume = volume()
+      const utterance = utter(event.sentence)
       active = utterance
       utterance.onend = () => {
         if (active !== utterance || generation!==id) return
@@ -102,13 +110,114 @@ export function usePlaySentenceAudio(settings) {
     }
     speak(1)
   }
+
+  // Reads a passage from one sentence to the end without gaps. Returns the controls.
+  function playPassage({sentences, from, pause, onsentence, onwait, ended, stopped}) {
+    stop()
+    audioError.value=''
+    speaking.value=true
+    const text = i => i<sentences.length ? speakable(sentences[i]) || sentences[i] : null
+    let at=from, player, held=false
+    const current = {close:()=>player?.close(), stopped, retune:()=>player?.retune(), volume:()=>player?.volume()}
+    passage = current
+    const mine = () => passage===current
+    const heard = i => { if(mine()){at=i;onsentence(i)} }
+    function finish(){
+      if(!mine())return
+      passage=null
+      player.close()
+      speaking.value=false
+      ended()
+    }
+    function fail(message){
+      if(!mine())return
+      stop()
+      audioError.value=message
+    }
+
+    function natural(){
+      const output = passageOutput(settings.articleSoundVolume/100)
+      const stream = createPassage({output, onwait, onsentence:heard, onend:finish,
+        pause, speed:()=>settings.articleSoundSpeed,
+        parts:(i,first)=>text(i)===null ? null : synthesize(text(i), settings.voice, settings.articleSoundSpeed, first),
+        prepare:i=>prepare(Array.from({length:AHEAD},(_,k)=>text(i+k)), settings.voice, settings.articleSoundSpeed),
+        onfail(err,i){
+          if(!mine())return
+          naturalStatus.value=''
+          player.close()
+          onwait(false)
+          if(!voices.value.length) return fail('Natural voice unavailable. Check your connection for the first download. '+err.message)
+          at=i
+          player=system()
+          audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
+        }})
+      boost(true)
+      output.resume()
+      const timer = setInterval(()=>stream.tick(),60)
+      stream.start(at)
+      return {
+        pause:()=>output.pause(), resume:()=>output.resume(),
+        retune:()=>isNatural(settings.voice)?stream.retune():swap(), volume:()=>output.setVolume(settings.articleSoundVolume/100),
+        close(){clearInterval(timer);stream.stop();output.close();boost(false)},
+      }
+    }
+
+    // The browser starts a queued utterance as soon as the one before it ends,
+    // so the next sentence is always handed over early.
+    function system(){
+      let run=0, waiting, queued=[]
+      function halt(){run++;clearTimeout(waiting);if(queued.length)synth.cancel();queued=[]}
+      function add(i,id){
+        const words=text(i)
+        if(words===null)return
+        const u=utter(words)
+        queued.push(u)
+        u.onstart=()=>{if(id===run)heard(i)}
+        u.onend=()=>{
+          if(id!==run)return
+          queued.shift()
+          if(i+1>=sentences.length)finish()
+          else add(i+2,id)
+        }
+        u.onerror=()=>{if(id===run)fail('Speech unavailable. Try a different local voice.')}
+        try{synth.speak(u)}catch{u.onerror()}
+      }
+      function begin(){
+        halt()
+        if(held)return
+        if(!voices.value.length){
+          waiting=setTimeout(()=>voices.value.length?begin():fail('No local voice available. Install a system speech voice.'),1600)
+          return
+        }
+        const id=run
+        add(at,id)
+        add(at+1,id)
+      }
+      begin()
+      // System voices pause unreliably, so pausing goes back to the start of the sentence.
+      return {pause:halt, resume:begin, retune:()=>isNatural(settings.voice)?swap():begin(), volume(){}, close:halt}
+    }
+    const open = () => isNatural(settings.voice) ? natural() : system()
+    function swap(){
+      player.close()
+      player=open()
+      if(held)player.pause()
+    }
+    player=open()
+    return {
+      pause(){if(mine()){held=true;speaking.value=false;player.pause()}},
+      resume(){if(mine()){held=false;speaking.value=true;player.resume()}},
+    }
+  }
+  watch(()=>[settings.voice,settings.articleSoundSpeed],()=>passage?.retune())
+  watch(()=>settings.articleSoundVolume,()=>passage?.volume())
   synth?.addEventListener('voiceschanged',refresh)
   refresh()
   window.addEventListener('pagehide',()=>{
     stop()
     synth?.removeEventListener('voiceschanged',refresh)
   },{once:true})
-  return {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}
+  return {playSentenceAudio,playPassage,stop,speaking,audioError,voices,naturalStatus}
 }
 
 // Adapted TypeWords usePlayKeyboardAudio/usePlayBeep settings. Synthesize locally.

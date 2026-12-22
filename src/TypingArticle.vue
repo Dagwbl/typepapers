@@ -10,8 +10,8 @@ import {useTheme} from './theme.mjs'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
-import {spans,advance,simple,summary,aggregate,mark,newRun,citations,visibleWords} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud } from 'lucide-vue-next'
+import {spans,advance,simple,summary,aggregate,mark,newRun,citations,visibleWords,speakable} from './academic.mjs'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, SkipBack, SkipForward } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
@@ -27,6 +27,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
+import {pauseBefore} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
 import {DEFAULTS,readingLayout} from './settings.mjs'
@@ -41,9 +42,9 @@ const options=reactive({...DEFAULTS})
 const {ignoreCase,mask}=toRefs(options)
 const pageLayout=computed(()=>readingLayout(options))
 const readingPanel=ref(false)
-const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
-const reader=useReadAloud({sentences:()=>sentences.value,play:playSentenceAudio,stop})
-const {cursor:readingAt,active:reading,spoken}=reader
+const {playSentenceAudio,playPassage,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
+const reader=useReadAloud({sentences:()=>sentences.value,play:e=>playPassage({...e,pause:i=>pauseBefore(sourceRows.value,i)}),stop})
+const {cursor:readingAt,active:reading,running:readingOn,waiting:readingWaits,spoken}=reader
 const {dark,toggleTheme}=useTheme(options)
 const typed=ref(''), mistake=ref(''), expected=ref(''), misses=ref({})  // misses: sentence offset -> wrong key left in place
 let saveOptions=()=>{}, started=false, announced=false
@@ -429,7 +430,19 @@ function listen(){
   reader.start(index.value)
 }
 function readFrom(i){reader.start(i)}
-watch(readingAt,i=>{if(i>=0)nextTick(()=>document.querySelector('.line.reading')?.scrollIntoView({block:'center',behavior:'smooth'}))})
+const readingSpeeds=[.8,1,1.2,1.5,1.8,2]
+function nextReadingSpeed(){
+  options.articleSoundSpeed=readingSpeeds.find(s=>s>options.articleSoundSpeed+.01)||readingSpeeds[0]
+}
+// The page stays still while the spoken sentence is comfortably in view, then moves on in one step.
+function followReading(){
+  const main=document.querySelector('main'), row=document.querySelector('.line.reading')
+  if(!main||!row)return
+  const area=main.getBoundingClientRect(), rect=row.getBoundingClientRect()
+  if(rect.top>=area.top+area.height*.08&&rect.bottom<=area.top+area.height*.8)return
+  main.scrollBy({top:rect.top-area.top-area.height*.22,behavior:'smooth'})
+}
+watch(readingAt,i=>{if(i>=0)nextTick(followReading)})
 watch([mask,sentences],()=>reader.end())
 function suspendPractice(){
   workspace.value?.suspend()
@@ -498,8 +511,9 @@ watch([typed,index,attempts,mask,concise,info],queueSave,{flush:'post'})
 // Natural voices take a few seconds per sentence. Prepare the current and next
 // sentence while the reader types, so playback starts at once.
 watch(()=>options.voice,voice=>warmUp(voice),{immediate:true})
-watch([index,sentences,()=>options.voice,()=>options.articleSoundSpeed,()=>options.articleSound],()=>{
-  if(options.articleSound)prepare([target.value,sentences.value[index.value+1]],options.voice,options.articleSoundSpeed)
+watch([index,sentences,()=>options.voice,()=>options.articleSoundSpeed,()=>options.articleSound,reading],()=>{
+  // Read-aloud prepares its own sentences.
+  if(options.articleSound&&!reading.value)prepare([target.value,sentences.value[index.value+1]].map(t=>t&&speakable(t)),options.voice,options.articleSoundSpeed,true)
 })
 window.addEventListener('pagehide',()=>{savePracticeData();syncNote()})
 function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
@@ -818,6 +832,10 @@ function key(e){
   if(e.key==='Backspace' && e.target===input.value){e.preventDefault();backspace();return}
 
   if(e.metaKey || e.ctrlKey || e.altKey) return
+  if(reading.value && !e.target.closest?.('button,select,[contenteditable]') && (e.target===input.value || !e.target.matches?.('input,textarea'))){
+    const act={' ':reader.toggle,ArrowLeft:()=>reader.skip(-1),ArrowRight:()=>reader.skip(1)}[e.key]
+    if(act){e.preventDefault();if(!e.repeat)act();return}
+  }
   if(e.key==='Enter' && e.target===input.value){e.preventDefault(); if(done.value) next()}
   if(e.key.length===1 && e.target!==input.value && !(e.key===' ' && e.target.closest('button'))) focus()
   if(e.target===input.value && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault()
@@ -913,7 +931,7 @@ function apply(){
               <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
                 <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}
                 <button v-if="error" @click="translate(false,requested)">Retry</button>
-                <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
+                <button v-else class="provider" title="Translation options" aria-label="Translation options" @click.stop="consent.showModal()"><Settings2/></button>
               </span>
             </div>
             <div v-else v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>{{' '}}
@@ -935,10 +953,10 @@ function apply(){
 <footer v-if="target">
   <div class="footer-left">
     <button v-if="!concise" id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
-  <button id="jump" title="Find a sentence" @click="findSentence()"><List/>{{index+1}} <small>/ {{sentences.length}}</small></button>
+  <button id="jump" title="Find a sentence" @click="findSentence()"><List/>{{(reading?readingAt:index)+1}} <small>/ {{sentences.length}}</small></button>
   <div class="hint" role="status">
     <span v-if="reading&&audioError" class="error">{{audioError}}</span>
-    <span v-else-if="reading" class="spoken-hint"><Headphones/>Reading sentence {{readingAt+1}} · Click any sentence to read from there · Esc or typing stops</span>
+    <template v-else-if="reading"><span v-if="readingOn&&(naturalStatus||readingWaits)">{{naturalStatus||'Preparing audio…'}}</span></template>
     <span v-else-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
@@ -948,7 +966,14 @@ function apply(){
     <span v-else><Keyboard/>{{!focused?'Click the passage to type':typed?'Keep typing':'Start typing the first word'}}</span>
   </div>
   </div>
-  <div class="dock">
+  <div v-if="reading" class="dock" role="group" aria-label="Read aloud">
+    <button id="reading-prev" title="Previous sentence (Left arrow)" :disabled="!readingAt" @click="reader.skip(-1);focus()"><SkipBack/></button>
+    <button id="reading-toggle" class="selected" :title="readingOn?'Pause (Space)':'Continue (Space)'" @click="reader.toggle();focus()"><Pause v-if="readingOn"/><Play v-else/></button>
+    <button id="reading-next" title="Next sentence (Right arrow)" :disabled="readingAt+1>=sentences.length" @click="reader.skip(1);focus()"><SkipForward/></button>
+    <button id="reading-speed" title="Reading speed" @click="nextReadingSpeed();focus()">{{options.articleSoundSpeed}}×</button>
+    <button id="reading-stop" title="Stop reading aloud (Esc)" @click="reader.end();focus()"><X/></button>
+  </div>
+  <div v-else class="dock">
     <button id="prev" title="Previous sentence (Alt + Left)" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
     <button id="play" :class="{selected:speaking}" title="Replay sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
     <button v-if="speaking&&!reading" title="Stop reading" @click="stop();focus()"><Square/></button>
@@ -959,7 +984,7 @@ function apply(){
     <button id="reveal" :disabled="!mask" :class="{selected:mask&&revealed}" :title="mask?'Reveal current word (Alt + H)':'Reveal word (dictation only)'" @click="showWord"><Lightbulb/></button>
   </div>
   <div class="footer-right">
-    <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
+    <button v-if="!reading" id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
     <button v-if="!concise" id="notes-toggle" :class="{selected:options.notes&&!readingPanel}" :aria-pressed="options.notes&&!readingPanel" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
   </div>
 </footer>

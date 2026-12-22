@@ -66,52 +66,29 @@ function load() {
   })
 }
 
-// One request at a time keeps memory flat. Requests the reader is waiting for
-// jump the queue. A new batch of prepared sentences replaces the old batch.
-let jobs = [], busy = false
+// The page keeps the queue (src/natural.js) and hands over one sentence at a time.
+let turn = Promise.resolve()
 function warm(tts) {
   // The first inference compiles slow paths. Do it before the reader asks.
   return tts.generate('Ready.', {voice: 'af_heart'}).catch(() => {})
 }
-async function drain() {
-  if (busy) return
-  busy = true
-  while (jobs.length) {
-    const job = jobs.shift()
-    try {
-      const tts = await load()
-      const out = await tts.generate(job.text, {voice: job.voice, speed: job.speed})
-      const audio = out.audio
-      self.postMessage({type: 'audio', id: job.id, audio, rate: out.sampling_rate}, [audio.buffer])
-    } catch (err) {
-      self.postMessage({type: 'error', id: job.id, message: String(err?.message || err)})
-    }
+async function speak(job) {
+  try {
+    const tts = await load()
+    const out = await tts.generate(job.text, {voice: job.voice, speed: job.speed})
+    const audio = out.audio
+    self.postMessage({type: 'audio', id: job.id, audio, rate: out.sampling_rate}, [audio.buffer])
+  } catch (err) {
+    self.postMessage({type: 'error', id: job.id, message: String(err?.message || err)})
   }
-  busy = false
-}
-function drop(job) {
-  self.postMessage({type: 'error', id: job.id, message: 'dropped', dropped: true})
 }
 self.onmessage = ({data}) => {
   if (data.type === 'cache-reply') {
     replies.get(data.id)?.(data.data)
     replies.delete(data.id)
-    return
-  }
-  if (data.type === 'load') {
-    if (!busy) { busy = true; load().then(warm).catch(() => {}).finally(() => { busy = false; drain() }) }
-    return
-  }
-  if (data.type === 'prepare') {
-    // Only one prepared batch at a time: stale prepared sentences are dropped.
-    jobs = jobs.filter(job => job.urgent || data.keep.includes(job.id) || (drop(job), false))
-    jobs.push(...data.jobs)
+  } else if (data.type === 'load') {
+    turn = turn.then(load).then(warm).catch(() => {})
   } else if (data.type === 'speak') {
-    const queued = jobs.filter(job => data.ids.includes(job.id))
-    jobs = jobs.filter(job => !data.ids.includes(job.id))
-    const urgent = data.jobs.concat(queued).map(job => ({...job, urgent: true}))
-    urgent.sort((x, y) => data.ids.indexOf(x.id) - data.ids.indexOf(y.id))
-    jobs.unshift(...urgent)
-  } else return
-  drain()
+    turn = turn.then(() => speak(data.job))
+  }
 }

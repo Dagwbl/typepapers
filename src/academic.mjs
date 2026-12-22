@@ -52,6 +52,19 @@ export function visibleWords(text,hidden=[]){
 export function uncited(text){
   return visibleWords(text,citations(text)).map(w=>w.word+(w.nextSpace?' ':'')).join('').trim()
 }
+// Text as a person would say it. An abbreviation's period makes a voice stop as if the
+// sentence had ended, so common ones are written out.
+const said=[
+  [/\bet al\.(?=['’]?\S*\s|,|;|\))/g,'et al'],
+  [/\be\.\s?g\.,?(?=\s)/gi,'for example,'],[/\bi\.\s?e\.,?(?=\s)/gi,'that is,'],
+  [/\bvs\.(?=\s)/gi,'versus'],[/\bapprox\.(?=\s)/gi,'approximately'],[/\bca\.(?=\s*~?\d)/gi,'about'],
+  [/\bFigs?\.(?=\s*\d)/gi,m=>/s\./i.test(m)?'Figures':'Figure'],[/\bEqs?\.(?=\s*\(?\d)/gi,m=>/s\./i.test(m)?'Equations':'Equation'],
+  [/\bRefs?\.(?=\s*\[?\d)/gi,m=>/s\./i.test(m)?'References':'Reference'],[/\bNo\.(?=\s*\d)/g,'Number'],
+  [/(\d)\s+%/g,'$1%'],
+]
+export function speakable(text){
+  return said.reduce((t,[from,to])=>t.replace(from,to),uncited(text))
+}
 export function spans(text,settings){
   const ranges=settings.hideCitations?citations(text):[]
   for(const [name,re] of rules)if(settings[name]){
