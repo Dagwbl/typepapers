@@ -1,15 +1,16 @@
 <script setup>
 import {ref,computed,nextTick} from 'vue'
-import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,TextCursorInput,Square,Minus,Plus,Check,ChevronRight,Download,Upload} from 'lucide-vue-next'
+import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,TextCursorInput,Square,Minus,Plus,Check,ChevronRight,Download,Upload,Info,Coffee,ExternalLink} from 'lucide-vue-next'
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import {skipEntries,skipPreview,entryKind} from './academic.mjs'
 import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
+import {LINKS,PAY_CODES} from './about.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
-const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,beforeBackup:Function})
+const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,about:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
-const pages=[['typing','Typing',Keyboard],['skip','What you type',TextCursorInput],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw]]
+const pages=[['typing','Typing',Keyboard],['skip','What you type',TextCursorInput],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw],['about','About',Info]]
 const panel=ref(),body=ref(),page=ref('typing')
 const pageName=computed(()=>pages.find(p=>p[0]===page.value)[1])
 const reading=computed({get:()=>autoRead.get(props.options),set:v=>autoRead.set(props.options,v)})
@@ -47,6 +48,11 @@ function arrows(e){
   nextTick(()=>panel.value.querySelector('.prefs-nav [aria-selected=true]')?.focus())
 }
 function step(key,by,min,max){props.options[key]=Math.max(min,Math.min(max,props.options[key]+by))}
+function visit(name){
+  const url=LINKS[name]
+  if(props.about)props.about.open(url)
+  else window.open(url,'_blank','noopener')
+}
 function reset(){
   if(window.confirm('Reset all settings to their defaults? Your progress, words and notes stay.'))resetSettings(props.options)
 }
@@ -175,7 +181,7 @@ defineExpose({open})
         </div>
       </template>
 
-      <template v-else>
+      <template v-else-if="page==='data'">
         <div class="pref-group">
           <SettingRow toggle title="Sync progress through Zotero" hint="Keeps one note per paper with your place and typed sentences, but none of the paper’s text." v-model="options.syncNote"/>
         </div>
@@ -193,7 +199,29 @@ defineExpose({open})
         <div class="pref-group">
           <SettingRow title="Reset settings" hint="Your progress, words and notes stay."><button class="secondary" @click="reset">Reset…</button></SettingRow>
         </div>
-        <p class="pref-about">Type Papers is free software under GPL-3.0 and includes article components from TypeWords.</p>
+      </template>
+
+      <template v-else>
+        <div class="about-head">
+          <img src="icon.svg" width="52" height="52" alt="">
+          <div><strong>Type Papers</strong><small v-if="about?.version">Version {{about.version}}</small><p>Learn academic writing by typing out the papers you already read.</p></div>
+        </div>
+        <div class="pref-group">
+          <SettingRow title="Source code" hint="Free and open source under GPL-3.0."><button class="secondary" @click="visit('source')">GitHub<ExternalLink/></button></SettingRow>
+          <SettingRow title="What’s new" hint="Zotero installs updates from Tools → Plugins."><button class="secondary" @click="visit('releases')">Releases<ExternalLink/></button></SettingRow>
+          <SettingRow title="Report a problem or share an idea" hint="Opens the issue list on GitHub."><button class="secondary" @click="visit('issues')">Issues<ExternalLink/></button></SettingRow>
+        </div>
+        <h4>Support Type Papers</h4>
+        <div class="pref-group">
+          <SettingRow title="Buy me a coffee" hint="If Type Papers helps your writing, a tip on Ko-fi is welcome."><button class="secondary" @click="visit('kofi')"><Coffee/>Ko-fi<ExternalLink/></button></SettingRow>
+          <div class="pay-codes">
+            <figure v-for="c in PAY_CODES" :key="c.id">
+              <svg role="img" :aria-label="c.name+' QR code'" :viewBox="`-3 -3 ${c.size+6} ${c.size+6}`" shape-rendering="crispEdges"><path :d="c.path"/></svg>
+              <figcaption>{{c.name}} <span lang="zh">{{c.local}}</span></figcaption>
+            </figure>
+          </div>
+        </div>
+        <p class="pref-about">Includes article components from TypeWords, the ECDICT dictionary, Kokoro voices and other open-source work.</p>
       </template>
     </div>
   </section>
