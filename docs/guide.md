@@ -68,7 +68,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 ## Look up and learn words
 
 - Click a word or press **Alt + W** for offline English and Chinese definitions, pronunciation, and base forms from a built-in dictionary of about 400,000 entries (ECDICT). Some specialist terms are missing.
-- Words you mistype are collected automatically. **Alt + M** opens your vocabulary for the whole library, with one shared review schedule per word. You can filter to the current PDF, review due cards, see source sentences, or copy the list as CSV.
+- Words you mistype or miss in Speak are counted automatically, and the word notebook (**Alt + P** or **Alt + M**) is the one list of words to learn. Words with fewer mistakes than the threshold wait under **Not added yet** in the notebook's status menu, where you can add one by hand. Today's review and the **Words** tab practice the notebook's words.
 - The **Words** tab (Alt + U) offers copying, spelling from English definitions, dictation, Chinese cues, cloze, self-test, and mixed practice in groups of seven.
 - Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
 
@@ -130,7 +130,7 @@ Other writing tools:
 | Alt + H | Reveal current word |
 | Alt + W | Look up word |
 | Alt + T | Translation |
-| Alt + M | Vocabulary |
+| Alt + M | Word notebook |
 | Alt + B | Practice report |
 | Alt + Q | Paper queue |
 | Alt + Y | Review workspace |

@@ -165,7 +165,7 @@ defineExpose({open})
           <SettingRow toggle title="Collect words I mistype" hint="Kept on this computer for review." v-model="options.collectWrong"/>
           <SettingRow toggle title="Skip common words" hint="Leaves out words such as “the” and “with”." :disabled="!options.collectWrong" v-model="options.ignoreSimple"/>
           <SettingRow toggle title="Save sentences with mistakes" hint="Adds them to the sentence notebook." :disabled="!options.collectWrong" v-model="options.sentenceErrors"/>
-          <SettingRow title="Mistakes before a word joins the notebook"><span class="stepper"><button aria-label="Fewer mistakes" :disabled="options.notebookThreshold<=1" @click="step('notebookThreshold',-1,1,20)"><Minus/></button><output>{{options.notebookThreshold}}</output><button aria-label="More mistakes" :disabled="options.notebookThreshold>=20" @click="step('notebookThreshold',1,1,20)"><Plus/></button></span></SettingRow>
+          <SettingRow title="Separate mistakes before a word joins the notebook" hint="Typing slips and words Speak did not hear, counted once per attempt at a sentence."><span class="stepper"><button aria-label="Fewer mistakes" :disabled="options.notebookThreshold<=1" @click="step('notebookThreshold',-1,1,20)"><Minus/></button><output>{{options.notebookThreshold}}</output><button aria-label="More mistakes" :disabled="options.notebookThreshold>=20" @click="step('notebookThreshold',1,1,20)"><Plus/></button></span></SettingRow>
         </div>
         <h4>From Zotero highlights</h4>
         <div class="pref-group">

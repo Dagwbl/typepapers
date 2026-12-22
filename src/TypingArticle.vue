@@ -13,7 +13,6 @@ import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
 import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
-import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
 import {resumeWithCitations,sourceKey,wrongWord,recordWrong,recordMissed,stripWord,fingerprint,isRow} from './session.mjs'
@@ -88,7 +87,7 @@ const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref(''),r
 const ranges=computed(()=>spans(target.value,options))
 const stats=computed(()=>summary(run.value,sentences.value.length,attempts.value,hits.value,elapsed.value))
 const progress=computed(()=>100*stats.value.completed/(stats.value.total||1))
-const globalWords=ref([]),pattern=computed(()=>extractPattern(sample.value))
+const pattern=computed(()=>extractPattern(sample.value))
 function pickSection(name){
   const section=sections.value.findIndex(s=>s.name.toLowerCase()===name.toLowerCase())
   if(!allRows.value.length)return
@@ -128,12 +127,6 @@ function saveGlobal(item){
   bridge.value.library?.rate(item.word,item.status,item.state)
   const local=mistakes.value.find(m=>m.word===item.word)
   if(local){local.status=item.status;local.state=item.state;saveWords()}
-}
-function vocabulary(){
-  savePracticeData()
-  const lib=bridge.value.library
-  globalWords.value=lib?aggregate(lib.vocabulary(),lib.state):mistakes.value
-  book.value.open()
 }
 function addWord(raw,row,status){
   const word=raw.toLowerCase()
@@ -285,7 +278,7 @@ const sourceName=computed(()=>{
   return [name,label?'p. '+label:''].filter(Boolean).join(' · ')
 })
 let paperPosition=0,rememberPaper=()=>{}
-const layout=ref(),book=ref(),notebook=ref(),concise=ref(false),notice=ref('')
+const layout=ref(),notebook=ref(),concise=ref(false),notice=ref('')
 const mistakes=ref([])
 const sound=useKeySounds(options)
 const allRows=computed(()=>sections.value.flatMap(s=>s.rows))
@@ -1049,7 +1042,7 @@ const shortcuts=[
   ['Alt+⬅','Previous sentence',()=>{if(index.value)go(index.value-1)}],
   ['Alt+➡','Next sentence',next],
   ['Alt+F','Toggle focus mode',toggleConciseMode],
-  ['Alt+M','Library vocabulary',vocabulary],
+  ['Alt+M','Word notebook',openNotebook],
   ['Alt+Q','Practice queue',showQueue],
   ['Alt+B','Practice report',showReport],
   ['Alt+L','Read aloud',listen],
@@ -1078,7 +1071,6 @@ const moreTools=computed(()=>[
   ['Edit text','Alt+E',PencilLine,edit],
   null,
   ['Practice report','Alt+B',ChartColumn,showReport],
-  ['Library vocabulary','Alt+M',SpellCheck,vocabulary],
   ['Writing practice','Alt+A',GraduationCap,()=>study('Patterns')],
   ...(bridge.value.library?[['Practice queue','Alt+Q',Library,showQueue]]:[]),
   null,
@@ -1280,7 +1272,7 @@ function apply(){
 </PracticeLayout>
 <div v-if="notice" class="notice" role="status">{{notice}}</div>
 <ArticleList v-if="bridge.library" ref="queue" :library="bridge.library" :section="currentRow?.section" @pause="pausePractice" @focus="focus"/>
-<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" :bridge="bridge" @review="openWorkspace('Review')" @pause="pausePractice" @focus="focus" @restart="restart" @dictate="dictatePassage" :dictation="mask" @resume="firstUnfinished" @go="go" @vocab="vocabulary" @next="queue.next()"/>
+<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" :bridge="bridge" @review="openWorkspace('Review')" @pause="pausePractice" @focus="focus" @restart="restart" @dictate="dictatePassage" :dictation="mask" @resume="firstUnfinished" @go="go" @vocab="openNotebook" @next="queue.next()"/>
 <dialog ref="analysis" class="study-dialog" @close="focus">
   <h2>Sentence analysis<button title="Close" @click="analysis.close()"><X/></button></h2>
   <div class="example">{{sample}}</div>
@@ -1291,8 +1283,7 @@ function apply(){
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
 <WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash" @settings="settings.open('words')"/>
-<Mistakes ref="book" :library="bridge.library" :example="example" :items="globalWords" :context="mistakeContext" @focus="focus" @pause="pausePractice" @practice="practiceMistakes" @change="saveGlobal" @speak="playWordAudio"/>
-<Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="vocabulary" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
+<Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
 <WordLookupPopover @play="playWordAudio"/>

@@ -618,7 +618,8 @@ function libraryBridge(win,pdf,journal){
     },
     saveWriting:(key,data)=>savePhrase(find(key),{...data,imitation:true}),
     state:word=>read("word."+encodeURIComponent(word),null),
-    rate:(word,status,state)=>write("word."+encodeURIComponent(word),{status,state}),
+    // extra holds other fields of the shared record, such as saved (added to the notebook by hand).
+    rate:(word,status,state,extra)=>{const key="word."+encodeURIComponent(word);write(key,{...read(key,{}),...extra,status,state})},
     vocabulary:()=>{
       const root="extensions.zotero.typepapers.practice."+libraryID+".";
       const groups=[];

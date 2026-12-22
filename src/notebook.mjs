@@ -30,11 +30,14 @@ export function buildNotebook({typed=[],marks=[],threshold=THRESHOLD,state=()=>n
   for(const v of typed){
     // Before v1.3 every wrong key counted, so one slip could add a word at once. Only
     // occasions count now (slips), and words recorded the old way need new ones to qualify.
-    const slips=v.slips||0,missed=v.missed||0
-    if(!(slips>=threshold||missed>=threshold||v.saved))continue
+    // A word below the threshold is kept as 'pending' (not yet in the notebook), so it can still
+    // be added by hand or restored. Only reasons that reached the threshold show as badges.
+    const slips=v.slips||0,missed=v.missed||0,qualifies=slips>=threshold||missed>=threshold||!!v.saved
     const e=entry(v.word,v.word,'word')
-    e.errors=slips>=threshold?slips:0
-    e.missed=missed>=threshold?missed:0
+    e.qualifies=qualifies
+    e.errors=!qualifies||slips>=threshold?slips:0
+    e.missed=!qualifies||missed>=threshold?missed:0
+    e.keys=v.errors||0
     e.saved=!!v.saved
     e.status=v.status||'active'
     e.state=v.state||{}
@@ -55,7 +58,9 @@ export function buildNotebook({typed=[],marks=[],threshold=THRESHOLD,state=()=>n
   for(const e of map.values()){
     if(!Number.isFinite(e.added))e.added=e.last
     const shared=state(e.key)
-    if(shared){e.status=shared.status||e.status;e.state=shared.state||e.state}
+    if(shared){e.status=shared.status||e.status;e.state=shared.state||e.state;if(shared.saved)e.saved=e.qualifies=true}
+    if(e.qualifies===false&&!e.marks&&e.status==='active')e.status='pending'
+    if(e.qualifies===false&&e.marks){if(e.errors<threshold)e.errors=0;if(e.missed<threshold)e.missed=0}
     e.papers=new Set(e.sources.map(s=>s.pdf)).size
   }
   return [...map.values()]
