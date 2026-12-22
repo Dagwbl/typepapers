@@ -47,3 +47,14 @@ test("fills missing goals and summarizes papers", () => {
 test("names backups by local date", () => {
   assert.equal(backupFileName(new Date(2026, 0, 5)), "type-papers-backup-2026-01-05.json");
 });
+
+test("bootstrap.js can reach what it uses after loadSubScript", () => {
+  // loadSubScript puts var and function declarations on its target, like a vm context, but not const or let.
+  const vm = require("node:vm"), fs = require("node:fs"), path = require("node:path");
+  const read = name => fs.readFileSync(path.join(__dirname, "../addon", name), "utf8");
+  const target = vm.createContext({});
+  vm.runInContext(read("content/backup.js"), target);
+  const used = new Set([...read("bootstrap.js").matchAll(/\bbackup\.(\w+)/g)].map(m => m[1]).filter(name => name !== "js"));
+  assert.ok(used.has("PREF_ROOT"));
+  for (const name of used) assert.notEqual(target[name], undefined, name);
+});

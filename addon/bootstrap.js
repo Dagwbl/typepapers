@@ -100,14 +100,14 @@ function registerEntryPoints(pluginID) {
             setL10nArgs(JSON.stringify({count: (items || []).filter(practicable).length}));
           },
           onCommand(event, {items}) {
-            practiceItems(event.target.ownerGlobal, (items || []).filter(practicable));
+            practiceItems(event.target.ownerDocument.defaultView, (items || []).filter(practicable));
           }
         },
         {
           menuType: "menuitem", l10nID: "typepapers-menu-highlights",
           onShowing(event, {items, setVisible}) { setVisible((items || []).filter(practicable).length === 1); },
           onCommand(event, {items}) {
-            practiceItems(event.target.ownerGlobal, (items || []).filter(practicable), true);
+            practiceItems(event.target.ownerDocument.defaultView, (items || []).filter(practicable), true);
           }
         }
       ]
@@ -122,7 +122,7 @@ function registerEntryPoints(pluginID) {
       },
       onCommand(event, {collectionTreeRows}) {
         const collection = collectionTreeRows?.[0]?.ref;
-        if (collection) practiceItems(event.target.ownerGlobal, collection.getChildItems().filter(practicable));
+        if (collection) practiceItems(event.target.ownerDocument.defaultView, collection.getChildItems().filter(practicable));
       }
     }]
   });
