@@ -2,7 +2,7 @@
 <script setup>
 import {ref,computed,nextTick,watch,onMounted,onBeforeUnmount} from 'vue'
 import {usePracticeSentenceSession} from './usePracticeSentenceSession'
-import {makeCloze,matchesAnswer,schedule,dayKey,spellDiff} from './study.mjs'
+import {makeCloze,matchesAnswer,schedule,interval,dayKey,spellDiff} from './study.mjs'
 import {resolveWordLookup} from './dictionary.mjs'
 import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
@@ -175,6 +175,13 @@ function openSource(){
   const s=card.value?.src
   if(s?.pdf)props.bridge.library.source(s.pdf,s.page,s.annotation)
 }
+// Today's numbers added by a rating are kept with its undo step, so Undo takes them back too.
+function tally(values){
+  const day=dayKey(),last=history.value.at(-1),h=last?.card.id===card.value?.id&&last.index===session.index?last:null
+  props.bridge.study.count(day,values)
+  if(h&&!h.counts){h.counts={};h.day=day}
+  if(h)for(const [k,v] of Object.entries(values))h.counts[k]=(h.counts[k]||0)+v
+}
 function advance(grade){
   clearTimeout(autoTimer)
   const c=card.value
@@ -198,11 +205,11 @@ function advance(grade){
     }
     if(!ok){error.value='This card changed elsewhere. Its schedule was left unchanged.'}
     if(ok){
-      props.bridge.study.count(dayKey(),{reviews:1,...(c.step==='meet'?{newWords:1}:{})})
+      tally({reviews:1,...(c.step==='meet'?{newWords:1}:{})})
       c.state=next
     }
   }
-  props.bridge.study.count(dayKey(),{cards:1,...(c.step==='cloze'?{cloze:1,cardCloze:1,correct:Number(correct.value)}:{})})
+  tally({cards:1,...(c.step==='cloze'?{cloze:1,cardCloze:1,correct:Number(correct.value)}:{})})
   // Like Anki's learning steps, a card you missed comes back before the session ends.
   // Twice is enough in one sitting; after that the review schedule brings it back.
   const base=c.id.split('~')[0],seen=session.items.filter(i=>i.id.split('~')[0]===base).length
@@ -215,7 +222,7 @@ function advance(grade){
 const firsts=computed(()=>session.items.filter(c=>!c.again))
 const missed=computed(()=>firsts.value.filter(c=>session.wrongIds.includes(c.id)).length)
 // What a rating means for the next review, shown on each button.
-const after=g=>{const d=schedule(card.value?.state||{},g).days;return d?d>=30?Math.round(d/30)+'mo':d+'d':'10m'}
+const after=g=>interval(card.value?.state||{},g)
 // A card seen again in the same session was rated already, so it is only practiced.
 const rating=computed(()=>scheduled.value&&!card.value?.again)
 const grades=[['again','Again'],['hard','Hard'],['good','Good'],['easy','Easy']]

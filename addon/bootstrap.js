@@ -509,7 +509,7 @@ function studyStore(libraryID) {
     count(date,values){
       const name="day."+date;
       const data=read(name);
-      for(const k of ["sentences","attempts","hits","ms","cloze","correct","reviews","imitation","cards","cardCloze"]){
+      for(const k of ["sentences","attempts","hits","ms","cloze","correct","reviews","imitation","cards","cardCloze","newWords"]){
         if(Number.isFinite(values[k]))data[k]=(data[k]||0)+values[k];
       }
       write(name,data);
@@ -517,7 +517,7 @@ function studyStore(libraryID) {
     rate(key,previous,next){
       const name="card."+key;
       if((read(name).reviews||0)!==previous)return false;
-      write(name,{days:next.days,due:next.due,reviews:next.reviews});
+      write(name,{days:next.days,due:next.due,reviews:next.reviews,...(next.streak!=null?{streak:next.streak}:{}),...(next.fsrs?{fsrs:next.fsrs}:{})});
       return true;
     }
   };
