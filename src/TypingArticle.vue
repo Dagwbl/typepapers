@@ -24,7 +24,7 @@ import WordLookupPopover from './WordLookupPopover.vue'
 import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
 import {useTranslation,languages} from './translation'
 import {getShortcutKey} from './shortcuts.mjs'
-import {onTyping, del, passWrong} from './typing.mjs'
+import {onTyping, del, passWrong, withMisses} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import {pauseBefore} from './passage.mjs'
@@ -226,7 +226,7 @@ const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.v
 const time=computed(()=>[Math.floor(elapsed.value/60000),Math.floor(elapsed.value/1000)%60].map(x=>String(x).padStart(2,'0')).join(':'))
 // Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
 const hidden=text=>options.hideCitations?citations(text):[]
-function contextWords(text){return visibleWords(text,hidden(text)).map(w=>({start:w.start,text:w.word+(w.nextSpace?' ':'')}))}
+function contextWords(text,missed){return visibleWords(text,hidden(text)).map(w=>({start:w.start,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
 const words=computed(()=>visibleWords(target.value,hidden(target.value)).map(({start,end,word,nextSpace})=>{
   return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,
     current:typed.value.length>=start && typed.value.length<=end,space:typed.value.length===end,
@@ -463,7 +463,7 @@ function contextMenu(e,i){
     jump:offset=>{
       go(i)
       run.value.partial=offset>advance(ranges.value,0)
-      typed.value=row.text.slice(0,advance(ranges.value,offset));queueSave()
+      typed.value=row.text.slice(0,advance(ranges.value,offset));restoreMisses();queueSave()
       nextTick(()=>document.querySelector('.current')?.scrollIntoView({block:'center'}))
     },
     cloze:phrase=>studio.value.drill([{row,phrase,context:row.text}]),
@@ -554,6 +554,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
     run.value.partial=!!restored.run?.partial
     if(!restored.run&&restored.recorded&&restored.input===target.value)mark(run.value,index.value,true)
     typed.value=target.value.slice(0,advance(ranges.value,restored.input.length))
+    restoreMisses()
     baseline=restored.baseline
     recorded=restored.recorded&&run.value.finished.includes(index.value)
     if(typed.value)nextTick(()=>document.querySelector('.current')?.scrollIntoView({block:'nearest'}))
@@ -599,6 +600,15 @@ function chooseSource(mode){paperTools.value.choose(mode,info.value||{})}
 
 function openNotebook(){savePracticeData();notebook.value?.open()}
 function study(page){studio.value.open(page)}
+// The attempt remembers the wrong keys of every sentence, so they stay in red after moving on or reopening the paper.
+function keepMisses(){
+  const all=run.value.misses||={}  // attempts saved by older versions have none
+  if(Object.keys(misses.value).length)all[index.value]=misses.value
+  else delete all[index.value]
+}
+function restoreMisses(){
+  misses.value=Object.fromEntries(Object.entries(run.value.misses?.[index.value]||{}).filter(([k])=>k<typed.value.length))
+}
 let baseline={attempts:0,hits:0,ms:0},recorded=false
 function recordCompletion(){
   if(recorded)return
@@ -668,6 +678,7 @@ function backspace(){
     const remaining=del(typed.value,options.ignoreSymbol,ranges.value)
     typed.value=target.value.slice(0,advance(ranges.value,remaining.length))
     misses.value=Object.fromEntries(Object.entries(misses.value).filter(([k])=>k<typed.value.length))
+    keepMisses()
     if(typed.value.length===advance(ranges.value,0)){run.value.partial=false;if(!run.value.finished.includes(index.value))recorded=false}
   }
   mistake.value=''
@@ -704,6 +715,7 @@ function type(e){
       hits.value++
       typed.value=result.input
     }
+    keepMisses()
     if(done.value){
       recordCompletion()
       if(stats.value.complete||final.value){
@@ -934,7 +946,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" aria-label="Translation options" @click.stop="consent.showModal()"><Settings2/></button>
               </span>
             </div>
-            <div v-else v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>{{' '}}
+            <div v-else v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,run.misses?.[id]]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',run.misses?.[id])" :key="w.start" :data-start="w.start"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span></div>{{' '}}
           </template>
           </div>
           </template>
