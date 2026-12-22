@@ -78,6 +78,13 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 - In review, rate each card **Again**, **Hard**, **Good** or **Easy** (keys 1 to 4; **Space** takes the highlighted one). Each button shows when the word comes back. A card you miss returns before the session ends, up to twice, and the session ends with how many you remembered and how many to see again.
 - Beside the word, the speaker reads it again and the microphone lets you say it: start dictation and the card tells you whether it heard the word.
 - Under each card: the paper's title opens the PDF at the word, **Undo** (U or Ctrl + Z) brings back the last card and its old review date, **Mastered** takes the word out of your reviews, and **Remove** hides it from the notebook (it stays under **Hidden**). Both can be undone.
+- **Card options** (the sliders button on a card, or **Settings → Words → Word cards**), as in Anki:
+  - **Front of the card:** *Word* (see the word, recall its meaning), *Meaning* (see the meaning and the sentence with a gap, recall the word), or *Both*, alternating.
+  - **Once you know a word:** *Type it* into the blank, or *Flip and rate* only.
+  - **Sentence on the front:** *Show*, *Tap to show* (click it or press **S**, like an Anki hint), or *Hide*. The back always shows it.
+  - **Meaning:** Chinese and English, Chinese only, or English only.
+  - **New words a day** (20 by default). Words you have already seen are never held back.
+- **Skip until tomorrow** (the calendar button) moves a word to tomorrow without changing its schedule, like Anki's Bury.
 - The **Words** tab (Alt + U) practices any notebook words with the same cards, without changing review dates.
 - Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
 
