@@ -34,6 +34,7 @@ Reading a good paper shows you what strong academic writing looks like. Typing i
 | ⌨️ **Type the real paper** | The whole PDF loads under its own headings, one sentence per line, with live green and red feedback as you type. The line you are typing stays at one height, like in a typewriter. |
 | 🧭 **Never lose your place** | An outline shows progress per section, and your position syncs between computers through a Zotero note. |
 | 🎧 **Listen as you go** | Hear each sentence, take dictation, or have the whole paper read aloud with offline Kokoro natural voices. |
+| 🎙️ **Say it, too** | Speak a sentence instead of typing it, using the dictation built into macOS or Windows. Missed words turn red. |
 | 📒 **Keep the words that matter** | Words you mistype and phrases you highlight in grey collect in one word notebook with context and review. |
 | ✍️ **Learn the patterns** | Find reusable academic phrases, imitate real sentences, and review them with spaced repetition. |
 | 🎨 **Comfortable for long sessions** | Five quiet color themes in light and dark, with full control of text size, spacing and width. |
@@ -126,7 +127,7 @@ Review due words as context cloze cards built from your own papers.
 
 - The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn green with a check. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
 - The **More** menu (the three dots) lists the tools you need less often, with their names and shortcuts.
-- The buttons in the bottom corners show or hide the outline and the sentence notes. In the middle, **‹ 12 / 386 ›** moves between sentences, and the forward arrow lights up when a finished sentence is waiting for you. Next to it are the buttons to hear the sentence, read every sentence aloud as you start it, retry, translate, and take dictation.
+- The buttons in the bottom corners show or hide the outline and the sentence notes. In the middle, **‹ 12 / 386 ›** moves between sentences, and the forward arrow lights up when a finished sentence is waiting for you. Next to it are the buttons to hear the sentence, read every sentence aloud as you start it, retry, translate, take dictation, and speak instead of typing.
 - **Sentence notes** on the right (Alt + X) show the progress and time left in the section, the sentence's writing pattern, and its less common words with pronunciation and meaning from the offline dictionary. Click a word for its full entry, or the plus sign to add it to your word notebook. When the page is narrower, for example with Zotero's sidebar open, the outline and the notes take turns, and on a very narrow page they open over the text. The buttons in the bottom corners always switch them.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search by clicking the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
@@ -148,6 +149,15 @@ Review due words as context cloze cards built from your own papers.
 - **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
 - **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. The player at the bottom has previous, pause, next, speed and stop; **Space** and **←/→** do the same. The page scrolls only when the spoken sentence leaves the comfortable part of the window. Typing, Esc or the headphones button stops it, and your typing position does not move. With a natural voice, the next few sentences are prepared ahead, using a second copy of the voice in memory while reading on computers with at least four processor cores. Speed and voice are in **Settings → Speech** and also apply to single words.
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
+
+#### Speak instead of typing
+
+- Press **Alt + Enter** or the microphone button. Then start your computer's dictation (the microphone key on a Mac, **Win + H** on Windows) and say the sentence.
+- Words you say are marked as you go. A word turns red when a later word was heard first. Say it again, alone or with the whole sentence, or type it into the field.
+- Case, punctuation and hyphens do not count. Numbers, units, abbreviations and anything your skip rules fill in never hold you up.
+- Turn on dictation (**Alt + D**) as well to hear a sentence and say it from memory.
+- Spoken sentences do not change your typing progress, speed or accuracy. The words are checked, not your pronunciation.
+- Type Papers never uses the microphone itself. Your system's dictation does, under its own privacy terms: Win + H sends your voice to Microsoft, and Mac settings show whether dictation runs on your device.
 - **Voices.** Choose a system voice, or pick one of the optional **Kokoro natural voices** listed below them. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. If the download fails, the system voice is used instead. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
 
 #### Look up and learn words
@@ -210,6 +220,7 @@ Other writing tools:
 | Ctrl + Space | Replay sentence |
 | Alt + L | Read aloud from here |
 | Alt + D | Dictation on/off |
+| Alt + Enter | Speak instead of typing |
 | Alt + H | Reveal current word |
 | Alt + W | Look up word |
 | Alt + T | Translation |
