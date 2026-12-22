@@ -36,6 +36,7 @@ Reading a good paper shows you what strong academic writing looks like. Typing i
 | 🎧 **Listen as you go** | Hear each sentence, take dictation, or have the whole paper read aloud with offline Kokoro natural voices. |
 | 📒 **Keep the words that matter** | Words you mistype and phrases you highlight in grey collect in one word notebook with context and review. |
 | ✍️ **Learn the patterns** | Find reusable academic phrases, imitate real sentences, and review them with spaced repetition. |
+| 🎨 **Comfortable for long sessions** | Five quiet color themes in light and dark, with full control of text size, spacing and width. |
 | 🔒 **Stays on your computer** | Everything runs locally. Only optional translation and the one-time voice download go online. |
 
 The typing workflow is inspired by [TypeWords Articles](https://typewords.cc/articles) and uses adapted TypeWords Vue components.
@@ -71,6 +72,20 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check, a wrong key shows in red without stopping you, and the outline on the left shows how much of each section you have finished. Click a section to jump there. The notes on the right explain the less common words of the current sentence, name its writing pattern when it has one, and list the words you mistyped. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm. The moon or sun button switches between light and dark, and by default the theme matches your system.
 
+### Five quiet color themes
+
+<img src="docs/images/themes.png" width="100%" alt="The same passage in the five color themes, Slate, Graphite, Ivory, Sage and Plum, each in light and dark">
+
+Each theme has a light and a dark version, and an automatic test checks that the text stays readable in all of them.
+
+- **Slate**, the default, is a calm blue-gray.
+- **Graphite** is neutral gray, with color mostly for the text you have typed.
+- **Ivory** looks like warm paper and suits long reading.
+- **Sage** is a soft gray-green.
+- **Plum** is a muted purple.
+
+Click **Aa** in the toolbar to choose one. The same panel sets the text size, spacing, alignment and width while you watch the paper change.
+
 ### Read aloud with natural voices
 
 <img src="docs/images/read-aloud.png" width="100%" alt="Read aloud in progress: the sentence being spoken is orange and the sentences already read are light blue">
@@ -102,7 +117,7 @@ Review due words as context cloze cards built from your own papers.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
 - **Settings** has four pages: Typing, Speech, Words, and Sync and backup. On the Typing page you can ignore capital letters, accept missing spaces, or press Enter between sentences instead of advancing automatically. **Fill in for me** can type numbers, citations and figure references, links and DOIs, simple equations, abbreviations, and punctuation so you can focus on the prose, and an example sentence shows what is left to type.
 - **Citation markers** such as [12], [3, 5–7] or (Smith et al., 2020) are hidden by default and skipped while you type, so they do not break your concentration. A citation that is part of the sentence, as in "shown in [12]", stays. Turn **Hide citation markers** off in **Settings → Typing** to see them again. Speech never reads citation markers, whatever this setting.
-- **Color theme**: the **Reading layout** panel has five quiet themes, Slate (the default), Graphite, Ivory, Sage and Plum. Each has a light and a dark version.
+- **Color theme**: choose Slate, Graphite, Ivory, Sage or Plum in the **Reading layout** panel (the Aa button).
 - **Light or dark**: the moon or sun button in the toolbar switches between light and dark. The **Reading layout** panel also has **System**, which is the default.
 - **Reading layout**: the Aa button opens a panel beside your paper for text size, typeface, line, paragraph and sentence spacing, alignment, and text width. The paper changes as you adjust it. Start from a preset: **Compact**, **Comfortable** (the default), or **Like the paper**, which is serif and justified with sentences running on as paragraphs.
 - **Alt + F** turns on focus mode. Move the pointer to bring back the controls.
