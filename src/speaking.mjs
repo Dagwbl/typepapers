@@ -68,33 +68,58 @@ function align(wanted,heard,costs){
   let [i,j]=end
   while(from[i][j]){
     const [a,b,match]=from[i][j]
-    if(match)for(let k=1;k<=a;k++)found.push(i-k)
+    if(match)for(let k=1;k<=a;k++)found.push({k:i-k,from:j-b,to:j})
     i-=a;j-=b
   }
   return {found,used:end[1]}
 }
-// words: [{word, auto}] as shown on the page; auto words are filled in by the skip rules.
-// heard: tokens() of what was said. Words missed on the way can be said again afterwards.
-// Returns the state of each word ('said', 'missed' or ''), the word to say next and the counts.
-export function listen(words,heard){
+// Finds the words in what was said. Words missed on the way can be said again afterwards.
+function locate(words,heard){
   const wanted=words.flatMap((w,i)=>w.auto?[]:tokens(w.word).map(text=>({text,i})))
   const free=words.map(w=>w.auto||flexible(w.word))
-  const got=new Set()
-  let reach=-1,rest=heard
-  while(rest.length){
+  const got=new Map()  // wanted token -> where in heard
+  let reach=-1,start=0
+  while(start<heard.length){
     const left=wanted.map((_,k)=>k).filter(k=>!got.has(k))
-    const {found,used}=align(left.map(k=>wanted[k].text),rest,left.map(k=>k<reach||free[wanted[k].i]?0:LEAP))
+    const {found,used}=align(left.map(k=>wanted[k].text),heard.slice(start),left.map(k=>k<reach||free[wanted[k].i]?0:LEAP))
     if(!found.length)break
-    for(const f of found){got.add(left[f]);reach=Math.max(reach,left[f])}
-    rest=rest.slice(used)
+    for(const f of found){got.set(left[f.k],{from:start+f.from,to:start+f.to});reach=Math.max(reach,left[f.k])}
+    start+=used
   }
-  const last=reach<0?-1:wanted[reach].i
-  const full=words.map(()=>true)
-  wanted.forEach((t,k)=>{if(!got.has(k))full[t.i]=false})
-  const needed=words.flatMap((w,i)=>free[i]?[]:[i])
-  const complete=needed.length?needed.every(i=>full[i]):heard.length>0
+  const full=words.map(()=>true),spans=words.map(()=>[])
+  wanted.forEach((t,k)=>got.has(k)?spans[t.i].push(got.get(k)):full[t.i]=false)
+  return {words,free,full,spans,last:reach<0?-1:wanted[reach].i,any:heard.length>0}
+}
+// The words a up to b as one sentence.
+function view({words,free,full,spans,last,any},a,b){
+  const ids=words.map((_,i)=>i).slice(a,b),needed=ids.filter(i=>!free[i])
+  const complete=needed.length?needed.every(i=>full[i]):any&&last>=a
   // A word is missed only when a later word has been heard.
-  const states=words.map((w,i)=>complete||i<=last&&(full[i]||free[i])?'said':i<last?'missed':'')
-  const next=states.findIndex((s,i)=>!s&&i>=last&&!words[i].auto)
-  return {states,next,said:needed.filter(i=>full[i]).length,total:needed.length,complete}
+  const states=ids.map(i=>complete||i<=last&&(full[i]||free[i])?'said':i<last?'missed':'')
+  const next=states.findIndex((s,k)=>!s&&k+a>=last&&!words[k+a].auto)
+  const places=ids.flatMap(i=>spans[i])
+  return {states,next,said:needed.filter(i=>full[i]).length,total:needed.length,complete,
+    ended:!!needed.length&&full[needed.at(-1)],
+    from:Math.min(...places.map(p=>p.from)),to:Math.max(0,...places.map(p=>p.to))}
+}
+// words: [{word, auto}] as shown on the page; auto words are filled in by the skip rules.
+// heard: tokens() of what was said.
+// Returns the state of each word ('said', 'missed' or ''), the word to say next and the counts.
+export function listen(words,heard){return view(locate(words,heard),0,words.length)}
+
+// Follows the voice from the current sentence into the ones after it.
+// sentences: the current one first. With only one, it waits there until every word is said.
+// move: how many sentences to go on; from: where in heard the next one begins;
+// missed: the words left behind, or null when the sentence was hardly read at all.
+export function follow(sentences,heard){
+  const found=locate(sentences.flat(),heard)
+  let a=0
+  const views=sentences.map(s=>view(found,a,a+=s.length)),current=views[0]
+  // Dictation may still join or split the last word, so the next sentence starts one word early.
+  if(current.complete)return {current,move:1,from:Math.max(0,current.to-1),missed:[]}
+  // A few words of a later sentence show that the reader has gone on.
+  const move=views.findIndex((v,i)=>i&&v.said>=Math.min(3,Math.max(2,v.total)))
+  if(move<0)return {current,move:0,from:0,missed:[]}
+  return {current,move,from:views[move].from,
+    missed:current.said*3>=current.total?current.states.flatMap((s,i)=>s==='missed'?[i]:[]):null}
 }

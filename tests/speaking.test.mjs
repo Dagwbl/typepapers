@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {tokens,flexible,sounds,listen} from '../src/speaking.mjs'
+import {tokens,flexible,sounds,listen,follow} from '../src/speaking.mjs'
 
 const hear=(sentence,said,auto=[])=>listen(sentence.split(' ').map(word=>({word,auto:auto.includes(word)})),tokens(said))
 const missed=(sentence,said)=>{const r=hear(sentence,said);return sentence.split(' ').filter((_,i)=>r.states[i]==='missed')}
@@ -63,4 +63,37 @@ test('a long sentence stays quick with a long transcript',()=>{
   const began=performance.now()
   hear(s,(s+' ').repeat(4))
   assert.ok(performance.now()-began<400)
+})
+
+const PAPER=['Deep mines expose workers to high rock temperatures.','Ventilation accounts for a large share of the energy used.','A lining that slows the heat flow can reduce this demand.','Expanded perlite is widely used in buildings.']
+const split=s=>s.split(' ').map(word=>({word,auto:false}))
+// Reads word by word, as the page does. Returns the sentences visited and the words missed.
+function read(paper,said,through=true){
+  const heard=tokens(said),log=[]
+  let at=0,from=0
+  for(let n=1;n<=heard.length;n++)for(;at<paper.length;){
+    const f=follow(paper.slice(at,at+(through?3:1)).map(split),heard.slice(from,n))
+    if(!f.move)break
+    log.push([at,f.missed&&f.missed.map(i=>paper[at].split(' ')[i])])
+    at+=f.move;from+=f.from
+  }
+  return {at,log}
+}
+test('a paper read without a pause is followed sentence by sentence',()=>{
+  for(const through of [true,false])assert.deepEqual(read(PAPER,PAPER.join(' '),through),{at:4,log:[[0,[]],[1,[]],[2,[]],[3,[]]]})
+})
+test('reading on never waits for a missed word, but remembers it',()=>{
+  const said=PAPER.join(' ').replace('Ventilation','Generation').replace('demand.','the man')
+  assert.deepEqual(read(PAPER,said),{at:4,log:[[0,[]],[1,['Ventilation']],[2,['demand.']],[3,[]]]})
+})
+test('sentence by sentence, a missed word holds the place',()=>
+  assert.equal(read(PAPER,PAPER.join(' ').replace('Ventilation','Generation'),false).at,1))
+test('a sentence left out is passed, not marked as missed',()=>
+  assert.deepEqual(read(PAPER,[PAPER[0],PAPER[2],PAPER[3]].join(' ')).log.map(([i,m])=>[i,m]),[[0,[]],[1,null],[2,[]],[3,[]]]))
+test('words shared with the next sentence do not move on by themselves',()=>
+  assert.equal(read(PAPER,'deep mines expose workers of the energy').at,0))
+test('following a long rambling transcript stays quick',()=>{
+  const began=performance.now()
+  follow([PAPER[0],PAPER[1],PAPER[2]].map(split),tokens('so what shall we have for lunch today then '.repeat(40)))
+  assert.ok(performance.now()-began<200,String(performance.now()-began))
 })

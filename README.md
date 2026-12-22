@@ -153,8 +153,9 @@ Review due words as context cloze cards built from your own papers.
 
 #### Speak instead of typing
 
-- Press **Alt + Enter** or the microphone button. Then start your computer's dictation (the microphone key on a Mac, **Win + H** on Windows) and say the sentence.
-- Words you say are marked as you go. A word turns red when a later word was heard first. Say it again, alone or with the whole sentence, or type it into the field.
+- Press **Alt + Enter** or the microphone button. Then start your computer's dictation (the microphone key on a Mac, **Win + H** on Windows).
+- **One sentence** waits until you have said every word. **Keep going** follows you through the paper as you read, and never waits. Words you missed stay red, and the **missed** button takes you back to them.
+- Words you say are marked as you go. A word turns red when a later word was heard first. In **One sentence**, say it again, alone or with the whole sentence, or type it into the field.
 - Case, punctuation and hyphens do not count. Numbers, units, abbreviations and anything your skip rules fill in never hold you up.
 - Turn on dictation (**Alt + D**) as well to hear a sentence and say it from memory.
 - Spoken sentences do not change your typing progress, speed or accuracy. The words are checked, not your pronunciation.

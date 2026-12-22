@@ -31,10 +31,11 @@ import {pauseBefore,upcoming} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
 import {DEFAULTS,loadSettings,addRules,removeRule,readingLayout,sidePanels} from './settings.mjs'
+import SegmentedControl from './SegmentedControl.vue'
 import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
-import {listen as listenTo,tokens,flexible} from './speaking.mjs'
+import {listen as listenTo,follow,tokens} from './speaking.mjs'
 import {minutesLeft} from './keywords.mjs'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
@@ -214,6 +215,7 @@ const typedLines=computed(()=>{
   return new Set(sentences.value.flatMap((t,i)=>finished.has(i)||done.has(fingerprint(t))?[i]:[]))
 })
 const pastLines=computed(()=>saying.value?new Set([...typedLines.value,...(run.value.spoken||[])]):typedLines.value)
+const missesOf=id=>(saying.value?run.value.unsaid:run.value.misses)?.[id]
 // Facts for the notes beside the text.
 const sectionNote=computed(()=>{
   const list=sourceRows.value,sec=currentRow.value?.sec
@@ -239,10 +241,12 @@ function refreshLive(){
 // Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
 const shownWords=text=>options.hideCitations?visibleWords(text,citations(text),raisedCitations(text)):visibleWords(text)
 function contextWords(text,missed){return shownWords(text).map(w=>({start:w.start,raised:w.raised,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
-const heard=computed(()=>{
-  const list=shownWords(target.value).map(w=>({...w,auto:!!w.raised||filledIn(w)}))
-  return listenTo(list,saidIt.value?tokens(target.value):tokens(transcript.value).slice(spokenFrom.value))
-})
+// One sentence waits for every word. Without stopping, the next two sentences are listened for as well.
+const spokenList=text=>{const filled=spans(text,options);return shownWords(text).map(w=>({...w,auto:!!w.raised||filledBy(filled,w)}))}
+const followed=computed(()=>follow(
+  sentences.value.slice(index.value,index.value+(options.speakThrough?3:1)).map(spokenList),tokens(transcript.value).slice(spokenFrom.value)))
+const heard=computed(()=>saidIt.value?listenTo(spokenList(target.value),tokens(target.value)):followed.value.current)
+const unsaid=computed(()=>Object.values(run.value.unsaid||{}))
 const words=computed(()=>saying.value&&!reading.value?spokenWords():shownWords(target.value).map(({start,end,word,nextSpace,raised})=>{
   return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,raised,
     current:!raised && typed.value.length>=start && typed.value.length<=end,space:typed.value.length===end,
@@ -258,7 +262,8 @@ function spokenWords(){
     misses:states[i]==='missed'?Object.fromEntries(Array.from({length:word.length},(_,k)=>[k,word[k]])):{}}))
 }
 // A word is dimmed when nothing but symbols is left of it to type.
-const filledIn=({start,word})=>ranges.value.some(([a,b])=>a<=start&&b>start&&(b>=start+word.length||!/[\p{L}\p{N}]/u.test(word.slice(b-start))))
+const filledIn=word=>filledBy(ranges.value,word)
+function filledBy(ranges,{start,word}){return ranges.some(([a,b])=>a<=start&&b>start&&(b>=start+word.length||!/[\p{L}\p{N}]/u.test(word.slice(b-start))))}
 const results=computed(()=>{
   const q=query.value.trim().toLowerCase()
   const found=[]
@@ -736,7 +741,8 @@ function positionSentence(smooth=false){
   main.scrollBy({top:rect.top-area.top-offset,behavior:smooth?'smooth':'instant'})
 }
 function go(i,persist=true,automatic=false){
-  spokenFrom.value=tokens(transcript.value).length
+  spokenFrom.value=carry??tokens(transcript.value).length
+  carry=null
   saidIt.value=false
   clearTimeout(advanceTimer)
   // Sentences passed while speaking are neither typed nor skipped.
@@ -847,7 +853,8 @@ function type(e){
   if(elapsed.value-liveAt>=REST)refreshLive()
   nextTick(followCaret)
 }
-let advanceTimer,echoTimer,echo=false
+let advanceTimer,echoTimer,echo=false,carry=null
+const repeating=ref(false)  // going through the sentences with missed words
 // The microphone also hears the plugin's own voice, and dictation writes that down a moment later.
 watch(speaking,on=>{
   clearTimeout(echoTimer)
@@ -865,29 +872,79 @@ function onSpeech(e){
   // Deleted words may belong to earlier sentences.
   if(echo||count<spokenFrom.value)spokenFrom.value=count
   nextTick(()=>{if(voice.value)voice.value.scrollTop=voice.value.scrollHeight;followCaret()})
-  if(saidIt.value)return finishSpoken()
-  if(!heard.value.complete)return
-  saidIt.value=true
-  const spoken=run.value.spoken||=[]  // attempts saved by older versions have none
-  if(!spoken.includes(index.value))spoken.push(index.value)
-  if(final.value)flash('You reached the end of the passage')
-  queueSave()
-  finishSpoken()
+  hearSentence()
 }
-// Wait for the last words, which dictation may still be writing.
-function finishSpoken(){
+// Moves on when the sentence has been said, taking along words that already belong to the next one.
+function hearSentence(){
+  if(saidIt.value)return
   clearTimeout(advanceTimer)
-  if(!options.autoAdvance||final.value)return
-  const last=target.value.trim().split(/\s+/).at(-1)
-  advanceTimer=setTimeout(()=>{if(saying.value&&saidIt.value)nextSentence(true)},flexible(last)?2000:600)
+  const {current,move,missed}=followed.value
+  if(current.complete){
+    settle([])
+    saidIt.value=true
+    if(final.value)return finishSpeaking()
+    if(options.speakThrough)return moveOn(1)
+    if(options.autoAdvance)advanceTimer=setTimeout(moveOn,500,1)
+  }else if(move){
+    if(missed)settle(missed)
+    moveOn(move)
+  }else if(options.speakThrough&&final.value&&current.ended){
+    // Nothing follows the last sentence, so a pause ends it.
+    advanceTimer=setTimeout(()=>{settle(current.states.flatMap((s,i)=>s==='missed'?[i]:[]));finishSpeaking()},1500)
+  }
 }
+// Remembers that the sentence was said, and which words were missed.
+function settle(missed){
+  const ledger=run.value  // attempts saved by older versions have neither list
+  ledger.spoken||=[]
+  ledger.unsaid||={}
+  if(!ledger.spoken.includes(index.value))ledger.spoken.push(index.value)
+  const list=shownWords(target.value)
+  if(missed.length)ledger.unsaid[index.value]=Object.fromEntries(missed.flatMap(i=>Array.from(list[i].word,(c,k)=>[list[i].start+k,c])))
+  else delete ledger.unsaid[index.value]
+  queueSave()
+}
+function finishSpeaking(){
+  const n=unsaid.value.length
+  flash('End of the passage'+(n?' · '+n+(n===1?' sentence has':' sentences have')+' missed words':''))
+}
+function moveOn(by){
+  if(!saying.value)return
+  if(repeating.value){
+    const next=nextUnsaid()
+    if(next<0){repeating.value=false;return flash('No missed words left')}
+    return go(next,true,true)
+  }
+  if(followed.value.move)carry=spokenFrom.value+followed.value.from
+  go(index.value+by,true,true)
+  hearSentence()
+}
+function nextUnsaid(){
+  const ids=Object.keys(run.value.unsaid||{}).map(Number)
+  return ids.find(i=>i>index.value)??ids[0]??-1
+}
+function repeatMissed(){
+  options.speakThrough=false
+  repeating.value=true
+  go(nextUnsaid())
+}
+watch(()=>options.speakThrough,on=>{
+  // Without stopping, the text stays in view.
+  if(on){mask.value=false;repeating.value=false}
+  nextTick(()=>{focus();if(saying.value)hearSentence()})
+})
+watch(mask,on=>{if(on&&saying.value)options.speakThrough=false})
+// A click must not take the focus from the field, because that ends dictation.
+const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
 function toggleSpeak(){
   stopAudio()
   clearTimeout(advanceTimer)
   saying.value=!saying.value
+  repeating.value=false
   transcript.value=''
   spokenFrom.value=0
   saidIt.value=false
+  if(saying.value&&mask.value)options.speakThrough=false
   nextTick(()=>{focus();positionSentence()})
 }
 function followCaret(){
@@ -1067,7 +1124,7 @@ function apply(){
     </li>
   </ol>
 </aside>
-<main @scroll="closeWordLookup" @wheel.passive="letGo" @pointerdown="letGo" @click="drawer='';focus()" :class="pageLayout.class" :style="pageLayout.style">
+<main @scroll="closeWordLookup" @wheel.passive="letGo" @pointerdown="letGo" @mousedown="keepListening" @click="drawer='';focus()" :class="pageLayout.class" :style="pageLayout.style">
   <div class="typing-article">
     <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>
@@ -1096,7 +1153,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" aria-label="Translation options" @click.stop="consent.showModal()"><Settings2/></button>
               </span>
             </div>
-            <div v-else v-memo="[id===index-1,pastLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,run.misses?.[id]]" role="button" class="line context" :class="{prior:id===index-1,typed:pastLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',run.misses?.[id])" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span></div>{{' '}}
+            <div v-else v-memo="[id===index-1,pastLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,missesOf(id)]" role="button" class="line context" :class="{prior:id===index-1,typed:pastLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',missesOf(id))" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span></div>{{' '}}
           </template>
           </div>
           </template>
@@ -1110,16 +1167,18 @@ function apply(){
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Imitate',currentRow)"/>
 </div>
-<div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}">
+<div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
+  <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
   <Check v-if="ready"/><Mic v-else/>
-  <textarea ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="Say the current sentence with dictation" :placeholder="dictationKey+', then say the sentence'"
+  <textarea ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="Say the current sentence with dictation" :placeholder="dictationKey+', then '+(options.speakThrough?'read on without stopping':'say the sentence')"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
+  <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
   <span class="speak-count" title="Words said in this sentence"><b>{{heard.said}}</b> / {{heard.total}}</span>
   <button title="Back to typing (Alt + Enter)" aria-label="Back to typing" @click="toggleSpeak"><X/></button>
 </div>
 </template>
 <template #footer>
-<footer v-if="target">
+<footer v-if="target" @mousedown="keepListening">
   <div class="footer-left">
     <button v-if="!concise" id="outline-toggle" :class="{selected:panels.outline}" :aria-pressed="!!panels.outline" title="Outline (Alt + O)" @click="togglePanel('outline')"><PanelLeft/></button>
   <div class="hint" role="status">

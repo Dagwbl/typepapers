@@ -10,7 +10,7 @@ export const READY_RULES=Object.freeze([
 const readyRule=text=>READY_RULES.find(r=>r.text===text)
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
+  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,speakThrough:false,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
 
 // Saved choices from the profile, keeping only values of the expected type.
 export function loadSettings(options,values){
@@ -35,10 +35,10 @@ export function addRules(options,text){
 export function switchRule(options,text,on){options.rules=options.rules.map(r=>r.text===text?{...r,on}:r)}
 export function removeRule(options,text){if(!readyRule(text))options.rules=options.rules.filter(r=>r.text!==text)}
 
-// Dictation, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
+// Dictation, the way of speaking, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
 export function resetSettings(options){
-  const {mask,outline,notes,side}=options
-  Object.assign(options,DEFAULTS,{mask,outline,notes,side})
+  const {mask,speakThrough,outline,notes,side}=options
+  Object.assign(options,DEFAULTS,{mask,speakThrough,outline,notes,side})
 }
 
 // Automatic reading: 'off', 'typing' (once typing starts) or 'open' (as soon as a paper opens).
