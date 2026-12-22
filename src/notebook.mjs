@@ -2,6 +2,8 @@
 // Pure helpers so the merging, filtering and context marking can be tested in Node.
 export const GREY='#aaaaaa'
 export const THRESHOLD=3
+// Zotero's annotation colors.
+export const HIGHLIGHT_COLORS=[['#aaaaaa','Grey'],['#ffd400','Yellow'],['#ff6666','Red'],['#5fb236','Green'],['#2ea8e5','Blue'],['#a28ae5','Purple'],['#e56eee','Magenta'],['#f19837','Orange']]
 const MAX_WORDS=8
 
 // Trim punctuation around a highlight, fold case and reject sentences.

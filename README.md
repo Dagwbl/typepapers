@@ -20,7 +20,7 @@ then helps you keep the words, phrases, and sentence patterns you meet along the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/practice-dark.png">
-  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green, and a wrong letter shown in red in the current sentence">
+  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green with a wrong letter in red, and notes on the current sentence's words on the right">
 </picture>
 
 </div>
@@ -69,7 +69,7 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 <img src="docs/images/practice-dark.png" width="100%" alt="Practice view in the dark theme with the outline, typed sentences in green, and a wrong letter in red">
 
-Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check, a wrong key shows in red without stopping you, and the outline on the left shows how much of each section you have finished. Click a section to jump there. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm. The moon or sun button switches between light and dark, and by default the theme matches your system.
+Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check, a wrong key shows in red without stopping you, and the outline on the left shows how much of each section you have finished. Click a section to jump there. The notes on the right explain the less common words of the current sentence, name its writing pattern when it has one, and list the words you mistyped. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm. The moon or sun button switches between light and dark, and by default the theme matches your system.
 
 ### Read aloud with natural voices
 
@@ -95,21 +95,25 @@ Review due words as context cloze cards built from your own papers.
 #### Type the paper
 
 - The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn green with a check. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
+- The **More** menu (the three dots) lists the tools you need less often, with their names and shortcuts.
+- The buttons in the bottom corners show or hide the outline and the sentence notes.
+- **Sentence notes** on the right (Alt + X) show the progress and time left in the section, the sentence's writing pattern, and its less common words with pronunciation and meaning from the offline dictionary. Click a word for its full entry, or the plus sign to add it to your word notebook. The notes appear in windows at least 1180 px wide.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
-- **Practice settings** has tabs for Typing, Audio, Auto-fill, Display, and Data. You can fill punctuation automatically, accept missing spaces, ignore case, or press Enter between sentences instead of advancing automatically. The Auto-fill tab can fill numbers, citations, figure references, links, DOIs, simple equations, and abbreviations so you can focus on the prose.
-- **Citation markers** such as [12], [3, 5–7] or (Smith et al., 2020) are hidden by default and skipped while you type, so they do not break your concentration. A citation that is part of the sentence, as in "shown in [12]", stays. Turn **Hide citation markers** off in Display settings to see them again. Speech never reads citation markers, whatever this setting.
-- **Theme**: the moon or sun button in the toolbar switches between light and dark. Display settings also has **Match system**, which is the default.
+- **Settings** has four pages: Typing, Speech, Words, and Sync and backup. On the Typing page you can ignore capital letters, accept missing spaces, or press Enter between sentences instead of advancing automatically. **Fill in for me** can type numbers, citations and figure references, links and DOIs, simple equations, abbreviations, and punctuation so you can focus on the prose, and an example sentence shows what is left to type.
+- **Citation markers** such as [12], [3, 5–7] or (Smith et al., 2020) are hidden by default and skipped while you type, so they do not break your concentration. A citation that is part of the sentence, as in "shown in [12]", stays. Turn **Hide citation markers** off in **Settings → Typing** to see them again. Speech never reads citation markers, whatever this setting.
+- **Theme**: the moon or sun button in the toolbar switches between light and dark. The **Reading layout** panel also has **System**, which is the default.
+- **Reading layout**: the Aa button opens a panel beside your paper for text size, typeface, line, paragraph and sentence spacing, alignment, and text width. The paper changes as you adjust it. Start from a preset: **Compact**, **Comfortable** (the default), or **Like the paper**, which is serif and justified with sentences running on as paragraphs.
 - **Alt + F** turns on focus mode. Move the pointer to bring back the controls.
 - Your place is saved. Reopen the same PDF through Type Papers to continue at the last accepted character. Whole paper, each section, and highlight sets keep separate bookmarks. Typed sentences are remembered by their content, so progress survives when a plugin update changes how the text is extracted.
-- **Progress syncs between computers** through one Zotero note per paper, tagged *Type Papers Progress*. It is written when you pause, finish, or close the paper, and merged when you open it. Turn it off in **Practice settings → Data**.
+- **Progress syncs between computers** through one Zotero note per paper, tagged *Type Papers Progress*. It is written when you pause, finish, or close the paper, and merged when you open it. Turn it off in **Settings → Sync and backup**.
 - **Edit text** (Alt + E) lets you fix extraction problems or practice a selected range. **Full PDF text** shows everything, including sections the plugin filtered out. Edits apply only to the current tab.
 
 #### Listen and take dictation
 
-- By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in Practice settings. **Ctrl + Space** replays it, and **Esc** stops audio.
-- **Alt + D** hides the sentence for dictation. Hover or press **Alt + H** to reveal the current word.
-- **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. Typing, Esc or the headphones button stops it, and your typing position does not move. Speed and voice are in the Audio settings.
+- By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio.
+- **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
+- **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. Typing, Esc or the headphones button stops it, and your typing position does not move. Speed and voice are in **Settings → Speech** and also apply to single words.
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
 - **Voices.** Choose a system voice, or pick one of the optional **Kokoro natural voices** listed below them. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. If the download fails, the system voice is used instead. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
 
@@ -127,13 +131,13 @@ The notebook button in the toolbar (**Alt + P**) opens one list of the words wor
 - **Words you keep mistyping.** A word joins after three typing mistakes. Right-click a word and choose **Vocabulary → Add to word notebook** to add it at once.
 - **Grey highlights.** Every grey highlight or underline of up to eight words becomes an entry, so you can mark collocations such as *at the expense of* as well as single words. Your annotation comment shows as a note.
 
-Each entry shows the pronunciation and meanings from the offline dictionary, the sentence where you met it with the word marked, and a link back to the PDF page. Filter by source, search, sort, and review due words as context cloze cards. Mark words as mastered or hide them. Hiding never changes your Zotero highlights. The settings button changes the mistake count and the highlight color, and the copy button copies the filtered list as tab-separated text for Anki or a spreadsheet.
+Each entry shows the pronunciation and meanings from the offline dictionary, the sentence where you met it with the word marked, and a link back to the PDF page. Filter by source, search, sort, and review due words as context cloze cards. Mark words as mastered or hide them. Hiding never changes your Zotero highlights. The settings button opens **Settings → Words**, where you choose the mistake count and the highlight color, and the copy button copies the filtered list as tab-separated text for Anki or a spreadsheet.
 
 #### Learn writing patterns
 
-Choose **Writing** (the graduation cap) in the practice tab, or open the **Review** workspace with **Alt + Y**. The workspace has five tabs.
+Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**. The workspace has five tabs.
 
-- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (the chart button, **Alt + B**).
+- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (in the **More** menu, **Alt + B**).
 - **Patterns** (Alt + A) finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
 - **Notebook** (Alt + N) keeps saved sentences, mistakes, and imitations, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
 - **Imitate** (Alt + I) gives you a template from a real sentence. Write your own version and compare the fixed expressions. Text in brackets is a placeholder. The comparison checks wording only, not grammar, meaning, or originality. Save it locally or as a Zotero note tagged *Type Papers Imitation*.
@@ -168,6 +172,7 @@ Other writing tools:
 | Alt + E | Edit text |
 | Alt + S | Choose what to practice (paper, section, highlights) |
 | Alt + O | Outline on/off |
+| Alt + X | Sentence notes on/off |
 | Alt + F | Focus mode |
 | Ctrl + Space | Replay sentence |
 | Alt + L | Read aloud from here |
@@ -195,9 +200,9 @@ Your operating system's own shortcuts may take priority.
 ## Your data and privacy
 
 - Type Papers does not upload your practice history. The plugin itself only goes online for the optional MyMemory translation and the one-time Kokoro voice download. The optional Enpuz shortcut in the right-click menu copies a sentence and opens enpuz.com in your browser. Pasting it there is up to you.
-- Bookmarks, vocabulary, review schedules, and settings are stored in Zotero preferences. Larger learning data is stored in `typepapers-{libraryID}.json` (with a `.bak` copy) in your Zotero profile. These files can contain sentences from your papers and your typed answers. Automatic mistake collection can be turned off in Practice settings.
+- Bookmarks, vocabulary, review schedules, and settings are stored in Zotero preferences. Larger learning data is stored in `typepapers-{libraryID}.json` (with a `.bak` copy) in your Zotero profile. These files can contain sentences from your papers and your typed answers. Automatic mistake collection can be turned off in **Settings → Words**.
 - Local data does not sync between computers. Notes you save to Zotero do sync, following your library's settings. The *Type Papers Progress* note holds sentence fingerprints (short codes, not the text), the number of sentences typed, and where you stopped.
-- **Back up or move your data** in **Practice settings → Data**. **Export backup…** saves everything to one JSON file. **Restore from file…** replaces all Type Papers data on this computer, after first saving the current data as `typepapers-before-restore-{time}.json`. Progress is matched by Zotero item key and library, so restore into a profile that syncs the same libraries.
+- **Back up or move your data** in **Settings → Sync and backup**. **Export…** saves everything to one JSON file. **Restore…** replaces all Type Papers data on this computer, after first saving the current data as `typepapers-before-restore-{time}.json`. Progress is matched by Zotero item key and library, so restore into a profile that syncs the same libraries.
 - Upgrading over earlier versions keeps your data, because the plugin ID has not changed.
 
 ## Known limitations
