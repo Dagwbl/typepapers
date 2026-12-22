@@ -1,21 +1,35 @@
 // TypeWords practice-flow-config.ts step templates and seven-word loop adapted for local cards.
 import {extractPattern,dayKey} from './study.mjs'
 import {fingerprint} from './session.mjs'
-export const modes={meet:'New word',recall:'Meaning',cloze:'Fill the blank',dictation:'Hear and spell',say:'Say it',spell:'Spell from definition',reverse:'Chinese cue',followWrite:'Copy'}
+export const modes={meet:'New word',recall:'Meaning',produce:'Recall the word',cloze:'Fill the blank',dictation:'Hear and spell',say:'Say it',spell:'Spell from definition',reverse:'Chinese cue',followWrite:'Copy'}
 // Good reviews in a row. Older schedules have no streak; their interval tells how far the word got.
 export const streakOf=state=>state?.streak??((state?.days||0)>=5?2:(state?.days||0)>=2?1:0)
 // The card follows why the word is in the notebook and how well it is known, like Anki and Eudic:
 // recognise a new word in its sentence first, produce it only once it is known, never type what is on screen.
-export function stepFor(card){
+// Card options (Settings → Words): which side is the front, and whether a known word is typed or flipped.
+export function stepFor(card,{front='word',answer='type'}={}){
   if(card.spoken)return 'say'
   if(card.typed)return 'dictation'
   if(!card.state?.reviews)return 'meet'
-  return streakOf(card.state)>=2?'cloze':'recall'
+  if(streakOf(card.state)>=2)return answer==='flip'?'produce':'cloze'
+  if(front==='meaning')return 'produce'
+  if(front==='both')return card.state.reviews%2?'produce':'recall'
+  return 'recall'
 }
-export function wordFlow(cards){
-  return cards.map(c=>{const step=stepFor(c);return {...c,step,id:c.id+':'+step}})
+export function wordFlow(cards,options){
+  return cards.map(c=>{const step=stepFor(c,options);return {...c,step,id:c.id+':'+step}})
 }
-export function reviewFlow(cards){return wordFlow(cards)}
+// New words are introduced a few a day, like Anki's new cards per day; reviews of known words are never held back.
+export function dailyWords(items,now,left=Infinity){
+  const list=due(items,now),out=[]
+  let fresh=0
+  for(const v of list){
+    if(v.state?.reviews)out.push(v)
+    else if(fresh<left){fresh++;out.push(v)}
+  }
+  return out
+}
+export function reviewFlow(cards,options){return wordFlow(cards,options)}
 export function flow(cards,mode){
   return cards.map(card=>({...card,step:mode,id:card.id+':'+mode}))
 }

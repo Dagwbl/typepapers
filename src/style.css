@@ -702,3 +702,9 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .icon9:disabled{opacity:.4;cursor:default}
 .notice9{display:flex;align-items:center;gap:10px;margin:2px 0 6px;font:13px var(--ui);color:var(--soft)}
 .notice9 button{padding:2px 8px;font:600 13px var(--ui);color:var(--accent);background:none}
+.mean9{display:flex;flex-direction:column;gap:4px;align-items:center}
+.mean9 p{margin:0;font:22px/1.5 var(--ui);color:var(--ink)}
+.mean9 .en9{font:italic 17px/1.5 var(--serif);color:var(--soft)}
+.gap9{letter-spacing:.08em;color:var(--accent);font-weight:600}
+.peek9{margin-top:12px;background:none;border:1px dashed var(--line);color:var(--soft);font:14px var(--ui);padding:6px 14px;border-radius:999px}
+.peek9 small{margin-left:8px;opacity:.7}

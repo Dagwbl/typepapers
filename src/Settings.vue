@@ -166,6 +166,14 @@ defineExpose({open})
       </template>
 
       <template v-else-if="page==='words'">
+        <h4>Word cards</h4>
+        <div class="pref-group">
+          <SettingRow title="Front of the card" hint="Word: see the word, recall its meaning. Meaning: see the meaning, recall the word. Both: alternate between the two."><SegmentedControl label="Front of the card" v-model="options.cardFront" :choices="[['word','Word'],['meaning','Meaning'],['both','Both']]"/></SettingRow>
+          <SettingRow title="Once you know a word" hint="After two good reviews in a row: type it into the blank in its sentence, or keep flipping cards and rate yourself."><SegmentedControl label="Once you know a word" v-model="options.cardAnswer" :choices="[['type','Type it'],['flip','Flip and rate']]"/></SettingRow>
+          <SettingRow title="Sentence on the front" hint="Tap to show keeps it hidden until you click it or press S. The back always shows it."><SegmentedControl label="Sentence on the front" v-model="options.cardSentence" :choices="[['show','Show'],['tap','Tap to show'],['hide','Hide']]"/></SettingRow>
+          <SettingRow title="Meaning"><SegmentedControl label="Meaning" v-model="options.cardMeaning" :choices="[['both','Chinese and English'],['zh','Chinese'],['en','English']]"/></SettingRow>
+          <SettingRow title="New words a day" hint="Reviews of words you have already seen are never held back."><span class="stepper"><button aria-label="Fewer new words" :disabled="options.newWords<=0" @click="step('newWords',-5,0,200)"><Minus/></button><output>{{options.newWords}}</output><button aria-label="More new words" :disabled="options.newWords>=200" @click="step('newWords',5,0,200)"><Plus/></button></span></SettingRow>
+        </div>
         <h4>From typing</h4>
         <div class="pref-group">
           <SettingRow toggle title="Collect words I mistype" hint="Kept on this computer for review." v-model="options.collectWrong"/>

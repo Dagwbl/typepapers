@@ -6,18 +6,26 @@ import {makeCloze,matchesAnswer,schedule,dayKey} from './study.mjs'
 import {resolveWordLookup} from './dictionary.mjs'
 import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
-import {Mic,Volume2,Undo2,CheckCheck,Trash2,ExternalLink} from 'lucide-vue-next'
+import {Mic,Volume2,Undo2,CheckCheck,Trash2,ExternalLink,Settings2,CalendarClock} from 'lucide-vue-next'
 const props=defineProps({bridge:Object,example:Function,options:Object})
 // Reading a word on its own follows "Pronounce words"; cards whose question is the sound always speak.
 const sound=()=>props.options?.wordSound!==false
-const emit=defineEmits(['finish','speak','stop','refresh'])
+const emit=defineEmits(['finish','speak','stop','refresh','settings'])
 const {session,currentItem:card,isComplete,init,applyCache,markWrong,completeCurrent,snapshot}=usePracticeSentenceSession()
 const guess=ref(''),checked=ref(false),correct=ref(false),data=ref(null),context=ref(''),field=ref(),error=ref(''),busy=ref(false)
 const group=ref(''),scheduled=ref(false),name=ref(''),known=ref(''),root=ref()
 // Meet and Meaning cards are flipped and rated, like Anki: nothing is typed while the word is on screen.
-const flips=computed(()=>card.value?.step==='meet'||card.value?.step==='recall')
+const flips=computed(()=>['meet','recall','produce'].includes(card.value?.step))
+// Recall the word: the meaning is the question and the word the answer, so it is read on the back.
+const reverse=computed(()=>card.value?.step==='produce')
+const opt=computed(()=>props.options||{})
+// Sentence on the front: shown, behind a tap (like an Anki hint), or hidden. The back always has it.
+const peek=ref(false)
+const sentence=computed(()=>!!context.value&&(checked.value||opt.value.cardSentence!=='tap'&&opt.value.cardSentence!=='hide'||peek.value&&opt.value.cardSentence==='tap'))
 const meaning=computed(()=>(data.value?.[1]||'').split('\n').filter(Boolean).slice(0,3))
 const english=computed(()=>(data.value?.[2]||'').split('\n')[0])
+const shownMeaning=computed(()=>opt.value.cardMeaning==='en'&&english.value?[]:meaning.value)
+const shownEnglish=computed(()=>opt.value.cardMeaning==='zh'&&meaning.value.length?'':english.value)
 const hint=computed(()=>meaning.value[0]||english.value)
 const store=computed(()=>props.bridge.library.journal)
 const gap=computed(()=>makeCloze({phrase:card.value?.answer,context:context.value||card.value?.answer||''}))
@@ -63,7 +71,7 @@ onBeforeUnmount(suspend)
 async function prepare(){
   const id=++token,c=card.value
   emit('stop')
-  data.value=null;context.value=c?.context||'';trying.value=false;said.value=''
+  data.value=null;context.value=c?.context||'';trying.value=false;said.value='';peek.value=false
   if(!c)return
   busy.value=true
   try{
@@ -77,7 +85,7 @@ async function prepare(){
       // A blank needs a sentence; without one the word is recalled from its meaning or its sound.
       if(c.step==='cloze'&&!gap.value.before&&!gap.value.after)c.step=entry?.[1]?'reverse':'dictation'
     }
-    if(!checked.value&&(flips.value&&sound()||c.step==='say'||c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
+    if(!checked.value&&(flips.value&&!reverse.value&&sound()||c.step==='say'||c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
   }finally{
     if(id===token){busy.value=false;nextTick(()=>(flips.value?root.value:field.value)?.focus())}
   }
@@ -96,6 +104,7 @@ function start(key,label,items,review=false,cached=null){
 function flip(answer='yes'){
   if(checked.value||busy.value||!card.value||!active)return
   known.value=answer;correct.value=answer==='yes';checked.value=true
+  if(reverse.value&&sound())emit('speak',card.value.answer)
   root.value?.focus();save()
 }
 function check(reveal=false){
@@ -139,13 +148,16 @@ function undo(){
 function retire(status){
   const c=card.value
   if(!active||!c||c.kind!=='word')return
-  remember(c,status==='mastered'?'mastered '+c.answer:'removed '+c.answer)
-  props.bridge.library.rate(c.answer,status,c.state||{})
+  remember(c,{mastered:'mastered ',ignored:'removed ',skip:'skipped '}[status]+c.answer)
+  // Skip moves the due date to tomorrow morning and leaves the rest of the schedule, like Anki's Bury.
+  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);tomorrow.setHours(4,0,0,0)
+  if(status==='skip')props.bridge.library.rate(c.answer,'active',{...(c.state||{}),due:tomorrow.getTime()})
+  else props.bridge.library.rate(c.answer,status,c.state||{})
   const base=c.id.split('~')[0].split(':')[0]
   for(let i=session.items.length-1;i>session.index;i--)if(session.items[i].id.split('~')[0].split(':')[0]===base)session.items.splice(i,1)
   completeCurrent()
   guess.value='';checked.value=correct.value=false;known.value=''
-  say(status==='mastered'?'Marked as mastered. It leaves your reviews.':'Removed. Find it under Hidden in the notebook.')
+  say({mastered:'Marked as mastered. It leaves your reviews.',ignored:'Removed. Find it under Hidden in the notebook.',skip:'Skipped until tomorrow.'}[status])
   save();prepare()
   if(isComplete.value)emit('refresh')
 }
@@ -175,7 +187,7 @@ function advance(grade){
     }
     if(!ok){error.value='This card changed elsewhere. Its schedule was left unchanged.'}
     if(ok){
-      props.bridge.study.count(dayKey(),{reviews:1})
+      props.bridge.study.count(dayKey(),{reviews:1,...(c.step==='meet'?{newWords:1}:{})})
       c.state=next
     }
   }
@@ -209,7 +221,8 @@ function key(e){
   if(typing&&!checked.value)return
   const n=Number(e.key)
   if(!checked.value&&card.value.step==='meet'&&n>=1&&n<=3){e.preventDefault();flip(['no','unsure','yes'][n-1]);return}
-  if(!checked.value&&card.value.step==='recall'&&(e.key===' '||e.key==='Enter')){e.preventDefault();flip();return}
+  if(!checked.value&&(e.key==='s'||e.key==='S')&&opt.value.cardSentence==='tap'&&context.value){e.preventDefault();peek.value=true;return}
+  if(!checked.value&&(card.value.step==='recall'||card.value.step==='produce')&&(e.key===' '||e.key==='Enter')){e.preventDefault();flip();return}
   if(!checked.value)return
   if(card.value.step==='meet'&&(e.key===' '||e.key==='Enter')){e.preventDefault();rate(meetGrade.value);return}
   if(rating.value&&card.value.step!=='meet'&&n>=1&&n<=4){e.preventDefault();rate(grades[n-1][0]);return}
@@ -228,27 +241,40 @@ defineExpose({start,suspend,save})
 </script>
 <template>
 <section class="exercise9" ref="root" tabindex="-1">
-  <div class="line9"><b>{{name}}</b><button @click="suspend();emit('finish')">Back to Review</button></div>
+  <div class="line9"><b>{{name}}</b><span class="tools9"><button class="icon9" title="Card options" aria-label="Card options" @click="emit('settings')"><Settings2/></button><button @click="suspend();emit('finish')">Back to Review</button></span></div>
   <progress :value="session.index" :max="session.items.length"/>
   <p v-if="error" class="error">{{error}}</p>
   <template v-if="card">
     <div class="deck-meta9"><span class="deck-kind9" :class="card.step">{{card.again?'Again · ':''}}{{modes[card.step]}}</span><small>{{session.index+1}} / {{session.items.length}}</small></div>
-    <!-- Meet and Meaning: the front is the word in your sentence; the back adds what it means. -->
+    <!-- Meet and Meaning: the front is the word in your sentence. Recall the word: the front is its meaning. -->
     <div v-if="flips" class="flash9" :class="{back:checked}">
       <span v-if="busy" class="soft9">Preparing card…</span>
       <template v-else>
-        <b class="head9">{{answer}}</b>
-        <div class="sound9">
-          <small v-if="data?.[0]" class="ipa9">/{{data[0]}}/</small>
-          <button class="icon9" title="Hear it" aria-label="Hear it" @click="emit('speak',answer)"><Volume2/></button>
-          <button class="icon9" :class="{on:trying}" title="Say it to check your pronunciation" aria-label="Say it" @click="trySay"><Mic/></button>
-        </div>
-        <div v-if="trying" class="try9"><textarea ref="tryField" v-model="said" rows="1" :placeholder="listening?'Say the word':({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then say the word'" spellcheck="false" aria-label="What dictation heard"></textarea><b v-if="saidOk" class="success">✓ Heard it</b><small v-else-if="said.trim()">Heard “{{said.trim()}}”. Try again.</small></div>
-        <p v-if="context&&(gap.before||gap.after)" class="ctx9">{{gap.before}}<mark>{{gap.answer}}</mark>{{gap.after}}</p>
-        <p v-else-if="context" class="ctx9">{{context}}</p>
+        <template v-if="reverse&&!checked">
+          <div class="mean9">
+            <p v-for="m in shownMeaning" :key="m" lang="zh">{{m}}</p>
+            <p v-if="shownEnglish" class="en9">{{shownEnglish}}</p>
+            <p v-if="!shownMeaning.length&&!shownEnglish" class="soft9">No dictionary entry. Recall it from the sentence.</p>
+          </div>
+          <p v-if="sentence&&(gap.before||gap.after)" class="ctx9">{{gap.before}}<span class="gap9">{{gap.answer.replace(/\S/g,'_')}}</span>{{gap.after}}</p>
+        </template>
+        <template v-else>
+          <b class="head9">{{answer}}</b>
+          <div class="sound9">
+            <small v-if="data?.[0]" class="ipa9">/{{data[0]}}/</small>
+            <button class="icon9" title="Hear it" aria-label="Hear it" @click="emit('speak',answer)"><Volume2/></button>
+            <button class="icon9" :class="{on:trying}" title="Say it to check your pronunciation" aria-label="Say it" @click="trySay"><Mic/></button>
+          </div>
+          <div v-if="trying" class="try9"><textarea ref="tryField" v-model="said" rows="1" :placeholder="listening?'Say the word':({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then say the word'" spellcheck="false" aria-label="What dictation heard"></textarea><b v-if="saidOk" class="success">✓ Heard it</b><small v-else-if="said.trim()">Heard “{{said.trim()}}”. Try again.</small></div>
+          <template v-if="sentence">
+            <p v-if="gap.before||gap.after" class="ctx9">{{gap.before}}<mark>{{gap.answer}}</mark>{{gap.after}}</p>
+            <p v-else class="ctx9">{{context}}</p>
+          </template>
+        </template>
+        <button v-if="context&&!sentence&&opt.cardSentence==='tap'" class="peek9" @click="peek=true">Show the sentence<small>S</small></button>
         <div v-if="checked" class="back9">
-          <p v-for="m in meaning" :key="m" lang="zh">{{m}}</p>
-          <p v-if="english" class="en9">{{english}}</p>
+          <p v-for="m in shownMeaning" :key="m" lang="zh">{{m}}</p>
+          <p v-if="shownEnglish" class="en9">{{shownEnglish}}</p>
           <p v-if="!data" class="soft9">{{answer.includes(' ')?'No dictionary entry for this collocation. Write its meaning in the highlight comment in Zotero.':'No dictionary entry. Write its meaning in the highlight comment in Zotero.'}}</p>
           <p v-if="card.comment" class="note9">{{card.comment}}</p>
         </div>
@@ -270,6 +296,7 @@ defineExpose({start,suspend,save})
         <button v-if="!flips" class="icon9" title="Hear it again" aria-label="Hear it again" @click="emit('speak',answer)"><Volume2/></button>
         <button class="icon9" :disabled="!history.length" :title="history.length?'Undo '+history.at(-1).label+' (U or Ctrl + Z)':'Nothing to undo'" aria-label="Undo" @click="undo"><Undo2/></button>
         <template v-if="card.kind==='word'">
+          <button v-if="rating" class="icon9" title="Skip until tomorrow" aria-label="Skip until tomorrow" @click="retire('skip')"><CalendarClock/></button>
           <button class="icon9" title="Mastered: I know this word, stop reviewing it" aria-label="Mark as mastered" @click="retire('mastered')"><CheckCheck/></button>
           <button class="icon9" title="Remove from the notebook (it moves to Hidden)" aria-label="Remove from the notebook" @click="retire('ignored')"><Trash2/></button>
         </template>
@@ -282,7 +309,7 @@ defineExpose({start,suspend,save})
         <button @click="flip('unsure')">Not sure<small>2</small></button>
         <button class="primary" @click="flip('yes')">Know it<small>3</small></button>
       </div>
-      <div v-else class="line9 reveal9"><span class="soft9">Recall what it means, then look.</span><button class="primary" :disabled="busy" @click="flip()">Show meaning<small>Space</small></button></div>
+      <div v-else class="line9 reveal9"><span class="soft9">{{reverse?'Say or think of the word, then look.':'Recall what it means, then look.'}}</span><button class="primary" :disabled="busy" @click="flip()">{{reverse?'Show the word':'Show meaning'}}<small>Space</small></button></div>
     </template>
     <form v-else-if="!checked" @submit.prevent="check()">
       <div v-if="card.step==='say'" class="say-field9">

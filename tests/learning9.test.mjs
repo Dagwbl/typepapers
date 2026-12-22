@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {flow,wordFlow,stepFor,streakOf,compareDraft,due,sourceID,patternGroups,passageKey,streak} from '../src/learning.mjs'
+import {flow,wordFlow,stepFor,dailyWords,streakOf,compareDraft,due,sourceID,patternGroups,passageKey,streak} from '../src/learning.mjs'
 import {schedule} from '../src/study.mjs'
 import {spans} from '../src/academic.mjs'
 import {readFileSync} from 'node:fs'
@@ -80,4 +80,18 @@ test('journal partitions libraries, serializes writes, and preserves unreadable 
   assert.equal(bad.error(),true)
   assert.equal(bad.put('entries','x',{}),false)
   assert.equal(files.get('typepapers-3.json'),'bad')
+})
+
+test('card options choose the front and how a known word is answered',()=>{
+  const young={state:{reviews:1,days:2,streak:1}},known={state:{reviews:3,days:12,streak:2}}
+  assert.equal(stepFor(young,{front:'meaning'}),'produce')
+  assert.equal(stepFor(young,{front:'both'}),'produce')
+  assert.equal(stepFor({state:{reviews:2,streak:1}},{front:'both'}),'recall')
+  assert.equal(stepFor(known,{answer:'flip'}),'produce')
+  assert.equal(stepFor({},{front:'meaning'}),'meet')
+})
+test('new words are limited per day but reviews never are',()=>{
+  const items=[{word:'a',state:{}},{word:'b',state:{reviews:2,due:1}},{word:'c'},{word:'d',state:{reviews:1,due:5}}]
+  assert.deepEqual(dailyWords(items,10,1).map(v=>v.word).sort(),['a','b','d'])
+  assert.deepEqual(dailyWords(items,10,0).map(v=>v.word).sort(),['b','d'])
 })
