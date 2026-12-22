@@ -1,20 +1,23 @@
 // TypeWords practice-flow-config.ts step templates and seven-word loop adapted for local cards.
 import {extractPattern,dayKey} from './study.mjs'
 import {fingerprint} from './session.mjs'
-export const modes={mixed:'Mixed',followWrite:'Copy',spell:'Spell from definition',dictation:'Dictation',reverse:'Chinese cue',cloze:'Context cloze',identify:'Self-test',say:'Say it'}
-// A word kept because Speak missed it is practiced by saying it; the rest use the given step.
-export function reviewFlow(cards,mode){
-  return cards.flatMap(c=>flow([c],c.spoken?'say':mode))
+export const modes={meet:'New word',recall:'Meaning',cloze:'Fill the blank',dictation:'Hear and spell',say:'Say it',spell:'Spell from definition',reverse:'Chinese cue',followWrite:'Copy'}
+// Good reviews in a row. Older schedules have no streak; their interval tells how far the word got.
+export const streakOf=state=>state?.streak??((state?.days||0)>=5?2:(state?.days||0)>=2?1:0)
+// The card follows why the word is in the notebook and how well it is known, like Anki and Eudic:
+// recognise a new word in its sentence first, produce it only once it is known, never type what is on screen.
+export function stepFor(card){
+  if(card.spoken)return 'say'
+  if(card.typed)return 'dictation'
+  if(!card.state?.reviews)return 'meet'
+  return streakOf(card.state)>=2?'cloze':'recall'
 }
+export function wordFlow(cards){
+  return cards.map(c=>{const step=stepFor(c);return {...c,step,id:c.id+':'+step}})
+}
+export function reviewFlow(cards){return wordFlow(cards)}
 export function flow(cards,mode){
-  const out=[]
-  const add=(card,step)=>out.push({...card,step,id:card.id+':'+step})
-  if(mode!=='mixed')cards.forEach(c=>add(c,mode))
-  else for(let i=0;i<cards.length;i+=7){
-    const group=cards.slice(i,i+7)
-    for(const step of ['followWrite','dictation','spell'])group.forEach(card=>add(card,step))
-  }
-  return out
+  return cards.map(card=>({...card,step:mode,id:card.id+':'+mode}))
 }
 export function sourceID(pdf,row){
   return pdf+'-'+(row.key||(row.page??'x'))+'-'+fingerprint(row.text)

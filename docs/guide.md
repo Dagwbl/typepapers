@@ -69,7 +69,14 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 - Click a word or press **Alt + W** for offline English and Chinese definitions, pronunciation, and base forms from a built-in dictionary of about 400,000 entries (ECDICT). Some specialist terms are missing.
 - Words you mistype or miss in Speak are counted automatically, and the word notebook (**Alt + P** or **Alt + M**) is the one list of words to learn. Words with fewer mistakes than the threshold wait under **Not added yet** in the notebook's status menu, where you can add one by hand. Today's review and the **Words** tab practice the notebook's words.
-- The **Words** tab (Alt + U) offers copying, spelling from English definitions, dictation, Chinese cues, cloze, self-test, and mixed practice in groups of seven.
+- **How words are practiced.** Like Anki and Eudic, you never type a word while it is on screen. The card follows why the word is in your notebook and how well you know it:
+  - **New word:** the word in your sentence from the paper, read aloud. Choose **Don't know**, **Not sure** or **Know it** (keys 1, 2, 3), then read the meaning, phonetics and your highlight comment. If you knew it but the meaning surprises you, choose **I was wrong**.
+  - **Meaning:** the word in its sentence. Recall what it means, press **Space** to flip, then rate yourself.
+  - **Fill the blank:** after two good reviews in a row, the sentence comes with a blank and the Chinese meaning, and you type the word. Without a sentence, you type it from the Chinese meaning.
+  - **Hear and spell:** words that are only in the notebook because you mistyped them. You hear the word and type it, with nothing on screen to copy.
+  - **Say it:** words Speak kept missing (see below).
+- In review, rate each card **Again**, **Hard**, **Good** or **Easy** (keys 1 to 4; **Space** takes the highlighted one). Each button shows when the word comes back. A card you miss returns before the session ends, up to twice, and the session ends with how many you remembered and how many to see again.
+- The **Words** tab (Alt + U) practices any notebook words with the same cards, without changing review dates.
 - Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
 
 ## Word notebook

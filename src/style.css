@@ -658,3 +658,29 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .say-field9 textarea{flex:1;resize:none;font-size:17px}
 .say-field9 .mic9{border:1px solid var(--line);color:var(--accent);padding:0 16px}
 .nb-hint{margin:10px 24px 0;font-size:13px}
+/* Word cards: flip and rate, like Anki and Eudic. */
+.exercise9:focus{outline:none}
+.deck-meta9{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.deck-meta9 small{color:var(--soft);font:13px var(--ui)}
+.deck-kind9{font:600 12px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.flash9{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:30px 24px 26px;margin:12px 0;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.flash9 .head9{font:600 40px/1.15 var(--serif);overflow-wrap:anywhere}
+.ipa9{font:15px var(--ui);color:var(--soft)}
+.flash9 .ctx9{font:18px/1.65 var(--serif);margin:14px 0 0;max-width:600px;color:var(--ink)}
+.flash9 .ctx9 mark,.cue9 mark{background:none;color:var(--accent);font-weight:600;border-bottom:2px solid var(--accent)}
+.back9{width:100%;max-width:560px;border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:flex;flex-direction:column;gap:4px}
+.back9 p{margin:0;font:17px/1.55 var(--ui);color:var(--ink)}
+.back9 .en9{font:italic 15px/1.5 var(--serif);color:var(--soft)}
+.back9 .note9{margin-top:8px;font:14px/1.5 var(--ui);color:var(--soft);border-left:3px solid var(--line);padding-left:10px;text-align:left}
+.soft9{color:var(--soft)}
+.hint9{display:block;margin-top:12px;font:15px var(--ui);color:var(--soft)}
+.verdict9{color:var(--soft);margin:8px 0}
+.meet9{margin-top:10px}
+.exercise9 .grades button,.exercise9 button.primary{gap:2px}
+.exercise9 .grades button{padding:10px 8px}
+.exercise9 button small{font:11px var(--ui);opacity:.7;margin-left:6px}
+.exercise9 .grades button small{margin-left:0}
+.reveal9{margin-top:10px}
+.exercise9 .grades button{text-transform:none}
+.flash9 .ctx9 mark,.cue9 mark{padding:0 1px;border-radius:0}
+.exercise9 button.primary small{opacity:.8;color:inherit}

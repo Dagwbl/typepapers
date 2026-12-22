@@ -1,17 +1,22 @@
 <!-- TypeWords usePracticeSentenceSession with local speech, ECDICT and review schedules. -->
 <script setup>
-import {ref,computed,nextTick,watch,onBeforeUnmount} from 'vue'
+import {ref,computed,nextTick,watch,onMounted,onBeforeUnmount} from 'vue'
 import {usePracticeSentenceSession} from './usePracticeSentenceSession'
 import {makeCloze,matchesAnswer,schedule,dayKey} from './study.mjs'
 import {resolveWordLookup} from './dictionary.mjs'
-import {modes} from './learning.mjs'
+import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
 import {Mic} from 'lucide-vue-next'
 const props=defineProps({bridge:Object,example:Function})
 const emit=defineEmits(['finish','speak','stop','refresh'])
 const {session,currentItem:card,isComplete,init,applyCache,markWrong,completeCurrent,snapshot}=usePracticeSentenceSession()
 const guess=ref(''),checked=ref(false),correct=ref(false),data=ref(null),context=ref(''),field=ref(),error=ref(''),busy=ref(false)
-const group=ref(''),scheduled=ref(false),name=ref('')
+const group=ref(''),scheduled=ref(false),name=ref(''),known=ref(''),root=ref()
+// Meet and Meaning cards are flipped and rated, like Anki: nothing is typed while the word is on screen.
+const flips=computed(()=>card.value?.step==='meet'||card.value?.step==='recall')
+const meaning=computed(()=>(data.value?.[1]||'').split('\n').filter(Boolean).slice(0,3))
+const english=computed(()=>(data.value?.[2]||'').split('\n')[0])
+const hint=computed(()=>meaning.value[0]||english.value)
 const store=computed(()=>props.bridge.library.journal)
 const gap=computed(()=>makeCloze({phrase:card.value?.answer,context:context.value||card.value?.answer||''}))
 const answer=computed(()=>card.value?.step==='cloze'?gap.value.answer:card.value?.answer)
@@ -24,7 +29,7 @@ function save(){
     active=false;error.value='Another tab changed this review. Reopen Review to resume it.';return
   }
   revision=Date.now()+'-'+Math.random()
-  const value=isComplete.value?null:{...snapshot(key,name.value),revision,scheduled:scheduled.value,guess:guess.value,checked:checked.value,correct:correct.value}
+  const value=isComplete.value?null:{...snapshot(key,name.value),revision,scheduled:scheduled.value,guess:guess.value,checked:checked.value,correct:correct.value,known:known.value}
   if(!store.value.put('sessions',key,value))error.value='Could not save this review.'
   store.value.drain?.().then(()=>{if(store.value.error())error.value='Your progress could not be written to disk.'})
   if(!value)active=false
@@ -56,13 +61,15 @@ async function prepare(){
       const {data:entry}=await resolveWordLookup(c.answer)
       if(id!==token)return
       data.value=entry
-      if(c.step==='cloze'&&c.src&&!c.context)c.context=await props.example(c.src)||''
+      if(c.src&&!c.context)c.context=await props.example(c.src)||''
       if(id!==token)return
       context.value=c.context||''
+      // A blank needs a sentence; without one the word is recalled from its meaning or its sound.
+      if(c.step==='cloze'&&!gap.value.before&&!gap.value.after)c.step=entry?.[1]?'reverse':'dictation'
     }
-    if(!checked.value&&(c.step==='say'||c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
+    if(!checked.value&&(flips.value||c.step==='say'||c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
   }finally{
-    if(id===token){busy.value=false;nextTick(()=>field.value?.focus())}
+    if(id===token){busy.value=false;nextTick(()=>(flips.value?root.value:field.value)?.focus())}
   }
 }
 function start(key,label,items,review=false,cached=null){
@@ -71,23 +78,31 @@ function start(key,label,items,review=false,cached=null){
   group.value=key;name.value=label;scheduled.value=review
   if(cached)applyCache(cached)
   else init(items)
-  guess.value=cached?.guess||'';checked.value=!!cached?.checked;correct.value=!!cached?.correct
+  guess.value=cached?.guess||'';checked.value=!!cached?.checked;correct.value=!!cached?.correct;known.value=cached?.known||''
   active=true;error.value=''
   save();prepare()
 }
+// Meet: Know / Not sure / Don't know, then the back of the card. Meaning: just flip it.
+function flip(answer='yes'){
+  if(checked.value||busy.value||!card.value||!active)return
+  known.value=answer;correct.value=answer==='yes';checked.value=true
+  root.value?.focus();save()
+}
 function check(reveal=false){
+  if(flips.value)return flip()
   if(checked.value||busy.value||!card.value||!active)return
   correct.value=!reveal&&(card.value.step==='say'?heardWord(guess.value,answer.value):matchesAnswer(guess.value,answer.value))
   checked.value=true
   if(!correct.value)markWrong()
-  save()
+  nextTick(()=>root.value?.focus());save()
 }
 function advance(grade){
   const c=card.value
   if(!active||!checked.value||!c)return
   save()
   if(!active)return
-  if(scheduled.value){
+  if(grade==='again')markWrong()
+  if(scheduled.value&&!c.again){
     const lib=props.bridge.library, state=c.state||{},next=schedule(state,grade)
     let ok=true
     if(c.kind==='word'){
@@ -107,58 +122,131 @@ function advance(grade){
     }
   }
   props.bridge.study.count(dayKey(),{cards:1,...(c.step==='cloze'?{cloze:1,cardCloze:1,correct:Number(correct.value)}:{})})
+  // Like Anki's learning steps, a card you missed comes back before the session ends.
+  // Twice is enough in one sitting; after that the review schedule brings it back.
+  const base=c.id.split('~')[0],seen=session.items.filter(i=>i.id.split('~')[0]===base).length
+  if(seen<3&&(grade==='again'||!grade&&!correct.value&&!flips.value))session.items.push({...c,step:c.step==='meet'?'recall':c.step,id:c.id+'~'+session.items.length,again:true})
   completeCurrent()
-  guess.value='';checked.value=correct.value=false
+  guess.value='';checked.value=correct.value=false;known.value=
   save();prepare()
   if(isComplete.value)emit('refresh')
 }
+const firsts=computed(()=>session.items.filter(c=>!c.again))
+const missed=computed(()=>firsts.value.filter(c=>session.wrongIds.includes(c.id)).length)
+// What a rating means for the next review, shown on each button.
+const after=g=>{const d=schedule(card.value?.state||{},g).days;return d?d>=30?Math.round(d/30)+'mo':d+'d':'10m'}
+// A card seen again in the same session was rated already, so it is only practiced.
+const rating=computed(()=>scheduled.value&&!card.value?.again)
+const grades=[['again','Again'],['hard','Hard'],['good','Good'],['easy','Easy']]
+const suggested=computed(()=>correct.value?'good':'again')
+// Meet: what you said decides the rating; you can still say you were wrong.
+const meetGrade=computed(()=>({yes:'good',unsure:'hard',no:'again'})[known.value]||'again')
+function rate(g){advance(rating.value||g==='again'?g:undefined)}
+function key(e){
+  if(!active||!card.value||busy.value||!root.value?.offsetParent||e.ctrlKey||e.metaKey||e.altKey)return
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
+  if(typing&&!checked.value)return
+  const n=Number(e.key)
+  if(!checked.value&&card.value.step==='meet'&&n>=1&&n<=3){e.preventDefault();flip(['no','unsure','yes'][n-1]);return}
+  if(!checked.value&&card.value.step==='recall'&&(e.key===' '||e.key==='Enter')){e.preventDefault();flip();return}
+  if(!checked.value)return
+  if(card.value.step==='meet'&&(e.key===' '||e.key==='Enter')){e.preventDefault();rate(meetGrade.value);return}
+  if(rating.value&&card.value.step!=='meet'&&n>=1&&n<=4){e.preventDefault();rate(grades[n-1][0]);return}
+  // Space takes the highlighted rating, as in Anki.
+  if(rating.value&&(e.key===' '||e.key==='Enter')){e.preventDefault();rate(flips.value?'good':suggested.value);return}
+  if(!rating.value&&(e.key===' '||e.key==='Enter')){e.preventDefault();rate(flips.value&&!correct.value?'again':'good');return}
+  if(!rating.value&&flips.value&&n===1){e.preventDefault();rate('again')}
+}
+onMounted(()=>window.addEventListener('keydown',key))
+onBeforeUnmount(()=>window.removeEventListener('keydown',key))
 function retry(){
-  const items=session.items.filter(c=>session.wrongIds.includes(c.id))
+  const items=firsts.value.filter(c=>session.wrongIds.includes(c.id)).map(c=>({...c,step:c.step==='meet'?'recall':c.step}))
   start('retry','Retry mistakes',items)
 }
 defineExpose({start,suspend,save})
 </script>
 <template>
-<section class="exercise9">
+<section class="exercise9" ref="root" tabindex="-1">
   <div class="line9"><b>{{name}}</b><button @click="suspend();emit('finish')">Back to Review</button></div>
   <progress :value="session.index" :max="session.items.length"/>
   <p v-if="error" class="error">{{error}}</p>
   <template v-if="card">
-    <small>{{session.index+1}} / {{session.items.length}} · {{modes[card.step]}} · {{card.kind}}</small>
-    <div class="cue9">
+    <div class="deck-meta9"><span class="deck-kind9" :class="card.step">{{card.again?'Again · ':''}}{{modes[card.step]}}</span><small>{{session.index+1}} / {{session.items.length}}</small></div>
+    <!-- Meet and Meaning: the front is the word in your sentence; the back adds what it means. -->
+    <div v-if="flips" class="flash9" :class="{back:checked}">
+      <span v-if="busy" class="soft9">Preparing card…</span>
+      <template v-else>
+        <b class="head9">{{answer}}</b>
+        <small v-if="data?.[0]" class="ipa9">/{{data[0]}}/</small>
+        <p v-if="context&&(gap.before||gap.after)" class="ctx9">{{gap.before}}<mark>{{gap.answer}}</mark>{{gap.after}}</p>
+        <p v-else-if="context" class="ctx9">{{context}}</p>
+        <div v-if="checked" class="back9">
+          <p v-for="m in meaning" :key="m" lang="zh">{{m}}</p>
+          <p v-if="english" class="en9">{{english}}</p>
+          <p v-if="!data" class="soft9">{{answer.includes(' ')?'No dictionary entry for this collocation. Write its meaning in the highlight comment in Zotero.':'No dictionary entry. Write its meaning in the highlight comment in Zotero.'}}</p>
+          <p v-if="card.comment" class="note9">{{card.comment}}</p>
+        </div>
+      </template>
+    </div>
+    <div v-else class="cue9">
       <span v-if="busy">Preparing prompt…</span>
-      <span v-else-if="card.step==='cloze'&&(gap.before||gap.after)">{{gap.before}}<mark>{{checked?answer:'____'}}</mark>{{gap.after}}</span>
+      <span v-else-if="card.step==='cloze'&&(gap.before||gap.after)">{{gap.before}}<mark>{{checked?answer:'____'}}</mark>{{gap.after}}<small v-if="card.kind==='word'&&hint" class="hint9" lang="zh">{{hint}}</small></span>
       <span v-else-if="card.step==='say'" class="say9"><b>{{answer}}</b><small v-if="data?.[0]">/{{data[0]}}/</small><small v-if="data?.[1]" lang="zh">{{data[1].split('\n')[0]}}</small><em v-if="context">{{context}}</em></span>
-      <span v-else-if="card.step==='followWrite'||card.step==='identify'">{{answer}}</span>
+      <span v-else-if="card.step==='followWrite'">{{answer}}</span>
       <span v-else-if="card.step==='spell'&&data?.[2]">{{data[2]}}</span>
-      <span v-else-if="card.step==='reverse'&&data?.[1]">{{data[1]}}</span>
-      <span v-else>Listen and type · {{answer?.length}} characters</span>
+      <span v-else-if="card.step==='reverse'&&data?.[1]" lang="zh">{{data[1].split('\n')[0]}}</span>
+      <span v-else>Listen and type · {{answer?.length}} letters<small v-if="card.kind==='word'&&hint" class="hint9" lang="zh">{{hint}}</small></span>
     </div>
     <div class="line9"><small>{{card.source}}</small><button @click="emit('speak',answer)">▶ Hear again</button></div>
-    <form v-if="!checked" @submit.prevent="check()">
+    <template v-if="!checked&&flips">
+      <div v-if="card.step==='meet'" class="grades meet9">
+        <button @click="flip('no')">Don't know<small>1</small></button>
+        <button @click="flip('unsure')">Not sure<small>2</small></button>
+        <button class="primary" @click="flip('yes')">Know it<small>3</small></button>
+      </div>
+      <div v-else class="line9 reveal9"><span class="soft9">Recall what it means, then look.</span><button class="primary" :disabled="busy" @click="flip()">Show meaning<small>Space</small></button></div>
+    </template>
+    <form v-else-if="!checked" @submit.prevent="check()">
       <div v-if="card.step==='say'" class="say-field9">
         <textarea id="answer9" ref="field" v-model="guess" rows="2" :placeholder="sayPrompt" autocomplete="off" spellcheck="false" aria-label="What dictation heard"></textarea>
         <button type="button" class="mic9" title="Start or stop dictation" aria-label="Start or stop dictation" @click="dictate"><Mic/></button>
       </div>
-      <input v-else-if="card.step!=='identify'" id="answer9" ref="field" v-model="guess" placeholder="Type your answer" autocomplete="off" spellcheck="false">
+      <input v-else id="answer9" ref="field" v-model="guess" placeholder="Type your answer" autocomplete="off" spellcheck="false">
       <div class="line9">
-        <button type="button" @click="check(true)">{{card.step==='say'?'Not heard? Show it':'Reveal answer'}}</button>
-        <button class="primary" type="submit" :disabled="busy||(!guess.trim()&&card.step!=='identify')" @click="card.step==='identify'&&(guess=answer)">{{card.step==='identify'?'I remember':'Check answer'}}</button>
+        <button type="button" @click="check(true)">{{card.step==='say'?'Not heard? Show it':"I don't remember"}}</button>
+        <button class="primary" type="submit" :disabled="busy||!guess.trim()">Check answer</button>
       </div>
     </form>
     <div v-else>
-      <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':'Correct'):guess?(card.step==='say'?'Dictation heard · ':'Your answer · ')+guess:'Answer revealed'}}</h3>
-      <p v-if="card.step==='say'&&!correct">Listen again, say it slowly, then rate how it went. Dictation also mishears words that were said well.</p>
-      <p class="cue9">{{answer}}</p>
-      <p v-if="data">{{data[0]}} · {{data[1]||data[2]}}</p>
-      <div class="line9" v-if="scheduled"><button v-for="g in ['again','hard','good','easy']" :key="g" @click="advance(g)">{{g}} · {{schedule(card.state,g).days?schedule(card.state,g).days+'d':'10m'}}</button></div>
-      <button v-else class="primary" @click="advance()">Next →</button>
+      <template v-if="card.step==='meet'">
+        <p class="verdict9">{{({yes:'You know it. Check the meaning above.',unsure:'Read the meaning, then keep going.',no:'Read it once more. It comes back before the session ends.'})[known]}}</p>
+        <div class="line9">
+          <button v-if="known==='yes'" @click="rate('again')">I was wrong</button>
+          <button class="primary" @click="rate(meetGrade)">Next<small>Space</small></button>
+        </div>
+      </template>
+      <template v-else>
+        <template v-if="!flips">
+          <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':'Correct'):guess?(card.step==='say'?'Dictation heard · ':'Your answer · ')+guess:'Answer revealed'}}</h3>
+          <p v-if="card.step==='say'&&!correct">Listen again, say it slowly, then rate how it went. Dictation also mishears words that were said well.</p>
+          <p class="cue9">{{answer}}<small v-if="data?.[0]" class="ipa9"> /{{data[0]}}/</small></p>
+          <p v-if="data&&!(card.kind==='word'&&hint&&card.step!=='spell')" lang="zh">{{(data[1]||data[2]||'').split('\n')[0]}}</p>
+        </template>
+        <div v-if="rating" class="grades">
+          <button v-for="([g,label],i) in grades" :key="g" :class="{primary:g===(flips?'good':suggested)}" @click="rate(g)">{{label}}<small>{{after(g)}} · {{i+1}}</small></button>
+        </div>
+        <div v-else class="line9">
+          <button v-if="flips" @click="rate('again')">Again<small>1</small></button>
+          <span v-else></span>
+          <button class="primary" @click="rate(flips&&!correct?'again':'good')">{{flips?'Got it':'Next'}}<small>Space</small></button>
+        </div>
+      </template>
     </div>
   </template>
   <template v-else-if="isComplete">
     <h2>Session complete</h2>
-    <p>{{session.completedIds.length}} exercises · {{session.wrongIds.length}} missed or revealed</p>
-    <button v-if="session.wrongIds.length" class="primary" @click="retry">Retry mistakes</button>
+    <p>{{firsts.length}} {{firsts.length===1?'card':'cards'}} · {{firsts.length-missed}} remembered · {{missed}} to see again</p>
+    <button v-if="missed" class="primary" @click="retry">Go over the {{missed}} again</button>
   </template>
 </section>
 </template>

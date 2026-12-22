@@ -63,7 +63,8 @@ export function schedule(card={},grade,now=Date.now()){
   const due=new Date(now)
   if(next)due.setDate(due.getDate()+next)
   else due.setMinutes(due.getMinutes()+10)
-  return {days:next,due:due.getTime(),reviews:(card.reviews||0)+1}
+  const run=card.streak??(days>=5?2:days>=2?1:0)
+  return {days:next,due:due.getTime(),reviews:(card.reviews||0)+1,streak:grade==='again'?0:grade==='hard'?run:run+1}
 }
 export function dayKey(date=new Date()){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
