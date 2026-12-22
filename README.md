@@ -20,7 +20,7 @@ then helps you keep the words, phrases, and sentence patterns you meet along the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/practice-dark.png">
-  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green with a wrong letter in red, and notes on the current sentence's words on the right">
+  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green with wrong letters in red, a block cursor on the next letter, and notes on the current sentence's words on the right">
 </picture>
 
 </div>
@@ -31,7 +31,7 @@ Reading a good paper shows you what strong academic writing looks like. Typing i
 
 | | |
 | --- | --- |
-| ⌨️ **Type the real paper** | The whole PDF loads under its own headings, one sentence per line, with live green and red feedback as you type. |
+| ⌨️ **Type the real paper** | The whole PDF loads under its own headings, one sentence per line, with live green and red feedback as you type. The line you are typing stays at one height, like in a typewriter. |
 | 🧭 **Never lose your place** | An outline shows progress per section, and your position syncs between computers through a Zotero note. |
 | 🎧 **Listen as you go** | Hear each sentence, take dictation, or have the whole paper read aloud with offline Kokoro natural voices. |
 | 📒 **Keep the words that matter** | Words you mistype and phrases you highlight in grey collect in one word notebook with context and review. |
@@ -59,7 +59,7 @@ To try an unreleased build, open the latest run on the [Actions tab](https://git
 1. **Open a paper for practice**, from wherever you are in Zotero:
    - **PDF reader:** click the keyboard button next to **Aa** at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
    - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
-2. **Type over the highlighted sentence.** Correct letters turn green. A wrong key stays where you typed it, in red, and you keep going. Press Backspace if you want to fix it. When a sentence is done, the next one starts automatically.
+2. **Type over the highlighted sentence.** Correct letters turn green. The solid block marks the next letter. A wrong key stays where you typed it, in red, and you keep going. Press Backspace if you want to fix it. When a sentence is done, the next one starts automatically and the paper moves up, so your eyes stay in one place.
 3. **Press Alt + K** at any time to see every shortcut.
 
 In the reader, the plugin uses the PDF that is open. In the library, it uses the parent item's best PDF attachment. If the wrong file opens, select the PDF itself.
@@ -68,9 +68,11 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 ### Typing practice with an outline
 
-<img src="docs/images/practice-dark.png" width="100%" alt="Practice view in the dark theme with the outline, typed sentences in green, and a wrong letter in red">
+<img src="docs/images/practice-dark.png" width="100%" alt="Practice view in the dark theme with the outline, typed sentences in green, wrong letters in red, and a block cursor on the next letter">
 
-Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check, a wrong key shows in red without stopping you, and the outline on the left shows how much of each section you have finished. Click a section to jump there. The notes on the right explain the less common words of the current sentence, name its writing pattern when it has one, and list the words you mistyped. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm. The moon or sun button switches between light and dark, and by default the theme matches your system.
+Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check. A wrong key shows in red without stopping you, and stays red after you finish the sentence, so you can look back at your slips. The outline on the left shows how much of each section you have finished. Click a section to jump there. The notes on the right explain the less common words of the current sentence, name its writing pattern when it has one, and list the words you mistyped. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm.
+
+The page works like a typewriter: the line you are typing stays a little above the middle, and the paper glides up under it. The text ahead is softer than the sentence you are typing, so your place is easy to see. The moon or sun button switches between light and dark, and by default the theme matches your system.
 
 ### Five quiet color themes
 
