@@ -76,6 +76,8 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
   - **Hear and spell:** words that are only in the notebook because you mistyped them. You hear the word and type it, with nothing on screen to copy.
   - **Say it:** words Speak kept missing (see below).
 - In review, rate each card **Again**, **Hard**, **Good** or **Easy** (keys 1 to 4; **Space** takes the highlighted one). Each button shows when the word comes back. A card you miss returns before the session ends, up to twice, and the session ends with how many you remembered and how many to see again.
+- Beside the word, the speaker reads it again and the microphone lets you say it: start dictation and the card tells you whether it heard the word.
+- Under each card: the paper's title opens the PDF at the word, **Undo** (U or Ctrl + Z) brings back the last card and its old review date, **Mastered** takes the word out of your reviews, and **Remove** hides it from the notebook (it stays under **Hidden**). Both can be undone.
 - The **Words** tab (Alt + U) practices any notebook words with the same cards, without changing review dates.
 - Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
 

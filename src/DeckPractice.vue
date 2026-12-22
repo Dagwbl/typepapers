@@ -6,7 +6,7 @@ import {makeCloze,matchesAnswer,schedule,dayKey} from './study.mjs'
 import {resolveWordLookup} from './dictionary.mjs'
 import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
-import {Mic} from 'lucide-vue-next'
+import {Mic,Volume2,Undo2,CheckCheck,Trash2,ExternalLink} from 'lucide-vue-next'
 const props=defineProps({bridge:Object,example:Function,options:Object})
 // Reading a word on its own follows "Pronounce words"; cards whose question is the sound always speak.
 const sound=()=>props.options?.wordSound!==false
@@ -46,6 +46,14 @@ watch(guess,()=>{
 const listening=ref(false)
 const system=/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':''
 const sayPrompt=computed(()=>listening.value?'Say the word':({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then say the word')
+// Try saying the word on any flash card: dictation writes into a small field and we say whether it heard it.
+const trying=ref(false),said=ref(''),tryField=ref()
+const saidOk=computed(()=>!!said.value.trim()&&heardWord(said.value,answer.value))
+async function trySay(){
+  trying.value=true;said.value=''
+  await nextTick();tryField.value?.focus()
+  listening.value=!!await props.bridge.dictate?.()
+}
 async function dictate(){
   field.value?.focus()
   await nextTick()
@@ -55,7 +63,7 @@ onBeforeUnmount(suspend)
 async function prepare(){
   const id=++token,c=card.value
   emit('stop')
-  data.value=null;context.value=c?.context||''
+  data.value=null;context.value=c?.context||'';trying.value=false;said.value=''
   if(!c)return
   busy.value=true
   try{
@@ -77,7 +85,7 @@ async function prepare(){
 function start(key,label,items,review=false,cached=null){
   if(active)suspend()
   revision=store.value.read('sessions',key)?.revision
-  group.value=key;name.value=label;scheduled.value=review
+  group.value=key;name.value=label;scheduled.value=review;history.value=[];notice.value=''
   if(cached)applyCache(cached)
   else init(items)
   guess.value=cached?.guess||'';checked.value=!!cached?.checked;correct.value=!!cached?.correct;known.value=cached?.known||''
@@ -100,11 +108,57 @@ function check(reveal=false){
   if(sound()&&card.value.kind==='word'&&['cloze','reverse','spell'].includes(card.value.step))emit('speak',answer.value)
   nextTick(()=>root.value?.focus());save()
 }
+// Undo, as in Anki: each step keeps what it changed, so the last card can be shown again.
+const history=ref([]),notice=ref('')
+let noticeTimer
+function say(text){notice.value=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.value='',4000)}
+function remember(c,label){
+  const lib=props.bridge.library
+  // A phrase's schedule cannot be put back, so its rating is final.
+  if(c.kind==='phrase'&&scheduled.value&&!c.again){history.value=[];return}
+  history.value.push({label,index:session.index,items:[...session.items],wrong:[...session.wrongIds],done:[...session.completedIds],
+    card:{...c,state:c.state&&{...c.state}},word:c.kind==='word'?lib.state(c.answer):null,entry:c.kind==='sentence'?store.value.read('entries',c.key):null})
+  if(history.value.length>50)history.value.shift()
+}
+function undo(){
+  const h=history.value.pop()
+  if(!h||!active)return
+  const lib=props.bridge.library,c=h.card
+  if(c.kind==='word'){
+    if(h.word)lib.rate(c.answer,h.word.status||'active',h.word.state||{})
+    else lib.rate(c.answer,'active',c.state||{})
+  }else if(c.kind==='sentence'&&h.entry)store.value.put('entries',c.key,h.entry)
+  h.items[h.index]=c
+  session.items=h.items
+  session.wrongIds=h.wrong;session.completedIds=h.done;session.index=h.index
+  guess.value='';checked.value=correct.value=false;known.value=''
+  say('Undone: '+h.label)
+  save();prepare()
+}
+// Leave the word out of practice: Mastered keeps it in the notebook as known, Remove hides it there.
+function retire(status){
+  const c=card.value
+  if(!active||!c||c.kind!=='word')return
+  remember(c,status==='mastered'?'mastered '+c.answer:'removed '+c.answer)
+  props.bridge.library.rate(c.answer,status,c.state||{})
+  const base=c.id.split('~')[0].split(':')[0]
+  for(let i=session.items.length-1;i>session.index;i--)if(session.items[i].id.split('~')[0].split(':')[0]===base)session.items.splice(i,1)
+  completeCurrent()
+  guess.value='';checked.value=correct.value=false;known.value=''
+  say(status==='mastered'?'Marked as mastered. It leaves your reviews.':'Removed. Find it under Hidden in the notebook.')
+  save();prepare()
+  if(isComplete.value)emit('refresh')
+}
+function openSource(){
+  const s=card.value?.src
+  if(s?.pdf)props.bridge.library.source(s.pdf,s.page,s.annotation)
+}
 function advance(grade){
   const c=card.value
   if(!active||!checked.value||!c)return
   save()
   if(!active)return
+  remember(c,'rating of '+c.answer)
   if(grade==='again')markWrong()
   if(scheduled.value&&!c.again){
     const lib=props.bridge.library, state=c.state||{},next=schedule(state,grade)
@@ -147,7 +201,10 @@ const suggested=computed(()=>correct.value?'good':'again')
 const meetGrade=computed(()=>({yes:'good',unsure:'hard',no:'again'})[known.value]||'again')
 function rate(g){advance(rating.value||g==='again'?g:undefined)}
 function key(e){
-  if(!active||!card.value||busy.value||!root.value?.offsetParent||e.ctrlKey||e.metaKey||e.altKey)return
+  if(!active||!root.value?.offsetParent)return
+  if((e.key==='z'&&(e.ctrlKey||e.metaKey)||e.key==='u'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)&&history.value.length&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();undo();return}
+  if(!card.value||busy.value||e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.target.closest?.('.try9'))return
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
   if(typing&&!checked.value)return
   const n=Number(e.key)
@@ -181,7 +238,12 @@ defineExpose({start,suspend,save})
       <span v-if="busy" class="soft9">Preparing card…</span>
       <template v-else>
         <b class="head9">{{answer}}</b>
-        <small v-if="data?.[0]" class="ipa9">/{{data[0]}}/</small>
+        <div class="sound9">
+          <small v-if="data?.[0]" class="ipa9">/{{data[0]}}/</small>
+          <button class="icon9" title="Hear it" aria-label="Hear it" @click="emit('speak',answer)"><Volume2/></button>
+          <button class="icon9" :class="{on:trying}" title="Say it to check your pronunciation" aria-label="Say it" @click="trySay"><Mic/></button>
+        </div>
+        <div v-if="trying" class="try9"><textarea ref="tryField" v-model="said" rows="1" :placeholder="listening?'Say the word':({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then say the word'" spellcheck="false" aria-label="What dictation heard"></textarea><b v-if="saidOk" class="success">✓ Heard it</b><small v-else-if="said.trim()">Heard “{{said.trim()}}”. Try again.</small></div>
         <p v-if="context&&(gap.before||gap.after)" class="ctx9">{{gap.before}}<mark>{{gap.answer}}</mark>{{gap.after}}</p>
         <p v-else-if="context" class="ctx9">{{context}}</p>
         <div v-if="checked" class="back9">
@@ -201,7 +263,19 @@ defineExpose({start,suspend,save})
       <span v-else-if="card.step==='reverse'&&data?.[1]" lang="zh">{{data[1].split('\n')[0]}}</span>
       <span v-else>Listen and type · {{answer?.length}} letters<small v-if="card.kind==='word'&&hint" class="hint9" lang="zh">{{hint}}</small></span>
     </div>
-    <div class="line9"><small>{{card.source}}</small><button @click="emit('speak',answer)">▶ Hear again</button></div>
+    <div class="acts9">
+      <button v-if="card.src?.pdf" class="link9" :title="'Open '+(card.source||'the paper')+' at this word'" @click="openSource"><span>{{card.source}}</span><ExternalLink/></button>
+      <small v-else>{{card.source}}</small>
+      <span class="tools9">
+        <button v-if="!flips" class="icon9" title="Hear it again" aria-label="Hear it again" @click="emit('speak',answer)"><Volume2/></button>
+        <button class="icon9" :disabled="!history.length" :title="history.length?'Undo '+history.at(-1).label+' (U or Ctrl + Z)':'Nothing to undo'" aria-label="Undo" @click="undo"><Undo2/></button>
+        <template v-if="card.kind==='word'">
+          <button class="icon9" title="Mastered: I know this word, stop reviewing it" aria-label="Mark as mastered" @click="retire('mastered')"><CheckCheck/></button>
+          <button class="icon9" title="Remove from the notebook (it moves to Hidden)" aria-label="Remove from the notebook" @click="retire('ignored')"><Trash2/></button>
+        </template>
+      </span>
+    </div>
+    <p v-if="notice" class="notice9" role="status">{{notice}}<button v-if="history.length&&!notice.startsWith('Undone')" @click="undo">Undo</button></p>
     <template v-if="!checked&&flips">
       <div v-if="card.step==='meet'" class="grades meet9">
         <button @click="flip('no')">Don't know<small>1</small></button>
@@ -250,7 +324,7 @@ defineExpose({start,suspend,save})
   <template v-else-if="isComplete">
     <h2>Session complete</h2>
     <p>{{firsts.length}} {{firsts.length===1?'card':'cards'}} · {{firsts.length-missed}} remembered · {{missed}} to see again</p>
-    <button v-if="missed" class="primary" @click="retry">Go over the {{missed}} again</button>
+    <div class="line9"><button v-if="history.length" @click="undo"><Undo2/> Undo last card</button><button v-if="missed" class="primary" @click="retry">Go over the {{missed}} again</button></div>
   </template>
 </section>
 </template>

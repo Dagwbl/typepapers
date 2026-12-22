@@ -684,3 +684,21 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .exercise9 .grades button{text-transform:none}
 .flash9 .ctx9 mark,.cue9 mark{padding:0 1px;border-radius:0}
 .exercise9 button.primary small{opacity:.8;color:inherit}
+.sound9{display:flex;align-items:center;gap:6px}
+.icon9{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:50%;background:none;color:var(--accent);border:1px solid var(--line)}
+.icon9:hover,.icon9.on{background:var(--tint)}
+.icon9 svg{width:18px;height:18px}
+.try9{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;margin-top:6px}
+.try9 textarea{flex:1;resize:none;font:15px var(--ui);padding:8px 10px}
+.try9 small,.try9 b{white-space:nowrap}
+.src9{min-height:38px}
+.acts9{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;margin:4px 0}
+.acts9>small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link9{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:4px 0;background:none;color:var(--soft);font:13px var(--ui)}
+.link9 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link9:hover{color:var(--accent)}
+.link9 svg{width:14px;height:14px;flex:none}
+.tools9{display:flex;gap:6px;flex:none}
+.icon9:disabled{opacity:.4;cursor:default}
+.notice9{display:flex;align-items:center;gap:10px;margin:2px 0 6px;font:13px var(--ui);color:var(--soft)}
+.notice9 button{padding:2px 8px;font:600 13px var(--ui);color:var(--accent);background:none}
