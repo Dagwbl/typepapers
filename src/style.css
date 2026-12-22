@@ -1,4 +1,4 @@
-:root{--ui:"Inter Variable","Segoe UI",system-ui,sans-serif;--serif:"Source Serif 4 Variable",Georgia,serif;color-scheme:light dark;--spoken-done:light-dark(#5e9fd8,#8cc3ef);--spoken:light-dark(#b4540a,#f5b545);--bg:light-dark(#f6f8fc,#151924);--paper:light-dark(#fff,#212735);--ink:light-dark(#212c43,#e9edf7);--soft:light-dark(#68768f,#aab6cc);--muted:light-dark(#99a5ba,#818da4);--accent:light-dark(#4166de,#92adff);--line:light-dark(#e1e7f1,#343e52);--tint:light-dark(#eaf0ff,#303c59);--red:light-dark(#d43c51,#ff909f);--bad:light-dark(#ffe1e6,#57313e);--typed:light-dark(#2d7a66,#86d0b8);--ahead:light-dark(#66728a,#a3aec3);--color-article:var(--accent)}
+:root{--ui:"Inter Variable","Segoe UI",system-ui,sans-serif;--serif:"Source Serif 4 Variable",Georgia,serif;color-scheme:light dark;--spoken-done:light-dark(#5e9fd8,#8cc3ef);--spoken:light-dark(#b4540a,#f5b545);--bg:light-dark(#f6f8fc,#151924);--paper:light-dark(#fff,#212735);--ink:light-dark(#212c43,#e9edf7);--soft:light-dark(#68768f,#aab6cc);--muted:light-dark(#99a5ba,#818da4);--accent:light-dark(#4166de,#92adff);--line:light-dark(#e1e7f1,#343e52);--tint:light-dark(#eaf0ff,#303c59);--red:light-dark(#d43c51,#ff909f);--bad:light-dark(#ffe1e6,#57313e);--typed:light-dark(#2d7a66,#86d0b8);--typed-past:light-dark(#4d7b6e,#86ab9f);--ahead:light-dark(#66728a,#a3aec3);--color-article:var(--accent)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 var(--ui)}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -79,7 +79,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .sentence-translate button.provider{font-size:11px;white-space:nowrap;margin-left:4px;color:var(--accent)}
 .sentence-translate.error{color:var(--red)}
 .sentence-translate button{display:inline;padding:2px 8px}
-@media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}#lookup{display:none}}
+@media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}}
 @media(max-width:440px){.hint{font-size:12px}}
 
 .paper-dialog{width:min(94%,680px);max-height:90vh;overflow:auto}
@@ -278,11 +278,11 @@ header.toolbar nav button span{white-space:nowrap}
 .section .line{position:relative;display:block;width:100%;margin:0 0 var(--sentence-gap,.18em);padding:0;font:inherit;line-height:inherit;text-align:left;overflow-wrap:anywhere}
 .section .para>.line:last-child{margin-bottom:0}
 .section .context{color:var(--ahead);cursor:pointer;border-radius:6px;transition:color .12s}
-.section .context.typed{color:var(--typed)}
+.section .context.typed{color:var(--typed-past)}
 .section .context:hover{color:var(--accent)}
 .ln{position:absolute;right:100%;top:0;padding-right:clamp(14px,1.6vw,26px);line-height:inherit;user-select:none;pointer-events:none;white-space:nowrap}
 .ln:before{content:attr(data-n);font:500 12px var(--ui);font-variant-numeric:tabular-nums;color:var(--muted);opacity:.75}
-.context.typed .ln:before{content:"✓ " attr(data-n);color:var(--typed);opacity:1}
+.context.typed .ln:before{content:"✓ " attr(data-n);color:var(--typed-past);opacity:1}
 .sentence .ln:before{color:var(--accent);font-weight:700;opacity:1}
 .invalid .ln:before{color:var(--red)}
 /* The line being typed sits on a strip of paper. */
@@ -527,3 +527,13 @@ footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align
 /* The next space is as narrow as a real one, so it shows as a plain bar under the caret. */
 .word-space.wait::before,.word-space.wait::after{display:none}
 .section .paper-heading.level1+.para>.sentence:first-child{margin-top:.7em}
+/* The hint button only works in dictation. Its place is kept, so the other buttons never move. */
+#reveal:disabled{visibility:hidden}
+.more{position:relative}
+.more-menu{position:absolute;z-index:8;top:calc(100% + 8px);right:0;width:252px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 34px #11214426}
+.more-menu hr{height:1px;margin:6px 10px;border:0;background:var(--line)}
+header.toolbar nav .more-menu button{width:100%;height:36px;padding:0 10px;justify-content:flex-start;gap:11px;font-weight:500;font-size:13.5px;color:var(--ink)}
+.more-menu button svg{color:var(--soft)}
+.more-menu button small{margin-left:auto;font-weight:400}
+header.toolbar nav .more-menu button:focus{background:var(--tint);color:var(--accent);outline:none}
+.more-menu button:focus svg{color:var(--accent)}

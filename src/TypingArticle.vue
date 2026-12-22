@@ -30,6 +30,7 @@ import {prepare,warmUp} from './natural.js'
 import Settings from './Settings.vue'
 import {DEFAULTS,readingLayout} from './settings.mjs'
 import Space from './Space.vue'
+import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
 import {minutesLeft} from './keywords.mjs'
 import TypingWord from './TypingWord.vue'
@@ -783,6 +784,18 @@ const shortcuts=[
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
   ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
 ]
+// Behind the More button. The rest of the toolbar is for tools used while typing.
+const moreTools=computed(()=>[
+  ['Look up current word','Alt+W',BookOpen,lookupCurrent],
+  ['Edit text','Alt+E',PencilLine,edit],
+  null,
+  ['Practice report','Alt+B',ChartColumn,showReport],
+  ['Library vocabulary','Alt+M',SpellCheck,vocabulary],
+  ['Writing practice','Alt+A',GraduationCap,()=>study('Patterns')],
+  ...(bridge.value.library?[['Practice queue','Alt+Q',Library,showQueue]]:[]),
+  null,
+  ['Keyboard shortcuts','Alt+K',Keyboard,()=>help.value.showModal()]
+])
 function key(e){
   if(e.isComposing || menuOpen() || document.querySelector('dialog[open]') || !target.value) return
   const shortcut=shortcuts.find(([binding])=>binding===getShortcutKey(e))
@@ -834,17 +847,10 @@ function apply(){
     <div class="tool-group" role="group" aria-label="This sentence">
       <button id="listen" :class="{selected:reading}" :aria-pressed="reading" :title="reading?'Stop reading aloud (Alt + L)':'Read aloud from this sentence (Alt + L)'" :disabled="!target||mask" @click="listen"><Headphones/></button>
       <button v-if="bridge.library" id="notebook" title="Word notebook (Alt + P)" @click="openNotebook"><BookA/></button>
-      <button id="edit" title="Edit text" @click="edit"><PencilLine/></button>
     </div>
-    <div class="tool-group" role="group" aria-label="Study">
-      <button id="study" title="Writing practice (Alt + A)" @click="study('Patterns')"><GraduationCap/></button>
-      <button id="mistakes" title="Library vocabulary (Alt + M)" @click="vocabulary"><SpellCheck/></button>
-      <button v-if="bridge.library" id="queue" title="Practice queue (Alt + Q)" @click="showQueue"><Library/></button>
-      <button id="report" title="Practice report and today's progress (Alt + B)" @click="showReport"><ChartColumn/></button>
-    </div>
+    <div class="tool-group"><MoreMenu :items="moreTools" @close="focus"/></div>
     <div class="tool-group" role="group" aria-label="Help and settings">
       <button id="theme" :title="dark?'Switch to light theme':'Switch to dark theme'" @click="toggleTheme();focus()"><Sun v-if="dark"/><Moon v-else/></button>
-      <button id="keys" title="Keyboard shortcuts (Alt + K)" @click="help.showModal()"><Keyboard/></button>
       <button id="settings-button" title="Settings" @click="settings.open()"><Settings2/></button>
     </div>
   </nav>
@@ -936,10 +942,9 @@ function apply(){
     <button v-if="speaking&&!reading" title="Stop reading" @click="stop();focus()"><Square/></button>
     <button v-else title="Toggle automatic read-aloud" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><VolumeX v-if="!options.articleSound"/><span v-else class="auto">Auto</span></button>
     <button id="repeat" title="Retry sentence" @click="go(index)"><RotateCcw/></button>
-    <button id="lookup" title="Look up current word (Alt + W)" @click.stop="lookupCurrent"><BookOpen/></button>
     <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
-    <button id="reveal" :disabled="!mask" :class="{selected:mask&&revealed}" :title="mask?'Reveal current word (Alt + H)':'Reveal word (dictation only)'" @click="showWord"><Lightbulb/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
+    <button id="reveal" :disabled="!mask" :class="{selected:mask&&revealed}" :title="mask?'Reveal current word (Alt + H)':'Reveal word (dictation only)'" @click="showWord"><Lightbulb/></button>
   </div>
   <div class="footer-right">
     <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
