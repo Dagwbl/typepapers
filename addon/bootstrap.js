@@ -737,7 +737,8 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         child:!!pdf.parentItem,
         shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
         dictate:()=>systemDictation(win),
-        backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)}
+        backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)},
+        about:{version:pluginVersion,open:url=>{if(/^https:\/\//.test(url))Zotero.launchURL(url)}}
       });
       const {text,blocks,outline} = await readPaper(pdf);
       if (!frame.isConnected) return;

@@ -443,6 +443,18 @@ label.pref{cursor:pointer}
 .swatches .swatch{padding:0;width:20px;height:20px}
 .pref-status{margin:0;padding:12px 16px;font-size:13px;overflow-wrap:anywhere}
 .pref-about{margin:18px 2px 0;font-size:12.5px}
+.about-head{display:flex;align-items:center;gap:16px;margin:4px 2px 18px}
+.about-head img{flex-shrink:0}
+.about-head strong{font-size:17px;letter-spacing:-.3px}
+.about-head small{display:block;margin:1px 0 0;font-weight:400}
+.about-head p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--soft)}
+.pay-codes{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 48px;padding:18px 16px 16px}
+.pay-codes figure{display:grid;justify-items:center;gap:8px;margin:0}
+/* Scanners need dark modules on white, so these two colors stay the same in every theme. */
+.pay-codes svg{width:156px;height:156px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.pay-codes path{fill:#111}
+.pay-codes figcaption{font-size:13px;font-weight:500}
+.pay-codes span{margin-left:4px;font-weight:400;color:var(--soft)}
 @media(max-width:700px){
   dialog.prefs[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .prefs-nav{padding:14px 12px 8px}

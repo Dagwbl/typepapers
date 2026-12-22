@@ -516,7 +516,7 @@ function toggleSkip(text){
   const on=skips(text)
   if(on)removeRule(options,text)
   else addRules(options,text)
-  flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings, What you type.')
+  flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings, Filter.')
 }
 function contextMenu(e,i){
   pausePractice()
@@ -1137,7 +1137,7 @@ function apply(){
     </div>
     <div class="tool-group"><MoreMenu :items="moreTools" @close="focus"/></div>
     <div class="tool-group" role="group" aria-label="Help and settings">
-      <button id="reading-layout" :class="{selected:readingPanel}" :aria-pressed="readingPanel" title="Reading layout: text size, spacing and alignment" @click="toggleReadingPanel()"><ALargeSmall/></button>
+      <button id="reading-layout" :class="{selected:readingPanel}" :aria-pressed="readingPanel" title="Custom layout: text size, spacing, alignment and theme" @click="toggleReadingPanel()"><ALargeSmall/></button>
       <button id="theme" :title="dark?'Switch to light theme':'Switch to dark theme'" @click="toggleTheme();focus()"><Sun v-if="dark"/><Moon v-else/></button>
       <button id="settings-button" title="Settings" @click="settings.open()"><Settings2/></button>
     </div>
@@ -1324,5 +1324,5 @@ function apply(){
   </div>
 </dialog>
 <Settings ref="settings" :options="options" :voices="voices" :voice-status="naturalStatus" :audio-error="audioError" :speaking="speaking" :can-listen="!!target" :sentences="sentences"
-  :backup="bridge.backup" :before-backup="savePracticeData" @open="stop()" @reading="toggleReadingPanel(true)" @listen="play()" @stop="stop()" @close="focus();positionSentence()"/>
+  :backup="bridge.backup" :about="bridge.about" :before-backup="savePracticeData" @open="stop()" @reading="toggleReadingPanel(true)" @listen="play()" @stop="stop()" @close="focus();positionSentence()"/>
 </template>
