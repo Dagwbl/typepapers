@@ -1,5 +1,6 @@
 // Light/dark theme. 'system' follows the OS; the toolbar toggle picks an explicit theme.
 import {ref,computed,watchEffect} from 'vue'
+import {paletteVariables} from './palettes.mjs'
 
 export function resolveTheme(theme,systemDark){
   return theme==='dark'||(theme!=='light'&&systemDark)?'dark':'light'
@@ -14,6 +15,7 @@ export function useTheme(options){
     const root=globalThis.document?.documentElement
     if(!root)return
     root.style.colorScheme=options.theme==='system'?'light dark':options.theme
+    for(const [name,value] of Object.entries(paletteVariables(options.palette)))root.style.setProperty(name,value)
     root.dataset.theme=dark.value?'dark':'light'
   })
   function toggleTheme(){

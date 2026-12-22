@@ -3,6 +3,7 @@
 import {ref,computed,watch,nextTick,onMounted,onUnmounted} from 'vue'
 import {X} from 'lucide-vue-next'
 import SegmentedControl from './SegmentedControl.vue'
+import {PALETTES} from './palettes.mjs'
 import {READING_PRESETS,readingPreset,applyPreset} from './settings.mjs'
 const props=defineProps({options:Object})
 const emit=defineEmits(['close','focus'])
@@ -40,6 +41,13 @@ onUnmounted(()=>window.removeEventListener('resize',measure))
         <path v-else d="M13 8h34M13 14h34M13 20h20M17 29h30M13 35h34"/>
       </svg>{{p.name}}</button>
   </div>
+  <div class="reading-choice reading-theme"><span>Color theme</span>
+    <div class="themes" role="group" aria-label="Color theme">
+      <button v-for="p in PALETTES" :key="p.id" :aria-pressed="options.palette===p.id" @click="options.palette=p.id">
+        <i aria-hidden="true" :style="{background:`light-dark(${p.light.bg},${p.dark.bg})`,'--a':`light-dark(${p.light.accent},${p.dark.accent})`,'--b':`light-dark(${p.light.typed},${p.dark.typed})`}"></i>{{p.name}}</button>
+    </div>
+  </div>
+  <div class="reading-choice reading-mode"><span>Light or dark</span><SegmentedControl label="Light or dark" v-model="options.theme" :choices="[['system','System'],['light','Light'],['dark','Dark']]"/></div>
   <label v-for="[key,name,min,max,step,shown] in sliders" :key="key" class="reading-slider">
     <span>{{name}}</span><output>{{shown}}</output>
     <input type="range" :min="min" :max="max" :step="step" v-model.number="options[key]">
@@ -48,6 +56,5 @@ onUnmounted(()=>window.removeEventListener('resize',measure))
   <div class="reading-choice"><span>Typeface</span><SegmentedControl label="Typeface" v-model="options.serif" :choices="[[false,'Sans serif'],[true,'Serif']]"/></div>
   <div class="reading-choice"><span>Sentences</span><SegmentedControl label="Sentences" v-model="options.sentenceFlow" :choices="[[false,'One per line'],[true,'Paragraph']]"/></div>
   <div class="reading-choice"><span>Alignment</span><SegmentedControl label="Alignment" v-model="options.align" :choices="[['left','Left'],['justify','Justified']]"/></div>
-  <div class="reading-choice reading-theme"><span>Theme</span><SegmentedControl label="Theme" v-model="options.theme" :choices="[['system','System'],['light','Light'],['dark','Dark']]"/></div>
 </aside>
 </template>
