@@ -8,6 +8,8 @@
 
 A free plugin for Zotero 10 and 11 that turns any PDF into sentence-by-sentence typing practice.
 
+**English** · [简体中文](README.zh-CN.md)
+
 [![Latest release](https://img.shields.io/github/v/release/Dagwbl/typepapers?label=release&color=4166de)](https://github.com/Dagwbl/typepapers/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/Dagwbl/typepapers/build.yml?branch=main&label=build)](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml)
 [![Zotero 10 and 11](https://img.shields.io/badge/Zotero-10%20%7C%2011-cc2936)](https://www.zotero.org/)
