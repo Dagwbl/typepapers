@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Type Papers",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Practice academic writing sentence by sentence from local PDFs.",
   "icons": {"48":"content/icon.svg","96":"content/icon.svg"},
   "applications": {"zotero": {
