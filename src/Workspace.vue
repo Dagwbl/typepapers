@@ -2,27 +2,32 @@
 import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
 import {CalendarCheck,NotebookPen,BookMarked,Layers,SpellCheck,X,Star} from 'lucide-vue-next'
 import DeckPractice from './DeckPractice.vue'
-import {modes,flow,reviewFlow,compareDraft,due,patternGroups,sourceID} from './learning.mjs'
+import {flow,wordFlow,dailyWords,compareDraft,due,patternGroups,sourceID} from './learning.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 import {aggregate} from './academic.mjs'
 import {buildNotebook,THRESHOLD,GREY} from './notebook.mjs'
 import {fingerprint} from './session.mjs'
 const props=defineProps({bridge:Object,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String,options:Object})
-const emit=defineEmits(['focus','pause','speak','stop','flash','manage'])
+const emit=defineEmits(['focus','pause','speak','stop','flash','manage','settings'])
 const pages=[['Review',CalendarCheck],['Patterns',Layers],['Notebook',BookMarked],['Imitate',NotebookPen],['Words',SpellCheck]]
 const lib=computed(()=>props.bridge.library),store=computed(()=>lib.value.journal)
 const panel=ref(),deck=ref(),page=ref('Review'),message=ref(''),failure=ref(''),loading=ref(false)
 const goals=ref({}),now=ref(Date.now()),resumeList=ref([])
 const words=ref([]),phrases=ref([]),entries=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
 const drafts=ref([]),marks=shallowRef([])
-const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,spoken:(v.missed||0)>0&&v.missed>=(v.slips??v.errors??0),...(v.example?{context:v.example}:{})})
+// Why the word is kept decides its card: misspoken words are said, words only mistyped are spelled by ear.
+const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,comment:v.comment||'',spoken:(v.missed||0)>0&&v.missed>=(v.slips??v.errors??0),typed:!v.marks&&!v.saved&&(v.errors||0)>0&&(v.errors||0)>(v.missed||0),...(v.example?{context:v.example}:{})})
 const sentenceCard=r=>({id:'sentence/'+r.id,kind:'sentence',key:r.id,answer:r.text,source:r.title,state:r.state})
 const noteCard=n=>({id:'phrase/'+n.key,kind:'phrase',key:n.key,answer:n.phrase,context:n.context,source:n.source,state:n.state})
-const dueWords=computed(()=>due(words.value,now.value).map(wordCard))
+// New words today are capped by Settings → Words → New words a day.
+const newToday=ref(0)
+const newLeft=computed(()=>Math.max(0,(props.options?.newWords??20)-newToday.value))
+const cardOptions=computed(()=>({front:props.options?.cardFront,answer:props.options?.cardAnswer}))
+const dueWords=computed(()=>dailyWords(words.value,now.value,newLeft.value).map(wordCard))
 const duePhrases=computed(()=>due(phrases.value,now.value).map(noteCard))
 const dueSentences=computed(()=>due(entries.value,now.value).map(sentenceCard))
 const daily=computed(()=>{
-  const lists=[reviewFlow(dueWords.value,'spell'),flow(duePhrases.value,'cloze'),flow(dueSentences.value,'dictation')]
+  const lists=[wordFlow(dueWords.value,cardOptions.value),flow(duePhrases.value,'cloze'),flow(dueSentences.value,'dictation')]
   const items=[]
   for(let i=0;i<Math.max(...lists.map(l=>l.length));i++)for(const list of lists)if(list[i])items.push(list[i])
   return items.slice(0,goals.value.cards||10)
@@ -36,6 +41,7 @@ function refresh(){
   resumeList.value=Object.values(s.read('sessions')).filter(c=>c.index<c.items.length)
   for(const phrase of phrases.value)phrase.state=props.bridge.study.read('card.'+phrase.key)
   goals.value=s.read('goals')
+  newToday.value=props.bridge.study.read('day.'+dayKey())?.newWords||0
   now.value=Date.now()
   // The words to learn are the word notebook's: mistyped or misspoken often enough, highlighted, or added.
   words.value=buildNotebook({typed:aggregate(lib.value.vocabulary(),lib.value.state),marks:marks.value,
@@ -123,18 +129,14 @@ function resume(c){
   if(!current){refresh();return}
   start(current.dictId,current.mode,current.items,current.scheduled,current)
 }
-function startWords(items,review=false,mode=wordMode.value){
-  start('words','Vocabulary · '+modes[mode],flow(items.map(wordCard),mode),review)
+// Extra practice uses the same cards as review but leaves review dates unchanged.
+function startWords(items,review=false){
+  const list=review?dailyWords(items,Date.now(),newLeft.value):items
+  start('words',review?'Word review':'Word practice',wordFlow(list.map(wordCard),cardOptions.value),review)
 }
 function reviewNotes(items){open();start('phrases','Phrase review',flow(items.map(noteCard),'cloze'),true)}
-function reviewWords(items,review){
-  open()
-  const cards=items.map(wordCard)
-  if(review)start('words','Word review',reviewFlow(cards,'cloze'),true)
-  else if(cards.every(c=>c.spoken))start('words','Vocabulary · '+modes.say,flow(cards,'say'))
-  else startWords(items,false,wordMode.value)
-}
-const wordMode=ref('mixed'),wordQuery=ref('')
+function reviewWords(items,review){open();startWords(items,review)}
+const wordQuery=ref('')
 const filteredWords=computed(()=>words.value.filter(v=>v.key.includes(wordQuery.value.trim().toLowerCase())))
 const filter=ref('All'),query=ref(''),sentenceMode=ref('followWrite')
 const notebook=computed(()=>(filter.value==='Highlights'?highlights.value:entries.value.filter(r=>filter.value==='All'||r[filter.value])).filter(r=>(r.text+' '+r.title).toLowerCase().includes(query.value.toLowerCase())))
@@ -246,7 +248,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <div class="card9">
         <div class="line9"><h3>Due for review</h3><button id="daily9" class="primary" :disabled="loading||!daily.length" @click="start('daily','Daily review',daily,true)">Start review · {{daily.length}}</button></div>
         <div class="line9">
-          <button :disabled="!dueWords.length" @click="start('words','Word review',reviewFlow(dueWords,'spell'),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
+          <button :disabled="!dueWords.length" @click="start('words','Word review',wordFlow(dueWords,cardOptions),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
           <button :disabled="!duePhrases.length" @click="start('phrases','Phrase review',flow(duePhrases,'cloze'),true)">{{duePhrases.length}} {{duePhrases.length===1?'phrase':'phrases'}}</button>
           <button :disabled="!dueSentences.length" @click="start('sentences','Sentence review',flow(dueSentences,'dictation'),true)">{{dueSentences.length}} {{dueSentences.length===1?'sentence':'sentences'}}</button>
         </div>
@@ -316,14 +318,14 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
     </template>
     <template v-if="page==='Words'">
       <div class="line9"><h2>Vocabulary practice</h2><button @click="panel.close();emit('manage')">Open word notebook</button></div>
-      <div class="line9"><input type="search" v-model="wordQuery" placeholder="Filter notebook words"><select aria-label="Word mode" v-model="wordMode"><option v-for="(label,m) in modes" :value="m" :key="m">{{label}}</option></select>
+      <div class="line9"><input type="search" v-model="wordQuery" placeholder="Filter notebook words">
       <button class="primary" id="words9" :disabled="!filteredWords.length" @click="startWords(filteredWords)">Practice · {{filteredWords.length}}</button></div>
-      <p v-if="wordMode==='mixed'">Copy, hear and spell groups of seven words. Extra practice leaves review dates unchanged.</p>
+      <p>New words are met in their sentence first; known words are recalled from a blank. Extra practice leaves review dates unchanged.</p>
       <p v-if="!filteredWords.length">Your word notebook has no words to learn yet. Highlight words in grey in Zotero, or right-click a word and choose Vocabulary → Add to word notebook.</p>
       <button v-for="v in filteredWords.slice(0,100)" :key="v.word" class="paper-item" @click="startWords([v])"><span>{{v.word}}</span><small>{{[v.marks&&'highlighted',v.errors&&'mistyped '+v.errors+'×',v.missed&&'misspoken '+v.missed+'×',v.saved&&!v.marks&&!v.errors&&!v.missed&&'added'].filter(Boolean).join(' · ')}} · {{v.papers}} {{v.papers===1?'paper':'papers'}}</small>Practice →</button>
     </template>
     <p v-if="page==='Session'&&audioError" class="error">{{audioError}}</p>
-    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Review')"/>
+    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" :options="options" @settings="emit('settings')" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Review')"/>
   </div>
 </dialog>
 </template>

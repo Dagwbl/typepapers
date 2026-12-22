@@ -71,7 +71,24 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 - Click a word or press **Alt + W** for offline English and Chinese definitions, pronunciation, and base forms from a built-in dictionary of about 400,000 entries (ECDICT). Some specialist terms are missing.
 - Words you mistype or miss in Speak are counted automatically, and the word notebook (**Alt + P** or **Alt + M**) is the one list of words to learn. Words with fewer mistakes than the threshold wait under **Not added yet** in the notebook's status menu, where you can add one by hand. Today's review and the **Words** tab practice the notebook's words.
-- The **Words** tab (Alt + U) offers copying, spelling from English definitions, dictation, Chinese cues, cloze, self-test, and mixed practice in groups of seven.
+- **How words are practiced.** Like Anki and Eudic, you never type a word while it is on screen. The card follows why the word is in your notebook and how well you know it:
+  - **New word:** the word in your sentence from the paper, read aloud. Choose **Don't know**, **Not sure** or **Know it** (keys 1, 2, 3), then read the meaning, phonetics and your highlight comment. If you knew it but the meaning surprises you, choose **I was wrong**.
+  - **Meaning:** the word in its sentence. Recall what it means, press **Space** to flip, then rate yourself.
+  - **Fill the blank:** after two good reviews in a row, the sentence comes with a blank and the Chinese meaning, and you type the word. Without a sentence, you type it from the Chinese meaning.
+  - **Hear and spell:** words that are only in the notebook because you mistyped them. You hear the word and type it, with nothing on screen to copy.
+  - **Say it:** words Speak kept missing (see below).
+- A word you type or say right moves to the next card by itself, rated **Good**. Press **U** to undo.
+- In review, rate each card **Again**, **Hard**, **Good** or **Easy** (keys 1 to 4; **Space** takes the highlighted one). Each button shows when the word comes back. A card you miss returns before the session ends, up to twice, and the session ends with how many you remembered and how many to see again.
+- Beside the word, the speaker reads it again and the microphone lets you say it: start dictation and the card tells you whether it heard the word.
+- Under each card: the paper's title opens the PDF at the word, **Undo** (U or Ctrl + Z) brings back the last card and its old review date, **Mastered** takes the word out of your reviews, and **Remove** hides it from the notebook (it stays under **Hidden**). Both can be undone.
+- **Card options** (the sliders button on a card, or **Settings → Words → Word cards**), as in Anki:
+  - **Front of the card:** *Word* (see the word, recall its meaning), *Meaning* (see the meaning and the sentence with a gap, recall the word), or *Both*, alternating.
+  - **Once you know a word:** *Type it* into the blank, or *Flip and rate* only.
+  - **Sentence on the front:** *Show*, *Tap to show* (click it or press **S**, like an Anki hint), or *Hide*. The back always shows it.
+  - **Meaning:** Chinese and English, Chinese only, or English only.
+  - **New words a day** (20 by default). Words you have already seen are never held back.
+- **Skip until tomorrow** (the calendar button) moves a word to tomorrow without changing its schedule, like Anki's Bury.
+- The **Words** tab (Alt + U) practices any notebook words with the same cards, without changing review dates.
 - Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
 
 ## Word notebook

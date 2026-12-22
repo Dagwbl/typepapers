@@ -1,7 +1,7 @@
 <script setup>
 import {watch,computed,ref,nextTick,onUnmounted} from 'vue'
 import {X,ChevronRight,BookOpenCheck,ChartNoAxesColumn,PenLine} from 'lucide-vue-next'
-import {extractPattern,makeCloze,matchesAnswer,schedule,recentDays,totals,dayKey} from './study.mjs'
+import {extractPattern,makeCloze,matchesAnswer,schedule,interval as wait,recentDays,totals,dayKey} from './study.mjs'
 const props=defineProps({bridge:Object,rows:Array,index:Number})
 const emit=defineEmits(['pause','focus','collect','review','library'])
 const panel=ref(),input=ref(),mode=ref('Patterns'),category=ref('All'),error=ref(''),loading=ref(false)
@@ -27,8 +27,7 @@ watch(current,async card=>{
 const blank=computed(()=>current.value?makeCloze(current.value):null)
 const grades=['again','hard','good','easy']
 function interval(grade){
-  const days=schedule(current.value.state,grade).days
-  return days?days+'d':'10m'
+  return wait(current.value.state,grade)
 }
 function refreshDays(){
   weeks.value=recentDays().map(date=>({date,...totals([props.bridge.study?.read('day.'+date)])}))

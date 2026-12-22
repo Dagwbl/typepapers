@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals,week,glance,clock} from '../src/study.mjs'
+import {extractPattern,makeCloze,matchesAnswer,schedule,interval,dayKey,recentDays,totals,week,glance,clock} from '../src/study.mjs'
 
 test('patterns preserve connectors and separate contrasting clauses',()=>{
   const contrast=extractPattern('Although outcomes varied, most participants improved.')
@@ -26,17 +26,24 @@ test('whole-sentence and paraphrase notes still yield a gap',()=>{
   assert.equal(gap.cue,'An alternative approach.')
   assert.equal(gap.answer,'method')
 })
-test('recall ratings schedule in increasing order and reset lapses',()=>{
+test('recall ratings schedule with FSRS in increasing order and reset lapses',()=>{
   const now=new Date(2026,11,31,14).getTime()
   const first=['again','hard','good','easy'].map(g=>schedule({},g,now))
   assert.equal(first[0].due,now+600000)
-  assert.deepEqual(first.map(s=>s.days),[0,1,2,4])
-  assert.equal(dayKey(new Date(first[2].due)),'2027-01-02')
+  assert.deepEqual(first.map(s=>s.days),[0,2,3,8])
+  assert.equal(dayKey(new Date(first[2].due)),'2027-01-03')
   const second=schedule(first[2],'good',first[2].due)
-  assert.equal(second.days,5)
+  assert.ok(second.days>first[2].days*3,'a good review stretches the interval')
   assert.equal(second.reviews,2)
-  assert.equal(schedule(second,'again').days,0)
-  assert.equal(schedule({days:300},'easy').days,365)
+  const lapse=schedule(second,'again',second.due)
+  assert.equal(lapse.days,0)
+  assert.ok(lapse.fsrs.stability<second.fsrs.stability,'forgetting lowers stability')
+  assert.ok(schedule(lapse,'good',lapse.due).days<second.days*2)
+  // A schedule saved before FSRS carries its interval over.
+  const old=schedule({days:300,due:now,reviews:6},'easy',now)
+  assert.ok(old.days>300&&old.days<=3650)
+  assert.equal(interval({},'again',now),'10m')
+  assert.equal(interval({},'good',now),'3d')
   assert.throws(()=>schedule({},'unknown'))
 })
 test('weekly totals use local dates and count empty days',()=>{
@@ -66,4 +73,14 @@ test('live numbers keep their digits, and 100.0% means no slips',()=>{
   assert.equal(glance(10000,9999,60000).accuracy,'99.9')
   assert.equal(glance(1000,970,60000).accuracy,'97.0')
   assert.deepEqual([0,65000,3725000].map(clock),['00:00:00','00:01:05','01:02:05'])
+})
+test('a misspelling is marked letter by letter',async()=>{
+  const {spellDiff}=await import('../src/study.mjs')
+  const r=spellDiff('hydratin','hydration')
+  assert.equal(r.answer.filter(x=>!x.ok).map(x=>x.t).join(''),'o')
+  assert.ok(r.typed.every(x=>x.ok))
+  const s=spellDiff('conductivaty','conductivity')
+  assert.equal(s.typed.filter(x=>!x.ok).map(x=>x.t).join(''),'a')
+  assert.equal(s.answer.filter(x=>!x.ok).map(x=>x.t).join(''),'i')
+  assert.ok(spellDiff('Mitigate','mitigate').answer.every(x=>x.ok))
 })

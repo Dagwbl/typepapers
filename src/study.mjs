@@ -1,3 +1,4 @@
+import {fsrs,generatorParameters,createEmptyCard,Rating,State} from 'ts-fsrs'
 // Match rhetorical signals in source order. Templates preserve the author's wording.
 const rules=[
   ['Contrast', /^(although|even though|whereas|while|despite|in spite of)\s+(.+?),\s+(.+)/i, '[prior finding]', '[contrasting finding]'],
@@ -56,14 +57,34 @@ export function matchesAnswer(guess,answer){
   return norm(guess)===norm(answer)
 }
 
+// Reviews are scheduled with FSRS, the algorithm Anki uses: it estimates how long each card stays
+// in memory (stability) and how hard it is, and brings it back just before it would be forgotten.
+// Learning steps are left to the session, which brings missed cards back before it ends.
+const engine=fsrs(generatorParameters({enable_fuzz:false,enable_short_term:false,maximum_interval:3650}))
+const RATINGS={again:Rating.Again,hard:Rating.Hard,good:Rating.Good,easy:Rating.Easy}
+function memory(card,now){
+  if(card.fsrs)return {...card.fsrs,due:new Date(card.fsrs.due),last_review:card.fsrs.last_review!=null?new Date(card.fsrs.last_review):undefined}
+  const fresh=createEmptyCard(new Date(now))
+  if(!card.reviews)return fresh
+  // Schedules from before FSRS: the last interval stands for how long the card is remembered.
+  const days=Math.max(card.days||0,1),due=card.due||now
+  return {...fresh,state:State.Review,stability:days,difficulty:5,reps:card.reviews,scheduled_days:days,last_review:new Date(due-days*864e5),due:new Date(due)}
+}
 export function schedule(card={},grade,now=Date.now()){
-  const days=card.days||0
-  const next=Math.min(365,({again:0,hard:Math.max(1,Math.round(days*1.2)),good:days?Math.max(3,Math.round(days*2.4)):2,easy:days?Math.max(5,Math.round(days*3.5)):4})[grade])
-  if(!Number.isFinite(next))throw new Error('Unknown grade')
-  const due=new Date(now)
-  if(next)due.setDate(due.getDate()+next)
-  else due.setMinutes(due.getMinutes()+10)
-  return {days:next,due:due.getTime(),reviews:(card.reviews||0)+1}
+  const rating=RATINGS[grade]
+  if(!rating)throw new Error('Unknown grade')
+  const next=engine.next(memory(card,now),new Date(now),rating).card
+  // Again brings the card back in ten minutes, so it is in today's review too.
+  const again=grade==='again',due=again?now+600000:next.due.getTime()
+  const days=again?0:next.scheduled_days
+  const days0=card.days||0,run=card.streak??(days0>=5?2:days0>=2?1:0)
+  return {days,due,reviews:(card.reviews||0)+1,streak:again?0:grade==='hard'?run:run+1,
+    fsrs:{...next,due:next.due.getTime(),last_review:next.last_review?next.last_review.getTime():now}}
+}
+// How long until a rating brings the card back, for the rating buttons.
+export function interval(card,grade,now=Date.now()){
+  const ms=schedule(card,grade,now).due-now,days=Math.round(ms/864e5)
+  return ms<36e5?Math.max(1,Math.round(ms/6e4))+'m':days<1?Math.round(ms/36e5)+'h':days<30?days+'d':days<365?Math.round(days/30)+'mo':(Math.round(days/36.5)/10)+'y'
 }
 export function dayKey(date=new Date()){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
@@ -100,4 +121,22 @@ export function totals(records){
   const result={sentences:0,attempts:0,hits:0,ms:0,cloze:0,correct:0,reviews:0}
   for(const record of records)for(const key of Object.keys(result))result[key]+=record?.[key]||0
   return result
+}
+// Letter-by-letter comparison of a typed answer, like Anki's typed-answer check.
+// Returns the typed letters (ok or wrong) and the answer's letters (ok or missed), aligned by edit distance.
+export function spellDiff(typed='',answer=''){
+  const a=[...typed.trim()],b=[...answer],low=c=>c.toLowerCase()
+  const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i?j?0:i:j))
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(low(a[i-1])===low(b[j-1])?0:1))
+  const typedOut=[],answerOut=[]
+  let i=a.length,j=b.length
+  while(i||j){
+    if(i&&j&&d[i][j]===d[i-1][j-1]+(low(a[i-1])===low(b[j-1])?0:1)){
+      const ok=low(a[i-1])===low(b[j-1])
+      typedOut.unshift({t:a[i-1],ok});answerOut.unshift({t:b[j-1],ok});i--;j--
+    }else if(i&&d[i][j]===d[i-1][j]+1){typedOut.unshift({t:a[i-1],ok:false});i--}
+    else{answerOut.unshift({t:b[j-1],ok:false});j--}
+  }
+  return {typed:typedOut,answer:answerOut}
 }

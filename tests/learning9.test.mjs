@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {flow,compareDraft,due,sourceID,patternGroups,passageKey,streak} from '../src/learning.mjs'
+import {flow,wordFlow,stepFor,dailyWords,streakOf,compareDraft,due,sourceID,patternGroups,passageKey,streak} from '../src/learning.mjs'
+import {schedule} from '../src/study.mjs'
 import {spans} from '../src/academic.mjs'
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
@@ -23,13 +24,27 @@ test('compare imitation signals in order and reject an unchanged draft',()=>{
   assert.ok(result.signals.every(s=>s.found))
   assert.equal(compareDraft(original,pattern,'It remains unclear although we tried.').signals[1].found,false)
 })
-test('mixed word sessions advance through groups of seven',()=>{
-  const items=Array.from({length:8},(_,i)=>({id:String(i)}))
-  const steps=flow(items,'mixed')
-  assert.equal(steps.length,24)
-  assert.equal(new Set(steps.map(x=>x.id)).size,24)
-  assert.equal(steps[7].id,'0:dictation')
-  assert.equal(steps[21].id,'7:followWrite')
+test('word cards follow the reason and how well the word is known',()=>{
+  const steps=wordFlow([
+    {id:'new'},
+    {id:'young',state:{reviews:1,days:2,streak:1}},
+    {id:'known',state:{reviews:3,days:12,streak:2}},
+    {id:'old',state:{reviews:2,days:5}},
+    {id:'typo',typed:true,state:{reviews:4,days:30,streak:3}},
+    {id:'said',spoken:true},
+  ])
+  assert.deepEqual(steps.map(s=>s.step),['meet','recall','cloze','cloze','dictation','say'])
+  assert.equal(new Set(steps.map(s=>s.id)).size,6)
+  assert.equal(stepFor({state:{reviews:3,days:0,streak:0}}),'recall')
+})
+test('good reviews in a row decide when typing starts',()=>{
+  let s=schedule({},'good',0)
+  assert.equal(s.streak,1)
+  s=schedule(s,'hard',0);assert.equal(s.streak,1)
+  s=schedule(s,'good',0);assert.equal(s.streak,2)
+  s=schedule(s,'again',0);assert.equal(s.streak,0)
+  assert.equal(streakOf({days:6}),2)
+  assert.equal(flow([{id:'a'}],'cloze')[0].id,'a:cloze')
 })
 test('daily work uses due dates and consecutive active local dates',()=>{
   assert.equal(due([{state:{due:200}},{state:{}},{state:{due:10}}],100).length,2)
@@ -65,4 +80,18 @@ test('journal partitions libraries, serializes writes, and preserves unreadable 
   assert.equal(bad.error(),true)
   assert.equal(bad.put('entries','x',{}),false)
   assert.equal(files.get('typepapers-3.json'),'bad')
+})
+
+test('card options choose the front and how a known word is answered',()=>{
+  const young={state:{reviews:1,days:2,streak:1}},known={state:{reviews:3,days:12,streak:2}}
+  assert.equal(stepFor(young,{front:'meaning'}),'produce')
+  assert.equal(stepFor(young,{front:'both'}),'produce')
+  assert.equal(stepFor({state:{reviews:2,streak:1}},{front:'both'}),'recall')
+  assert.equal(stepFor(known,{answer:'flip'}),'produce')
+  assert.equal(stepFor({},{front:'meaning'}),'meet')
+})
+test('new words are limited per day but reviews never are',()=>{
+  const items=[{word:'a',state:{}},{word:'b',state:{reviews:2,due:1}},{word:'c'},{word:'d',state:{reviews:1,due:5}}]
+  assert.deepEqual(dailyWords(items,10,1).map(v=>v.word).sort(),['a','b','d'])
+  assert.deepEqual(dailyWords(items,10,0).map(v=>v.word).sort(),['b','d'])
 })

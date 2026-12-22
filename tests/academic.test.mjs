@@ -124,5 +124,5 @@ test('a review card for a misspoken word is checked against what dictation heard
   assert.equal(heardWord('trade off','tradeoff'),true)
   assert.equal(heardWord('it sheds light on','shed light on'),false)
   assert.equal(heardWord('Hydration.','hydration'),true)
-  assert.deepEqual(reviewFlow([{id:'a',spoken:true},{id:'b'}],'cloze').map(c=>c.step),['say','cloze'])
+  assert.deepEqual(reviewFlow([{id:'a',spoken:true},{id:'b'}]).map(c=>c.step),['say','meet'])
 })
