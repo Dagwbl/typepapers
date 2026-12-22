@@ -160,6 +160,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .paper-item small{color:var(--accent)}
 .study-line select{max-width:100%}
 .word.autofill{opacity:.6}
+.raised{font-size:.68em;vertical-align:super;line-height:0;white-space:nowrap}
 
 /* Learning workspace */
 .workspace9{padding:0;width:min(95%,920px);height:min(92vh,865px);overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}

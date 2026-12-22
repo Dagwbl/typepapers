@@ -39,3 +39,11 @@ test('mistakes group, reopen mastered words and respect ignore',()=>{
   recordWrong(words,'study',point,3)
   assert.equal(item.errors,2)
 })
+test('progress saved under an earlier spelling of a word still finds its sentence',async()=>{
+  const {isRow,resumeWithCitations,fingerprint}=await import('../src/session.mjs')
+  const was='The superpl-asticizer was added.',row={text:'The superplasticizer was added.',was}
+  assert.ok(isRow(row,fingerprint(was))&&isRow(row,fingerprint(row.text)))
+  assert.ok(!isRow({text:'Other.'},fingerprint(was)))
+  const point={index:0,id:fingerprint(was),offset:'The superpl-asticizer w'.length,signature:'old'}
+  assert.equal(resumeWithCitations([row],point).input,'The superplasticizer w')
+})

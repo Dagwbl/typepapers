@@ -56,10 +56,32 @@ export function recordWrong(words,word,source,now=Date.now()){
   return entry
 }
 
+// Whether a saved id names this row, also by the spelling an earlier version gave it (row.was).
+export function isRow(row,id){
+  return fingerprint(row.text)===id||row.was!=null&&fingerprint(row.was)===id
+}
+// The two spellings differ only in hyphens. Find the same place in the new one.
+function moveOffset(was,text,offset){
+  let i=0,j=0
+  while(j<offset&&i<text.length){
+    if(was[j]===text[i]){i++;j++}
+    else if(was[j]==='-')j++
+    else if(text[i]==='-')i++
+    else return null
+  }
+  return i
+}
+function resumeFormer(rows,point){
+  const old=resume(rows.map(r=>({key:r.key,text:r.was??r.text})),point)
+  if(!old)return null
+  const {text,was=text}=rows[old.index],offset=moveOffset(was,text,old.offset)
+  return offset==null?null:{...old,input:text.slice(0,offset),offset}
+}
+
 // v0.7 removed numbered citations. Validate the old sentence before mapping
 // its prefix to the visible source. Never guess between duplicate sentences.
 export function resumeWithCitations(rows,point,clean=globalThis.cleanProse){
-  const exact=resume(rows,point)
+  const exact=resume(rows,point)||resumeFormer(rows,point)
   if(exact||!point||point.signature||!clean)return exact
   const legacy=resume(rows.map(r=>({key:r.key,text:clean(r.text)})),point)
   if(!legacy)return null
