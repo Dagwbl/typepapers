@@ -1030,7 +1030,7 @@ function apply(){
     </div>
     <template v-else>
     <div class="tool-group" role="group" aria-label="Listen">
-      <button v-if="speaking" id="play" class="selected" title="Stop the voice (Esc)" @click="stop();focus()"><Square/></button>
+      <button v-if="speaking" id="play" class="selected" title="Stop the voice (Esc)" @click="stop();focus()"><Square fill="currentColor"/></button>
       <button v-else id="play" title="Hear this sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
       <button id="auto-read" :class="{selected:options.articleSound}" title="Read each sentence aloud when you start it" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><AudioLines/></button>
     </div>

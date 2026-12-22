@@ -104,7 +104,7 @@ defineExpose({open})
       </div>
     </section>
     <section>
-      <div class="report-title"><h3>Last 7 days</h3><small>{{weekText}}</small></div>
+      <div class="report-title"><h3>Last 7 days</h3><small v-if="recent.sentences">{{weekText}}</small></div>
       <div v-if="recent.sentences" class="report-charts">
         <DayChart title="Sentences typed" :days="chart('sentences')" :active="picked" @pick="picked=$event"/>
         <DayChart title="Words per minute" line :days="chart('speed')" :active="picked" @pick="picked=$event"/>
