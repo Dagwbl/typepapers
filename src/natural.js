@@ -1,5 +1,6 @@
 import {ref} from 'vue'
 import {trimSilence} from './passage.mjs'
+import {answerCache} from './model-files.js'
 
 // Optional Kokoro neural voices. Values in settings.voice start with "kokoro:".
 export const NATURAL_PREFIX = 'kokoro:'
@@ -42,7 +43,13 @@ function addWorker() {
   const slot = {worker: new Worker(new URL('kokoro/worker.js', document.baseURI), {type: 'module'}), ready: false, job: null}
   workers.push(slot)
   slot.worker.onmessage = ({data}) => {
-    if (data.type === 'cache') { answerCache(slot.worker, data); return }
+    if (data.type === 'cache') {
+      answerCache(slot.worker, data, () => {
+        downloading.value = true
+        status.value = 'Downloading natural voice (one time)'
+      })
+      return
+    }
     if (data.type === 'progress') {
       percent.value = Math.floor(100 * data.loaded / data.total)
       status.value = `Downloading natural voice (one time) · ${percent.value}%`
@@ -106,36 +113,6 @@ export function boost(on) {
     }
     if (first) { workers = [first]; pump() }
   }, 60000)
-}
-
-// Model and voice files live in the Zotero profile, read through IOUtils.
-// Without IOUtils (a plain browser) nothing is stored and files download again.
-const store = globalThis.IOUtils && globalThis.PathUtils?.profileDir
-  ? PathUtils.join(PathUtils.profileDir, 'typepapers-kokoro') : null
-async function fileFor(key) {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))
-  return PathUtils.join(store, Array.from(hash, b => b.toString(16).padStart(2, '0')).join(''))
-}
-async function answerCache(worker, {op, id, key, data}) {
-  let reply = null
-  try {
-    if (store && op === 'get') {
-      const path = await fileFor(key)
-      if (await IOUtils.exists(path)) reply = (await IOUtils.read(path)).buffer
-    } else if (store && op === 'put') {
-      const path = await fileFor(key)
-      await IOUtils.makeDirectory(store, {ignoreExisting: true})
-      await IOUtils.write(path, new Uint8Array(data), {tmpPath: path + '.part'})
-    }
-  } catch (err) {
-    console.warn('Type Papers natural voice cache', err)
-    reply = null
-  }
-  if (op === 'get' && !reply && key.endsWith('.onnx')) {
-    downloading.value = true
-    status.value = 'Downloading natural voice (one time)'
-  }
-  worker.postMessage({type: 'cache-reply', id, data: reply}, reply ? [reply] : [])
 }
 
 // Split at clause breaks so the first part of a long sentence plays sooner.

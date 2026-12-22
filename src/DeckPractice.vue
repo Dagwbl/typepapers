@@ -6,6 +6,9 @@ import {makeCloze,matchesAnswer,schedule,interval,dayKey,spellDiff} from './stud
 import {resolveWordLookup} from './dictionary.mjs'
 import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
+import {ear,canListen,startEar,stopEar,forgetEar} from './ear.js'
+import {speakPrompt} from './speak-prompt.mjs'
+import EarSetup from './EarSetup.vue'
 import {Mic,Volume2,Undo2,CheckCheck,Trash2,ExternalLink,Settings2,CalendarClock} from 'lucide-vue-next'
 const props=defineProps({bridge:Object,example:Function,options:Object})
 // Reading a word on its own follows "Pronounce words"; cards whose question is the sound always speak.
@@ -44,7 +47,7 @@ function save(){
   store.value.drain?.().then(()=>{if(store.value.error())error.value='Your progress could not be written to disk.'})
   if(!value)active=false
 }
-function suspend(){save();active=false;token++;emit('stop')}
+function suspend(){stopEar();save();active=false;token++;emit('stop')}
 watch(guess,()=>{
   clearTimeout(timer);if(active)timer=setTimeout(save,250)
   // Dictation writes as you speak. Once the word is there, the card is done.
@@ -57,24 +60,34 @@ let autoTimer
 // Spelling mistakes are shown letter by letter; dictation text and long sentences are not.
 const diff=computed(()=>checked.value&&!correct.value&&guess.value.trim()&&card.value?.kind==='word'&&card.value.step!=='say'?spellDiff(guess.value,answer.value):null)
 const autoNext=computed(()=>checked.value&&correct.value&&card.value?.kind==='word'&&!flips.value)
-// Say it: the computer's dictation writes into the field (Win + H, or the microphone key on a Mac).
+// Say it: the plugin listens itself where it may (ear.js). On a Mac the computer's dictation writes into the field.
 const listening=ref(false)
 const system=/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':''
-const sayPrompt=computed(()=>listening.value?'Say the word':({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then say the word')
+const sayPrompt=computed(()=>speakPrompt({system,own:canListen,ear,listening:listening.value,act:'say the word'}))
+const setup=computed(()=>['offer','downloading'].includes(ear.state))
 // Try saying the word on any flash card: dictation writes into a small field and we say whether it heard it.
 const trying=ref(false),said=ref(''),tryField=ref()
 const saidOk=computed(()=>!!said.value.trim()&&heardWord(said.value,answer.value))
 async function trySay(){
   trying.value=true;said.value=''
   await nextTick();tryField.value?.focus()
-  listening.value=!!await props.bridge.dictate?.()
+  await hear(said)
 }
 async function dictate(){
   field.value?.focus()
   await nextTick()
-  listening.value=!!await props.bridge.dictate?.()
+  await hear(guess)
 }
-onBeforeUnmount(suspend)
+async function hear(into){
+  if(!canListen){listening.value=!!await props.bridge.dictate?.();return}
+  if(['on','starting'].includes(ear.state))return stopEar()
+  into.value=''
+  emit('stop')  // a voice still reading the word would be left out, and you with it
+  return startEar({text:text=>{into.value=text},expect:[answer.value]})
+}
+// Heard, answered or gone: the microphone is no longer needed.
+watch([saidOk,checked,card],()=>{if(trying.value||card.value?.step==='say')stopEar()})
+onBeforeUnmount(()=>{stopEar();suspend()})
 async function prepare(){
   const id=++token,c=card.value
   emit('stop')
@@ -281,9 +294,10 @@ defineExpose({start,suspend,save})
           <div class="sound9">
             <small v-if="data?.[0]" class="ipa9">/{{data[0]}}/</small>
             <button class="icon9" title="Hear it" aria-label="Hear it" @click="emit('speak',answer)"><Volume2/></button>
-            <button class="icon9" :class="{on:trying}" title="Say it to check your pronunciation" aria-label="Say it" @click="trySay"><Mic/></button>
+            <button class="icon9" :class="{on:trying,mic:1,live:trying&&ear.state==='on'}" title="Say it to check your pronunciation" aria-label="Say it" :style="{'--level':ear.level.toFixed(2)}" @click="trySay"><Mic/></button>
           </div>
-          <div v-if="trying" class="try9"><textarea ref="tryField" v-model="said" rows="1" :placeholder="listening?'Say the word':({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then say the word'" spellcheck="false" aria-label="What dictation heard"></textarea><b v-if="saidOk" class="success">✓ Heard it</b><small v-else-if="said.trim()">Heard “{{said.trim()}}”. Try again.</small></div>
+          <EarSetup v-if="trying&&setup"/>
+          <div v-else-if="trying" class="try9"><textarea ref="tryField" v-model="said" rows="1" :placeholder="sayPrompt" @input="forgetEar" spellcheck="false" aria-label="What was heard"></textarea><b v-if="saidOk" class="success">✓ Heard it</b><small v-else-if="said.trim()">Heard “{{said.trim()}}”. Try again.</small></div>
           <template v-if="sentence">
             <p v-if="gap.before||gap.after" class="ctx9">{{gap.before}}<mark>{{gap.answer}}</mark>{{gap.after}}</p>
             <p v-else class="ctx9">{{context}}</p>
@@ -330,9 +344,10 @@ defineExpose({start,suspend,save})
       <div v-else class="line9 reveal9"><span class="soft9">{{reverse?'Say or think of the word, then look.':'Recall what it means, then look.'}}</span><button class="primary" :disabled="busy" @click="flip()">{{reverse?'Show the word':'Show meaning'}}<small>Space</small></button></div>
     </template>
     <form v-else-if="!checked" @submit.prevent="check()">
-      <div v-if="card.step==='say'" class="say-field9">
-        <textarea id="answer9" ref="field" v-model="guess" rows="2" :placeholder="sayPrompt" autocomplete="off" spellcheck="false" aria-label="What dictation heard"></textarea>
-        <button type="button" class="mic9" title="Start or stop dictation" aria-label="Start or stop dictation" @click="dictate"><Mic/></button>
+      <EarSetup v-if="card.step==='say'&&setup"/>
+      <div v-else-if="card.step==='say'" class="say-field9">
+        <textarea id="answer9" ref="field" v-model="guess" rows="2" :placeholder="sayPrompt" autocomplete="off" spellcheck="false" aria-label="What was heard"></textarea>
+        <button type="button" class="mic9 mic" :class="{live:ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" title="Start or stop listening" aria-label="Start or stop listening" @click="dictate"><Mic/></button>
       </div>
       <input v-else id="answer9" ref="field" v-model="guess" placeholder="Type your answer" autocomplete="off" spellcheck="false">
       <div class="line9">
@@ -350,8 +365,8 @@ defineExpose({start,suspend,save})
       </template>
       <template v-else>
         <template v-if="!flips">
-          <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':autoNext?'✓ Correct · next card…':'Correct'):guess?(card.step==='say'?'Dictation heard · '+guess:'Not quite'):'Answer revealed'}}</h3>
-          <p v-if="card.step==='say'&&!correct">Listen again, say it slowly, then rate how it went. Dictation also mishears words that were said well.</p>
+          <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':autoNext?'✓ Correct · next card…':'Correct'):guess?(card.step==='say'?'Heard · '+guess:'Not quite'):'Answer revealed'}}</h3>
+          <p v-if="card.step==='say'&&!correct">Listen again, say it slowly, then rate how it went. Speech recognition also mishears words that were said well.</p>
           <!-- Which letters went wrong: red in what you typed, underlined in the answer. -->
           <div v-if="diff" class="diff9">
             <p><small>You typed</small><span><i v-for="(c,n) in diff.typed" :key="n" :class="{bad:!c.ok}">{{c.t}}</i></span></p>

@@ -644,6 +644,13 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 @media(max-width:700px){.speak-count{display:none}.speak-bar{gap:8px;padding:8px 10px}.speak-bar .segmented span{padding:5px 8px}}
 .speak-bar .mic{color:var(--accent)}
 .speak-bar .mic svg{width:18px;height:18px}
+/* While the plugin listens, a ring follows the loudness of the voice. */
+.mic.live,.exercise9 .mic.live{color:white;background:var(--fill);border-radius:50%;box-shadow:0 0 0 calc(var(--level,0)*7px) color-mix(in srgb,var(--accent) 28%,transparent);transition:box-shadow .09s linear}
+.ear-setup{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:44px;font-size:13px;line-height:1.45;color:var(--soft)}
+.ear-setup span{flex:1;min-width:0}
+.speak-bar .ear-setup .primary,.ear-setup .primary{flex:none;display:flex;align-items:center;gap:7px;padding:7px 12px;font-size:13px;border-radius:8px}
+.ear-setup .primary svg{width:16px;height:16px}
+.ear-setup .voice-progress{flex:1;min-width:120px;margin:0}
 .speak-bar textarea{flex:1;margin:0;border-radius:0;min-width:0;height:44px;padding:2px 0;resize:none;border:none;outline:none;background:none;color:var(--ink);font:inherit;font-size:14px;line-height:20px}
 .speak-bar textarea::placeholder{color:var(--soft)}
 .speak-count{flex:none;font-size:12.5px;font-variant-numeric:tabular-nums}

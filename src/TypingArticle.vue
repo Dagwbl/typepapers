@@ -26,6 +26,9 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
+import {ear,canListen,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
+import {speakPrompt} from './speak-prompt.mjs'
+import EarSetup from './EarSetup.vue'
 import {isTerm} from './youdao.mjs'
 import VoiceInvite from './VoiceInvite.vue'
 import {pauseBefore,upcoming} from './passage.mjs'
@@ -74,7 +77,8 @@ const attempts=ref(0), hits=ref(0), elapsed=ref(0), focused=ref(false)
 let save=()=>{}, raw='', last=0
 const target=computed(()=>sentences.value[index.value] || '')
 const done=computed(()=>!!target.value && typed.value===target.value)
-// Speak: the computer's own dictation writes into a text field, and the words are compared with the sentence.
+// Speak: what you say is written into a text field, and the words are compared with the sentence.
+// The plugin listens itself where it may (ear.js). On a Mac the computer's own dictation writes there.
 // The field is never cleared while dictation runs, because dictation may still rewrite it.
 // Instead spokenFrom remembers how many words in it belong to earlier sentences.
 const saying=ref(false),transcript=ref(''),spokenFrom=ref(0),saidIt=ref(false),voice=ref()
@@ -242,8 +246,9 @@ const shownWords=text=>options.hideCitations?visibleWords(text,citations(text),r
 function contextWords(text,missed){return shownWords(text).map(w=>({start:w.start,raised:w.raised,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
 // One sentence waits for every word. Without stopping, the next two sentences are listened for as well.
 const spokenList=text=>{const filled=spans(text,options);return shownWords(text).map(w=>({...w,auto:!!w.raised||filledBy(filled,w)}))}
+const caught=ref({})  // how often each word of this sentence was heard; twice is enough
 const followed=computed(()=>follow(
-  sentences.value.slice(index.value,index.value+(options.speakThrough?3:1)).map(spokenList),tokens(transcript.value).slice(spokenFrom.value)))
+  sentences.value.slice(index.value,index.value+(options.speakThrough?3:1)).map((text,n)=>n?spokenList(text):spokenList(text).map((w,i)=>({...w,got:caught.value[i]>1}))),tokens(transcript.value).slice(spokenFrom.value)))
 const heard=computed(()=>saidIt.value?listenTo(spokenList(target.value),tokens(target.value)):followed.value.current)
 const unsaid=computed(()=>Object.values(run.value.unsaid||{}))
 const words=computed(()=>saying.value&&!reading.value?spokenWords():shownWords(target.value).map(({start,end,word,nextSpace,raised})=>{
@@ -749,6 +754,7 @@ function go(i,persist=true,automatic=false){
   counted.clear()
   spokenFrom.value=carry??tokens(transcript.value).length
   carry=null
+  caught.value={}
   saidIt.value=false
   clearTimeout(advanceTimer)
   // Sentences passed while speaking are neither typed nor skipped.
@@ -864,29 +870,47 @@ let advanceTimer,echoTimer,echo=false,carry=null
 const repeating=ref(false)  // going through the sentences with missed words
 // The microphone also hears the plugin's own voice, and dictation writes that down a moment later.
 watch(speaking,on=>{
+  muteEar(on||reading.value)
   clearTimeout(echoTimer)
   if(on)echo=true
   else echoTimer=setTimeout(()=>echo=false,700)
 })
-// Turns the computer's dictation on, or off when it is listening. It writes where the cursor is.
-const listening=ref(false)  // it could be turned on, so the shortcut need not be named
-let lastHeard=0
+watch(reading,on=>muteEar(on||speaking.value))
+// Starts or stops listening. The computer's dictation writes where the cursor is.
+const listening=ref(false)  // dictation could be turned on, so its shortcut need not be named
+let before=''  // what was in the field when the plugin began to listen
 async function dictate(){
   focus()
+  if(canListen){
+    if(['on','starting'].includes(ear.state))return stopEar()
+    before=transcript.value
+    stopAudio()
+    return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
+  }
   await nextTick()
   listening.value=!!await bridge.value.dictate?.()
 }
+// The words you may be saying now help the recognizer with technical terms.
+const nearby=computed(()=>saying.value?sentences.value.slice(Math.max(0,index.value-1),index.value+3).map(plain):[])
+watch(nearby,expectEar)
+onUnmounted(stopEar)
 function onSpeech(e){
-  lastHeard=Date.now()
+  before=e.target.value
+  forgetEar()
+  hearText(before)
+}
+function hearText(text,own=false){
+  if(!saying.value)return
   if(reading.value)reader.end()
   layout.value.hide()
   closeWordLookup()
   revealed.value=false
   started=true
-  transcript.value=e.target.value
+  transcript.value=text
   const count=tokens(transcript.value).length
   // Deleted words may belong to earlier sentences.
   if(echo||count<spokenFrom.value)spokenFrom.value=count
+  if(own)followed.value.current.heard.forEach((yes,i)=>{if(yes)caught.value[i]=(caught.value[i]||0)+1})
   nextTick(()=>{if(voice.value)voice.value.scrollTop=voice.value.scrollHeight;followCaret()})
   hearSentence()
 }
@@ -970,10 +994,10 @@ function toggleSpeak(){
   repeating.value=false
   transcript.value=''
   spokenFrom.value=0
+  caught.value={}
   saidIt.value=false
   if(saying.value&&mask.value)options.speakThrough=false
-  // Windows goes on listening after the field is gone, and would write into the typing instead.
-  if(!saying.value&&system==='win'&&Date.now()-lastHeard<4000)bridge.value.dictate?.()
+  if(!saying.value)stopEar()
   nextTick(()=>{
     focus()
     positionSentence()
@@ -992,12 +1016,7 @@ function followCaret(){
 }
 const help=ref(), revealed=ref(false)
 const system=/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':''
-const dictationShortcut={mac:' (microphone key)',win:' (Win + H)'}[system]||''
-const speakPrompt=computed(()=>{
-  const act=options.speakThrough?'read on without stopping':'say the sentence'
-  if(listening.value)return act[0].toUpperCase()+act.slice(1)
-  return ({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then '+act
-})
+const prompt=computed(()=>speakPrompt({system,own:canListen,ear,listening:listening.value,act:options.speakThrough?'read on without stopping':'say the sentence'}))
 const {requested,consent,translated,visible,auto,error,hide,toggle,translate}=useTranslation(target,options)
 watch([visible,translated],()=>nextTick(()=>positionSentence()))
 function playWordAudio(word){
@@ -1208,8 +1227,9 @@ function apply(){
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
   <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
-  <button id="dictate" class="mic" :title="'Start or stop dictation'+dictationShortcut" aria-label="Start or stop dictation" @click="dictate"><Check v-if="ready"/><Mic v-else/></button>
-  <textarea ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="Say the current sentence with dictation" :placeholder="speakPrompt"
+  <EarSetup v-if="['offer','downloading'].includes(ear.state)"/>
+  <button v-else id="dictate" class="mic" :class="{live:ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="ear.state==='on'?'Stop listening':system==='mac'?'Start or stop dictation (microphone key)':'Start listening'" :aria-label="ear.state==='on'?'Stop listening':'Start listening'" @click="dictate"><Check v-if="ready"/><Mic v-else/></button>
+  <textarea v-show="!['offer','downloading'].includes(ear.state)" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
   <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
   <span class="speak-count" title="Words said in this sentence"><b>{{heard.said}}</b> / {{heard.total}}</span>

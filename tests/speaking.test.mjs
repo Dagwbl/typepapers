@@ -97,3 +97,11 @@ test('following a long rambling transcript stays quick',()=>{
   follow([PAPER[0],PAPER[1],PAPER[2]].map(split),tokens('so what shall we have for lunch today then '.repeat(40)))
   assert.ok(performance.now()-began<200,String(performance.now()-began))
 })
+
+test('a word that was heard before stays heard when it is written differently later',()=>{
+  const words='Deep mines need cooling'.split(' ').map((word,i)=>({word,got:i<1}))
+  const now=listen(words,tokens('leave mines need cooling'))
+  assert.equal(now.complete,true)
+  assert.deepEqual(listen(words,tokens('leave mines')).states,['said','said','',''])
+  assert.deepEqual(listen(words,[]).heard,[true,false,false,false])
+})

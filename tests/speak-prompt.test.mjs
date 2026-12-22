@@ -1,0 +1,13 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {speakPrompt} from '../src/speak-prompt.mjs'
+
+test('the empty field says what to do next',()=>{
+  const act='say the word',ask=(system,state,error='')=>speakPrompt({system,own:system!=='mac',ear:{state,error},listening:false,act})
+  assert.equal(ask('win','on'),'Say the word')
+  assert.equal(ask('win','off'),'Click the microphone, then say the word')
+  assert.equal(ask('mac','off'),'Press the microphone key, then say the word')
+  assert.equal(speakPrompt({system:'mac',own:false,ear:{},listening:true,act}),'Say the word')
+  assert.equal(ask('win','failed','No microphone was found.'),'No microphone was found. Click the microphone to try again, or press Win + H for the dictation of your system.')
+  assert.equal(ask('','failed','No microphone was found.'),'No microphone was found. Click the microphone to try again.')
+})
