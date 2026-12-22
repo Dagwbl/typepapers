@@ -13,10 +13,10 @@ test('one automatic reading choice maps to the two stored switches',()=>{
 test('typing sounds cover every stored combination',()=>{
   for(const v of ['off','mistakes','keys','both']){const o={};typingSounds.set(o,v);assert.equal(typingSounds.get(o),v)}
 })
-test('reset restores defaults but keeps dictation and the outline',()=>{
-  const o={...DEFAULTS,size:30,theme:'dark',mask:true,outline:false}
+test('reset restores defaults but keeps dictation and the side panels',()=>{
+  const o={...DEFAULTS,size:30,theme:'dark',mask:true,outline:false,notes:false}
   resetSettings(o)
-  assert.deepEqual(o,{...DEFAULTS,mask:true,outline:false})
+  assert.deepEqual(o,{...DEFAULTS,mask:true,outline:false,notes:false})
 })
 test('every fill option changes the sample sentence',()=>{
   const none={...DEFAULTS,hideCitations:false}

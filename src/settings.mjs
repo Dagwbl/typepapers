@@ -4,12 +4,12 @@ import {spans} from './academic.mjs'
 
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:20,serif:false,theme:'system',layout:2})
+  outline:true,notes:true,syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,theme:'system',layout:3})
 
-// Dictation and the outline are switched in the practice view, so a settings reset leaves them alone.
+// Dictation, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
 export function resetSettings(options){
-  const {mask,outline}=options
-  Object.assign(options,DEFAULTS,{mask,outline})
+  const {mask,outline,notes}=options
+  Object.assign(options,DEFAULTS,{mask,outline,notes})
 }
 
 // Automatic reading: 'off', 'typing' (once typing starts) or 'open' (as soon as a paper opens).

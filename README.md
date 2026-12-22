@@ -20,7 +20,7 @@ then helps you keep the words, phrases, and sentence patterns you meet along the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/practice-dark.png">
-  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green, and a wrong letter shown in red in the current sentence">
+  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green with a wrong letter in red, and notes on the current sentence's words on the right">
 </picture>
 
 </div>
@@ -69,7 +69,7 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 <img src="docs/images/practice-dark.png" width="100%" alt="Practice view in the dark theme with the outline, typed sentences in green, and a wrong letter in red">
 
-Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check, a wrong key shows in red without stopping you, and the outline on the left shows how much of each section you have finished. Click a section to jump there. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm. The moon or sun button switches between light and dark, and by default the theme matches your system.
+Every sentence of the paper sits on its own line under the paper's headings. Typed sentences turn green with a check, a wrong key shows in red without stopping you, and the outline on the left shows how much of each section you have finished. Click a section to jump there. The notes on the right explain the less common words of the current sentence, name its writing pattern when it has one, and list the words you mistyped. Citation markers such as [12] are hidden and skipped, so they do not break your rhythm. The moon or sun button switches between light and dark, and by default the theme matches your system.
 
 ### Read aloud with natural voices
 
@@ -95,6 +95,7 @@ Review due words as context cloze cards built from your own papers.
 #### Type the paper
 
 - The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn green with a check. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
+- **Sentence notes** on the right (Alt + X) show the progress and time left in the section, the sentence's writing pattern, and its less common words with pronunciation and meaning from the offline dictionary. Click a word for its full entry, or the plus sign to add it to your word notebook. The notes appear in windows at least 1180 px wide.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
 - **Settings** has five pages: Typing, Appearance, Speech, Words, and Sync and backup. On the Typing page you can ignore capital letters, accept missing spaces, or press Enter between sentences instead of advancing automatically. **Fill in for me** can type numbers, citations and figure references, links and DOIs, simple equations, abbreviations, and punctuation so you can focus on the prose, and an example sentence shows what is left to type.
@@ -108,7 +109,7 @@ Review due words as context cloze cards built from your own papers.
 #### Listen and take dictation
 
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio.
-- **Alt + D** hides the sentence for dictation. Hover or press **Alt + H** to reveal the current word.
+- **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
 - **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. Typing, Esc or the headphones button stops it, and your typing position does not move. Speed and voice are in **Settings → Speech** and also apply to single words.
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
 - **Voices.** Choose a system voice, or pick one of the optional **Kokoro natural voices** listed below them. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. If the download fails, the system voice is used instead. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
@@ -168,6 +169,7 @@ Other writing tools:
 | Alt + E | Edit text |
 | Alt + S | Choose what to practice (paper, section, highlights) |
 | Alt + O | Outline on/off |
+| Alt + X | Sentence notes on/off |
 | Alt + F | Focus mode |
 | Ctrl + Space | Replay sentence |
 | Alt + L | Read aloud from here |

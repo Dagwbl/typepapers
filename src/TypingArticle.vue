@@ -11,7 +11,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,visibleWords} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, Cloud } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, VolumeX, Square, List, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, Cloud } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
@@ -30,6 +30,8 @@ import {prepare,warmUp} from './natural.js'
 import Settings from './Settings.vue'
 import {DEFAULTS} from './settings.mjs'
 import Space from './Space.vue'
+import SentenceNotes from './SentenceNotes.vue'
+import {minutesLeft} from './keywords.mjs'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
@@ -51,6 +53,9 @@ function configure(json,remember){
   if(!json?.includes('wordSound'))options.wordSound=options.articleSound
   // Layout 2 (2026-12-21) tightened the reading column; move the old 25 px default to the new one.
   if(json&&!/"layout":[2-9]/.test(json)&&options.size===25)options.size=20
+  // Layout 3 (2026-12-22) fits more on the page; move the old 20 px default to the new one.
+  if(json&&!/"layout":[3-9]/.test(json)&&options.size===20)options.size=DEFAULTS.size
+  options.layout=DEFAULTS.layout
   saveOptions=remember
 }
 watch(options,()=>saveOptions(JSON.stringify(options)))
@@ -186,13 +191,31 @@ const paragraphs=computed(()=>{
     if(group?.kind==='para'&&same(prev,row))group.ids.push(i)
     else out.push({kind:'para',key:'p'+i,ids:[i]})
   }
-  return out
+  if(!mask.value)return out
+  // Dictation hides the text ahead, and shows a sentence again once it has been typed in this attempt.
+  const finished=new Set(run.value.finished),shown=i=>i===i0||i<i0&&finished.has(i)
+  const kept=out.map(g=>g.kind==='para'?{...g,ids:g.ids.filter(shown)}:g)
+  return kept.filter((g,n)=>g.kind==='para'?g.ids.length:kept[n+1]?.ids?.length)
 })
 // Sentences typed in this attempt, or at any time before (matched by content).
 const typedLines=computed(()=>{
   const done=doneIds.value,finished=new Set(run.value.finished)
   return new Set(sentences.value.flatMap((t,i)=>finished.has(i)||done.has(fingerprint(t))?[i]:[]))
 })
+// Facts for the notes beside the text.
+const sectionNote=computed(()=>{
+  const list=sourceRows.value,sec=currentRow.value?.sec
+  if(sec==null)return null
+  const ids=list.flatMap((r,i)=>r.sec===sec?[i]:[]),left=ids.filter(i=>!typedLines.value.has(i))
+  const head=sections.value[sec]
+  return {name:head&&head.name!=='Paper'?[head.number,head.name].filter(Boolean).join(' '):'This paper',
+    total:ids.length,typed:ids.length-left.length,minutes:minutesLeft(left.map(i=>sentences.value[i]),speed.value,elapsed.value)}
+})
+const missed=computed(()=>Object.entries(run.value.errors).sort((a,b)=>b[1]-a[1]).slice(0,10))
+function inNotebook(word){
+  const local=mistakes.value.find(m=>m.word===word)
+  return local?.status==='active'&&(!!local.saved||local.errors>=options.notebookThreshold)
+}
 const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
 const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.value)/10:100)
 const time=computed(()=>[Math.floor(elapsed.value/60000),Math.floor(elapsed.value/1000)%60].map(x=>String(x).padStart(2,'0')).join(':'))
@@ -260,7 +283,7 @@ const activeHeading=computed(()=>{
   if(sec==null||info.value?.kind==='custom')return -1
   return outlineItems.value.findLast(h=>h.section===sec)?.key??-1
 })
-// Chapters fold: the one being typed opens by itself, and a click on its arrow overrides that.
+// Chapters fold in a long outline: the one being typed opens by itself, and a click on its arrow overrides that.
 const folds=ref({})
 const outlineView=computed(()=>{
   const items=outlineItems.value
@@ -273,7 +296,8 @@ const outlineView=computed(()=>{
     return {...h,depth:Math.min(h.level-top,3),parent,chapter,children:parent&&items[i+1]?.level>h.level}
   })
   const current=rows.find(r=>r.key===activeHeading.value)?.chapter
-  const open=c=>folds.value[c]??c===current
+  const short=items.length<=24  // a short outline fits without folding
+  const open=c=>folds.value[c]??(short||c===current)
   let typed=0,total=0
   for(const r of rows)if(r.parent){typed+=r.typed;total+=r.total}
   return {rows:rows.map(r=>({...r,open:open(r.chapter),current:r.chapter===current})).filter(r=>r.parent||r.open),
@@ -717,6 +741,11 @@ function showWord(){
   if(mask.value) revealed.value=!revealed.value
   focus()
 }
+function toggleNotes(){
+  options.notes=!options.notes
+  focus()
+  nextTick(()=>positionSentence())
+}
 function findSentence(){
   query.value=''
   picker.value.showModal()
@@ -746,6 +775,7 @@ const shortcuts=[
   ['Alt+G','Learning statistics',()=>study('Statistics')],
   ['Alt+S','Choose a section or highlights',()=>chooseSource()],
   ['Alt+O','Show or hide the outline',()=>{options.outline=!options.outline;nextTick(()=>positionSentence())}],
+  ['Alt+X','Show or hide sentence notes',toggleNotes],
   ['Alt+P','Word notebook',openNotebook],
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
@@ -789,7 +819,7 @@ function apply(){
 <PracticeLayout ref="layout" :concise="concise" :progress="progress" @exit="toggleConciseMode">
 <template #header>
 <header class="toolbar">
-  <strong class="brand"><img src="icon.svg" alt="">Type Papers</strong>
+  <div class="brand"><img src="icon.svg" alt="Type Papers"><div class="where"><b :title="title">{{title}}</b><small v-if="target">{{sourceName}}</small></div></div>
   <div class="stats" v-if="target" aria-label="This session">
     <span title="Active typing time"><Timer/><b>{{time}}</b></span>
     <span title="Words per minute"><Gauge/><b>{{speed}}</b><small>wpm</small></span>
@@ -798,6 +828,7 @@ function apply(){
   <nav aria-label="Tools">
     <div class="tool-group" role="group" aria-label="Text">
       <button id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
+      <button id="notes-toggle" :class="{selected:options.notes}" :aria-pressed="options.notes" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
       <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
       <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
     </div>
@@ -842,7 +873,6 @@ function apply(){
 </aside>
 <main @scroll="closeWordLookup" @click="focus" :style="{'--size':size+'px'}">
   <div class="typing-article">
-    <div class="eyebrow">{{sourceName}}</div>
     <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>
     <div v-else class="article-content" :class="{dictation:mask,serif,'reading-mode':reading}">
@@ -853,7 +883,7 @@ function apply(){
         <div class="section">
           <template v-for="item in paragraphs" :key="item.key">
           <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
-          <div v-else-if="!mask||item.ids.includes(index)" class="para">
+          <div v-else class="para">
           <template v-for="id in item.ids" :key="id">
             <div v-if="id===index" class="line sentence" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
@@ -870,7 +900,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
               </span>
             </div>
-            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>
+            <div v-else v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>
           </template>
           </div>
           </template>
@@ -879,13 +909,18 @@ function apply(){
     </div>
   </div>
 </main>
+<SentenceNotes v-if="options.notes&&!concise&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
+  :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
+  @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Imitate',currentRow)"/>
 </div>
 </template>
 <template #footer>
 <footer v-if="target">
+  <div class="footer-left">
+  <button id="jump" title="Find a sentence" @click="findSentence()"><List/>{{index+1}} <small>/ {{sentences.length}}</small></button>
   <div class="hint" role="status">
     <span v-if="reading&&audioError" class="error">{{audioError}}</span>
-    <span v-else-if="reading" class="spoken-hint"><Headphones/>Reading aloud · Sentence {{readingAt+1}} of {{sentences.length}} · Click any sentence to read from there · Esc or start typing to stop</span>
+    <span v-else-if="reading" class="spoken-hint"><Headphones/>Reading sentence {{readingAt+1}} · Click any sentence to read from there · Esc or typing stops</span>
     <span v-else-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
@@ -894,9 +929,8 @@ function apply(){
     <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
     <span v-else><Keyboard/>{{!focused?'Click the passage to type':typed?'Keep typing':'Start typing the first word'}}</span>
   </div>
+  </div>
   <div class="dock">
-    <button id="jump" title="Find a sentence" @click="findSentence()"><List/>{{index+1}} <small>/ {{sentences.length}}</small></button>
-    <i></i>
     <button id="prev" title="Previous sentence (Alt + Left)" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
     <button id="play" :class="{selected:speaking}" title="Replay sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
     <button v-if="speaking&&!reading" title="Stop reading" @click="stop();focus()"><Square/></button>
@@ -906,8 +940,8 @@ function apply(){
     <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
     <button id="reveal" :disabled="!mask" :class="{selected:mask&&revealed}" :title="mask?'Reveal current word (Alt + H)':'Reveal word (dictation only)'" @click="showWord"><Lightbulb/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
-    <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
   </div>
+  <button id="next" class="primary" title="Next sentence (Alt + Right)" @click="next">{{final?'Report':done?'Next':'Skip'}}<ChevronRight/></button>
 </footer>
 </template>
 </PracticeLayout>
