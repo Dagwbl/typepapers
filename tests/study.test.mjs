@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals,week} from '../src/study.mjs'
+import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals,week,glance} from '../src/study.mjs'
 
 test('patterns preserve connectors and separate contrasting clauses',()=>{
   const contrast=extractPattern('Although outcomes varied, most participants improved.')
@@ -59,4 +59,10 @@ test('the report week keeps empty days and leaves today out of the usual speed',
   assert.deepEqual([sentences,ms],[6,156000])
   assert.deepEqual(usual,{speed:48,accuracy:96})
   assert.deepEqual(week(()=>({}),now).usual,{speed:null,accuracy:null})
+})
+test('live numbers are whole, and 100% means no slips',()=>{
+  assert.deepEqual(glance(0,0,0),{minutes:0,speed:'–',accuracy:'–'})
+  assert.deepEqual(glance(300,300,61000),{minutes:1,speed:59,accuracy:100})
+  assert.equal(glance(1000,999,60000).accuracy,99)
+  assert.equal(glance(1000,968,60000).accuracy,97)
 })

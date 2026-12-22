@@ -169,7 +169,7 @@ Each entry shows the pronunciation and meanings from the offline dictionary, the
 
 Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**. The workspace has five tabs.
 
-- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy box at the top, or press **Alt + B**).
+- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy in the bottom bar, or press **Alt + B**).
 - **Patterns** (Alt + A) finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
 - **Notebook** (Alt + N) keeps saved sentences, mistakes, and imitations, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
 - **Imitate** (Alt + I) gives you a template from a real sentence. Write your own version and compare the fixed expressions. Text in brackets is a placeholder. The comparison checks wording only, not grammar, meaning, or originality. Save it locally or as a Zotero note tagged *Type Papers Imitation*.
@@ -184,7 +184,7 @@ Other writing tools:
 
 #### Track progress across papers
 
-- Click the time, speed and accuracy box at the top, or press **Alt + B**, to open the practice report. It compares your speed and accuracy with your last attempt at the passage, or with your previous six days. Below are today's goals, charts of the last seven days (point at a day for its details), the words you missed, sentences to revisit, and your finished attempts. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
+- Click the time, speed and accuracy in the bottom bar, or press **Alt + B**, to open the practice report. It compares your speed and accuracy with your last attempt at the passage, or with your previous six days. Below are today's goals, charts of the last seven days (point at a day for its details), the words you missed, sentences to revisit, and your finished attempts. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
 - **Alt + Q** builds a reading queue from selected items or a collection. You can ask for the same section in every paper. Papers without a matching heading fall back to the whole text. Use **Next paper** in the report to move on.
 
 #### Translate (optional, online)
