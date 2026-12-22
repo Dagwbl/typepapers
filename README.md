@@ -50,25 +50,11 @@ Type the highlighted sentence. A wrong letter stays in red and you keep going, o
 - **Type only what matters.** Citations, numbers, equations and links are filled in for you. You choose what to skip, and can add your own rules.
 - **Words explained as you type.** An offline dictionary shows pronunciation with English and Chinese meanings.
 - **Writing patterns.** Find common academic phrases by purpose, such as stating a gap or reporting a result, then imitate and review them.
-- **Dictation and translation.** Hide the text and type what you hear, or translate a sentence.
+- **Listen and dictate.** Hear the paper in a system voice or an offline natural voice, or hide the text and type what you hear. [See it](docs/guide.md#listen-and-take-dictation)
+- **Speak instead of typing.** Read aloud with the dictation built into macOS or Windows, and missed words turn red. [See it](docs/guide.md#speak-instead-of-typing)
 - **Progress on every computer.** Your place in each paper syncs through Zotero.
 - **Easy on the eyes.** Five quiet color themes, light and dark, with adjustable text and spacing.
-
-### Listen to the paper
-
-Press **Alt + L** to hear the paper from the current sentence, with a system voice or a natural voice that runs offline after one download.
-
-<img src="docs/images/read-aloud.gif" width="860" alt="Read aloud: the sentence being spoken is orange, and the highlight moves down the paper">
-
-### Say it instead of typing
-
-Press **Alt + Enter**, start the dictation built into macOS or Windows, and read aloud. Words you missed turn red.
-
-<img src="docs/images/speak.gif" width="860" alt="Speaking three sentences: the words turn green as they are heard, and one misheard word stays red">
-
-### Keep the words you meet (生词本)
-
-Words you often mistype and words you highlight in grey collect in one notebook, with their meanings and the sentences they came from. Review them with cards made from your own papers.
+- **Word notebook (生词本).** Words you often mistype and words you highlight in grey collect in one place, with the sentences they came from. Review them with cards made from your own papers.
 
 <img src="docs/images/word-notebook.gif" width="860" alt="The word notebook with meanings and source sentences, then a review card that asks for a missing word">
 

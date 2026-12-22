@@ -45,6 +45,8 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 ## Listen and take dictation
 
+<img src="images/read-aloud.gif" width="860" alt="Read aloud: the sentence being spoken is orange, and the highlight moves down the paper">
+
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio. With a natural voice, about the next half minute of speech is prepared while you type, and always at least two sentences, so a short sentence does not leave you waiting for the next one.
 - **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
 - **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. The player at the bottom has previous, pause, next, speed and stop; **Space** and **←/→** do the same. The page scrolls only when the spoken sentence leaves the comfortable part of the window. Typing, Esc or the headphones button stops it, and your typing position does not move. With a natural voice, about the next half minute of speech is prepared ahead, using a second copy of the voice in memory while reading on computers with at least four processor cores. Speed and voice are in **Settings → Speech** and also apply to single words.
@@ -52,6 +54,8 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
 
 ## Speak instead of typing
+
+<img src="images/speak.gif" width="860" alt="Speaking three sentences: the words turn green as they are heard, and one misheard word stays red">
 
 - Press **Alt + Enter** or the microphone button. Then start your computer's dictation (the microphone key on a Mac, **Win + H** on Windows).
 - **One sentence** waits until you have said every word. **Keep going** follows you through the paper as you read, and never waits. Words you missed stay red, and the **missed** button takes you back to them.
