@@ -46,17 +46,70 @@ Type the highlighted sentence. A wrong letter stays in red and you keep going, o
 
 ## Features
 
-- **The whole paper, in order.** Text appears under the paper's own headings, with progress for each section. You can also practice one section or only your highlights.
-- **Type only what matters.** Citations, numbers, equations and links are filled in for you. You choose what to skip, and can add your own rules.
-- **Words explained as you type.** An offline dictionary shows pronunciation with English and Chinese meanings.
-- **Writing patterns.** Find common academic phrases by purpose, such as stating a gap or reporting a result, then imitate and review them.
-- **Listen and dictate.** Hear the paper in a system voice or an offline natural voice, or hide the text and type what you hear. [See it](docs/guide.md#listen-and-take-dictation)
-- **Speak instead of typing.** Read aloud with the dictation built into macOS or Windows, and missed words turn red. [See it](docs/guide.md#speak-instead-of-typing)
-- **Progress on every computer.** Your place in each paper syncs through Zotero.
-- **Easy on the eyes.** Five quiet color themes, light and dark, with adjustable text and spacing.
-- **Word notebook (生词本).** Words you often mistype and words you highlight in grey collect in one place, with the sentences they came from. Review them with cards made from your own papers.
+<table>
+<tr>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/type-dark.png">
+  <img src="docs/images/features/type-light.png" alt="Typed sentences in green, two wrong letters in red, and the cursor in the current sentence">
+</picture>
+<h3>⌨️ Type real papers</h3>
+<p>The whole PDF, one sentence at a time, under its own headings. Correct letters turn green. Mistakes stay red without stopping you.</p>
+</td>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/patterns-dark.png">
+  <img src="docs/images/features/patterns-light.png" alt="Two writing patterns found in the paper: a research gap and an implication">
+</picture>
+<h3>✍️ Learn how papers are written</h3>
+<p>Find the phrases authors use to state a gap, describe a method or report a result. Then write your own version.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/notebook-dark.png">
+  <img src="docs/images/features/notebook-light.png" alt="The word notebook entry for mitigate, with pronunciation, meanings and a note">
+</picture>
+<h3>📒 Build your own vocabulary</h3>
+<p>Words you mistype and words you highlight in Zotero go into one notebook. Review them in the sentences where you met them.</p>
+</td>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/listen-dark.png">
+  <img src="docs/images/features/listen-light.png" alt="Read aloud: the sentence being spoken is orange, with player controls below">
+</picture>
+<h3>🎧 Hear every sentence</h3>
+<p>Follow along with natural voices that work offline, or hide the text and type what you hear.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/speak-dark.png">
+  <img src="docs/images/features/speak-light.png" alt="A spoken sentence in green, with the words heard so far and one missed word">
+</picture>
+<h3>🎙️ Practice speaking</h3>
+<p>Read aloud with the dictation built into macOS or Windows. Words you missed turn red, so you can say them again.</p>
+</td>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/sidebar-dark.png">
+  <img src="docs/images/features/sidebar-light.png" alt="The Zotero sidebar with 35% typed, a Continue button, the last seven days and the words of the paper">
+</picture>
+<h3>📈 See your progress</h3>
+<p>Open any paper in Zotero and continue where you stopped. Your place syncs between your computers.</p>
+</td>
+</tr>
+</table>
 
-<img src="docs/images/word-notebook.gif" width="860" alt="The word notebook with meanings and source sentences, then a review card that asks for a missing word">
+**Also included**
+
+- 🎯 **Skip what you choose.** Citations, numbers, equations and links are filled in for you. Add your own rules for anything else.
+- 📖 **Offline dictionary.** Click any word for its pronunciation and its English and Chinese meanings.
+- 🔁 **Spaced review.** Words, phrases and sentences come back when it is time to practice them.
+- 🌐 **Translation.** Translate a sentence when you need help with it.
+- 🌗 **Light and dark.** Quiet color themes, with text size, spacing and width that you control.
 
 **[Read the full guide](docs/guide.md)** for every feature and setting, or press **Alt + K** while practicing to see all shortcuts.
 
