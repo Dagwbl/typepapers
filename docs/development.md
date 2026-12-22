@@ -14,7 +14,7 @@ Commit the rebuilt `addon/content/` together with your changes in `src/`. To pac
 
 GitHub Actions builds, tests and packages every push. Each run on the [Actions tab](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml) has the plugin as a downloadable artifact.
 
-- **Pre-release:** every commit to main, unless it raises the version. Installed copies are offered it as an update. The ten newest are kept.
+- **Pre-release:** every commit to main, unless it raises the version. Zotero offers it as an update to people who have the plugin. The ten newest are kept.
 - **Full release:** raise the version in `addon/manifest.json`, `package.json` and `package-lock.json`, then merge into main.
 
 ## Dictionary

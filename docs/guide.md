@@ -96,7 +96,7 @@ Other writing tools:
 - **Cloze** (Alt + C) hides a phrase, expression, or vocabulary word in the current sentence for you to fill in.
 - **Collect pattern** (in Patterns) saves a phrase, optional template, and comment as a Zotero note tagged *Type Papers*, linked to the PDF (and its page, when known).
 - **Review** (Alt + V) turns tagged notes into spaced-repetition cards. Rate each card **Again** (10 minutes), **Hard**, **Good**, or **Easy** (1, 2, or 4 days the first time, longer after that, up to a year). **Extra practice** does not change the schedule.
-- **Weekly summary** (Alt + G) shows seven days of completed sentences, active typing time, accuracy, cloze answers, and reviews.
+- **Learning statistics** (Alt + G) shows seven days of completed sentences, active typing time, accuracy, cloze answers, and reviews.
 
 ## Track progress across papers
 
@@ -139,7 +139,7 @@ Other writing tools:
 | Alt + C | Cloze |
 | Alt + P | Word notebook |
 | Alt + V | Review cards |
-| Alt + G | Weekly summary |
+| Alt + G | Learning statistics |
 | Esc | Close lookup, stop audio, or leave focus mode |
 
 Your operating system's own shortcuts may take priority.

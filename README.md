@@ -28,7 +28,7 @@ Reading a good paper shows you what strong academic writing looks like. Typing i
 
 ## Install
 
-1. Download **Type-Papers.xpi** from the [latest release](https://github.com/Dagwbl/typepapers/releases/latest). In Firefox, right-click the link and choose **Save Link As…**.
+1. Download [**Type-Papers.xpi**](https://github.com/Dagwbl/typepapers/releases/latest/download/Type-Papers.xpi). In Firefox, right-click the link and choose **Save Link As…**, because a normal click tries to install it in Firefox.
 2. In Zotero, open **Tools → Plugins**.
 3. Click the gear, choose **Install Plugin From File…**, and select the file.
 
