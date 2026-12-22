@@ -29,7 +29,7 @@ test('hidden citations disappear from the sample',()=>{
 })
 test('reading layout turns stored choices into page classes and variables',()=>{
   const l=readingLayout({...DEFAULTS,align:'justify',sentenceFlow:true,lineSpacing:1.8,textWidth:900})
-  assert.deepEqual(l.class,{serif:false,justify:true,flow:true})
+  assert.deepEqual(l.class,{serif:false,justify:true,flow:true,typewriter:true})
   assert.equal(l.style['--leading'],1.8)
   assert.equal(l.style['--measure'],'900px')
 })

@@ -15,9 +15,15 @@ for(const palette of PALETTES)for(const mode of ['light','dark'])test(`${palette
   }
   for(const back of ['bg','paper']){
     check('ink',back,10)
-    for(const front of ['soft','ahead','accent','typed','typed-past','red'])check(front,back,4.5)
+    for(const front of ['soft','accent','typed','typed-past','red'])check(front,back,4.5)
+    // Text ahead is soft on purpose, but still easy to read on.
+    check('next',back,7)
+    check('ahead',back,3.6)
     check('muted',back,3)
   }
+  // Each step away from the caret is quieter.
+  const strength=['ink','next','typed-past','ahead'].map(k=>contrast(c[k],c.paper))
+  assert.deepEqual(strength,[...strength].sort((a,b)=>b-a))
   check('accent','tint',4.5)
   check('red','bad',4.5)
   check('#ffffff','fill',4.5)
