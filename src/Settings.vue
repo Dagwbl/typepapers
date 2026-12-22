@@ -168,7 +168,7 @@ defineExpose({open})
           </SettingRow>
           <SettingRow title="Times to read each sentence"><span class="stepper"><button aria-label="Fewer times" :disabled="options.repeats<=1" @click="step('repeats',-1,1,5)"><Minus/></button><output>{{options.repeats}}</output><button aria-label="More times" :disabled="options.repeats>=5" @click="step('repeats',1,1,5)"><Plus/></button></span></SettingRow>
           <SettingRow v-if="options.repeats>1" title="Pause between readings"><input type="range" aria-label="Pause between readings" min="0" max="5" step=".25" v-model.number="options.delay"><output>{{options.delay}} s</output></SettingRow>
-          <SettingRow toggle title="Pronounce words I look up" v-model="options.wordSound"/>
+          <SettingRow toggle title="Pronounce words when I open them" hint="In a paper, the word notebook and the Zotero sidebar." v-model="options.wordSound"/>
         </div>
       </template>
 

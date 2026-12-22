@@ -165,7 +165,7 @@ const ICONS={
 }
 
 // panel keeps {open}, the word whose full entry is shown, between repaints. meanings: Map of word to dictionary entry.
-// act: {practice, report, review, notebook, open(word), known(word,done), listen(word)}; listen returns false without a voice.
+// act: {practice, report, review, notebook, open(word), opened(word), known(word,done), listen(word)}; opened runs when an entry unfolds; listen returns false without a voice.
 export function draw(doc,body,data,meanings,panel,act){
   const el=(tag,props={},...children)=>{
     const node=doc.createElementNS('http://www.w3.org/1999/xhtml',tag)
@@ -214,6 +214,7 @@ export function draw(doc,body,data,meanings,panel,act){
     const before=panel.open
     panel.open=before===w.key?null:w.key
     for(const key of [before,panel.open])items.get(key)?.()
+    if(panel.open)act.opened?.(w)
   }
   const row=w=>{
     const entry=meanings.get(w.key),meaning=w.comment||(w.kind==='word'?shortMeaning(entry):'')

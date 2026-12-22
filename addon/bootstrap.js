@@ -246,6 +246,10 @@ async function paintPanel(panel, readNote = false) {
       open: word => library.source(pdf.key, word.page, word.annotation),
       // Read again, because a new voice does not redraw the section.
       listen: word => view.pronounce(win, word.text, savedSettings()),
+      opened: word => {
+        const saved = savedSettings();
+        if (saved.wordSound ?? saved.articleSound ?? true) view.pronounce(win, word.text, saved);
+      },
       known: (word, done) => {
         library.rate(word.key, done ? "mastered" : "active", word.state);
         panel.drawn = "";
