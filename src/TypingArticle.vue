@@ -516,7 +516,7 @@ function toggleSkip(text){
   const on=skips(text)
   if(on)removeRule(options,text)
   else addRules(options,text)
-  flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings, What you type.')
+  flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings, Filter.')
 }
 function contextMenu(e,i){
   pausePractice()
