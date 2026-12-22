@@ -274,6 +274,21 @@ Every push is built, tested, and packaged by GitHub Actions. Every commit to mai
 
 The bundled dictionary is already generated. To rebuild it, download `ecdict.csv` from the ECDICT revision listed in `addon/NOTICE.txt`, then run `node dictionary.mjs path/to/ecdict.csv`.
 
+## Support Type Papers
+
+<div align="center">
+
+Type Papers is free and open source. If it helps your writing, you can buy me a coffee.<br>
+如果 Type Papers 对你的写作有帮助，欢迎请我喝杯咖啡 ☕
+
+<a href="https://ko-fi.com/jpzhu"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/support/kofi-dark.png"><img src="docs/images/support/kofi-light.png" width="250" alt="Buy me a coffee on Ko-fi"></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/support/wechat-dark.png"><img src="docs/images/support/wechat-light.png" width="250" alt="WeChat Pay QR code (微信支付)"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/support/alipay-dark.png"><img src="docs/images/support/alipay-light.png" width="250" alt="Alipay QR code (支付宝)"></picture>
+
+No money needed to help: [star the project](https://github.com/Dagwbl/typepapers), [report a bug or share an idea](https://github.com/Dagwbl/typepapers/issues), or tell a labmate.
+
+</div>
+
 ## Credits and license
 
 Type Papers is licensed under GPL-3.0. It adapts components from [TypeWords](https://github.com/zyronon/TypeWords) and includes ECDICT, Kokoro.js, and other open-source work. See `addon/NOTICE.txt` and `addon/licenses/` for details.
