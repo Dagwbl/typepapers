@@ -1,5 +1,5 @@
 let chromeHandle, observer, section, dictionary, pluginVersion = "";
-const backup = {}, sidebarScript = {};
+const backup = {}, sidebarScript = {}, dictation = {};
 const sessions = new Map();
 const filters = new Map();
 const base = "chrome://typepapers/content/";
@@ -18,6 +18,7 @@ async function startup({id, version, rootURI}) {
   pluginVersion = version;
   Services.scriptloader.loadSubScript(rootURI + "content/backup.js", backup);
   Services.scriptloader.loadSubScript(rootURI + "content/sidebar.js", sidebarScript);
+  Services.scriptloader.loadSubScript(rootURI + "content/dictation.js", dictation);
   const manager = Components.classes["@mozilla.org/addons/addon-manager-startup;1"]
     .getService(Components.interfaces.amIAddonManagerStartup);
   chromeHandle = manager.registerChrome(Services.io.newURI(rootURI + "manifest.json"),
@@ -735,6 +736,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         writable:Zotero.Libraries.get(pdf.libraryID).editable,
         child:!!pdf.parentItem,
         shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
+        dictate:()=>systemDictation(win),
         backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)}
       });
       const {text,blocks,outline} = await readPaper(pdf);
@@ -753,6 +755,14 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
   }, {once:true});
   frame.src = base + "practice.html";
   container.appendChild(frame);
+}
+
+async function systemDictation(win){
+  try{
+    const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+    return await dictation.startDictation({ctypes,platform:Zotero.isWin?"win":Zotero.isMac?"mac":"",
+      wait:ms=>new Promise(done=>win.setTimeout(done,ms))});
+  }catch(err){Zotero.logError(err);return false}
 }
 
 // Backups hold every Type Papers preference and each library's learning journal.
