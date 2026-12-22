@@ -6,7 +6,7 @@ import {aggregate} from './academic.mjs'
 import {week,dayKey,speedOf,accuracyOf} from './study.mjs'
 import {streak} from './learning.mjs'
 
-const SHOWN=8
+const LIMIT=100 // the rest is in the word notebook
 const many=(n,word)=>n+' '+word+(n===1?'':'s')
 
 // Everything the section shows for one paper.
@@ -20,6 +20,7 @@ export function summarize({pdf,local,remote,point,marks=[],vocabulary=[],state=(
     return {key:e.key,text:e.text,kind:e.kind,comment:e.comment,errors:e.errors,marked:own.some(s=>s.type==='highlight'),
       due:isDue(e,now),state:e.state,page:at.page,annotation:at.annotation,label:at.label||(Number.isInteger(at.page)?String(at.page+1):'')}
   })
+  words.sort((a,b)=>b.marked-a.marked)
   const day=key=>read('day.'+key)||{},recent=week(day,new Date(now)),today=day(dayKey(new Date(now)))
   return {total,typed,percent:total?Math.floor(100*typed/total):0,last:typed?progress.updated||0:0,
     speed:point?speedOf(point.hits,point.elapsed):null,accuracy:point?accuracyOf(point.hits,point.attempts):null,
@@ -46,6 +47,20 @@ export function shortMeaning(entry){
   return line.replace(/^(?:\[[^\]]*\]|[a-z]+\.(?:\s*&\s*[a-z]+\.)*)\s*/i,'').split(/[,;，；]\s*/).filter(Boolean).slice(0,2).join('，')
 }
 
+// Reads one word aloud with a voice installed on this computer. False when there is none.
+export function speak(win,text,settings={}){
+  const synth=win.speechSynthesis,voices=(synth?.getVoices()||[]).filter(v=>v.localService&&v.lang.startsWith('en'))
+  const voice=voices.find(v=>v.voiceURI===settings.voice)||voices.find(v=>v.default)||voices[0]
+  if(!voice)return false
+  const speech=new win.SpeechSynthesisUtterance(text)
+  speech.voice=voice
+  speech.lang=voice.lang
+  speech.volume=(settings.articleSoundVolume??80)/100
+  synth.cancel()
+  synth.speak(speech)
+  return true
+}
+
 // Asks the plugin's dictionary worker. A failure only leaves the meanings out.
 export function dictionary(create){
   const known=new Map(),waiting=new Map()
@@ -58,6 +73,8 @@ export function dictionary(create){
   }
   return {
     stop,
+    // The meanings already read, so that the section never waits for the dictionary to load.
+    seen:words=>new Map(words.map(w=>[w,known.get(w)||null])),
     async lookup(words){
       const missing=words.filter(w=>!known.has(w))
       if(missing.length&&!broken){
@@ -91,28 +108,46 @@ const CSS=`
 .tp-side button.tp-primary{background:var(--tp);color:#fff;padding:4px 12px;font-weight:600}
 .tp-side button.tp-primary:hover{filter:brightness(1.1)}
 .tp-side button.tp-link{color:var(--tp-ink);padding:2px 6px;margin-inline:-6px}
-.tp-side button.tp-link:hover,.tp-side .tp-word:hover,.tp-side button.tp-known:hover{background:var(--fill-quinary)}
-.tp-side .tp-bar{height:4px;border-radius:2px;background:var(--fill-quarternary);overflow:hidden;margin-block:6px 4px}
+.tp-side button.tp-link:hover,.tp-side button.tp-icon:hover{background:var(--fill-quinary)}
+.tp-side button{flex:none;white-space:nowrap}
+.tp-side button.tp-icon{display:grid;place-items:center;width:24px;height:24px;color:var(--fill-secondary)}
+.tp-side button.tp-icon:hover{color:var(--tp-ink)}
+.tp-side button.tp-icon:disabled{opacity:.4}
+.tp-side svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.tp-side .tp-bar{height:4px;border-radius:2px;background:var(--fill-quarternary);overflow:hidden;margin-block:7px 9px}
 .tp-side .tp-bar div{height:100%;border-radius:2px;background:var(--tp-ink)}
+.tp-side .tp-group{display:flex;align-items:center;gap:6px;margin-top:6px}
+.tp-side .tp-dot{flex:none;width:8px;height:8px;border-radius:50%}
+.tp-side .tp-dot.typed{border:1.5px solid var(--tp-red)}
 .tp-side ul{list-style:none;margin:2px -4px 0;padding:0}
-.tp-side li{display:flex;align-items:center;border-radius:5px}
-.tp-side button.tp-word{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;padding:3px 4px;text-align:start}
-.tp-side .tp-dot{flex:none;width:8px;height:8px;border-radius:50%;align-self:center}
-.tp-side .tp-dot.typed{background:none;border:1.5px solid var(--tp-red)}
+.tp-side li{position:relative;border-radius:5px}
+.tp-side li:hover,.tp-side li:focus-within,.tp-side li.open{background:var(--fill-quinary)}
+.tp-side button.tp-word{width:100%;display:flex;align-items:baseline;gap:8px;padding:3px 4px;text-align:start}
 .tp-side .tp-word b{flex:0 1 auto;font-weight:500;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-side .tp-word span{flex:1;min-width:0;color:var(--fill-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tp-side button.tp-known{flex:none;padding:2px 6px;opacity:0;color:var(--fill-secondary);font-size:.92em}
-.tp-side li:hover .tp-known,.tp-side .tp-known:focus-visible,.tp-side li.done .tp-known{opacity:1}
+.tp-side li:hover .tp-word,.tp-side li:focus-within .tp-word,.tp-side li.open .tp-word,.tp-side li.done .tp-word{padding-inline-end:80px}
+.tp-side .tp-acts{position:absolute;inset-block-start:1px;inset-inline-end:2px;display:flex;opacity:0}
+.tp-side li:hover .tp-acts,.tp-side li:focus-within .tp-acts,.tp-side li.open .tp-acts,.tp-side li.done .tp-acts{opacity:1}
 .tp-side li.done .tp-word{opacity:.5;text-decoration:line-through}
+.tp-side .tp-more{padding:0 4px 6px;white-space:pre-line;overflow-wrap:anywhere;user-select:text}
 .tp-side .tp-part+.tp-part{border-top:1px solid var(--fill-quinary);padding-top:10px}
+.tp-side button.tp-report{display:flex;align-items:flex-end;gap:8px}
 .tp-side .tp-days{flex:none;display:flex;align-items:flex-end;gap:3px;height:24px}
 .tp-side .tp-days i{width:7px;min-height:2px;border-radius:1.5px;background:var(--fill-quarternary)}
 .tp-side .tp-days i.on{background:var(--fill-tertiary)}
 .tp-side .tp-days i.on:last-child{background:var(--tp-ink)}
 `
 
-// panel keeps {expanded} between repaints. meanings: Map of word to dictionary entry.
-// act: {practice, report, review, notebook, open(word), known(word,done)}
+const ICONS={
+  listen:'M2.5 6v4h2.5l3.5 3V3L5 6zM11 5.7a3.3 3.3 0 0 1 0 4.6M12.8 3.8a6 6 0 0 1 0 8.4',
+  page:'M9 2H4.5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V5.5zM9 2v3.5h3.5M6 8.5h4M6 11h4',
+  known:'M3 8.5l3.2 3.2L13 4.8',
+  undo:'M5.5 3L2.5 6l3 3M2.5 6h7a3.5 3.5 0 0 1 0 7H6',
+  notebook:'M4.5 2h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM6 2v12M8.3 5.5h2'
+}
+
+// panel keeps {open}, the word whose full entry is shown, between repaints. meanings: Map of word to dictionary entry.
+// act: {practice, report, review, notebook, open(word), known(word,done), listen(word)}; listen returns false without a voice.
 export function draw(doc,body,data,meanings,panel,act){
   const el=(tag,props={},...children)=>{
     const node=doc.createElementNS('http://www.w3.org/1999/xhtml',tag)
@@ -126,53 +161,85 @@ export function draw(doc,body,data,meanings,panel,act){
     return node
   }
   const button=(label,cls,run,props={})=>el('button',{type:'button',class:cls,onclick:run,...props},label)
-  const redraw=()=>draw(doc,body,data,meanings,panel,act)
+  const icon=name=>{
+    const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS('http://www.w3.org/2000/svg','path')
+    svg.setAttribute('viewBox','0 0 16 16')
+    svg.setAttribute('aria-hidden','true')
+    path.setAttribute('d',ICONS[name])
+    svg.append(path)
+    return svg
+  }
+  const iconButton=(name,label,run)=>button(icon(name),'tp-icon',run,{title:label,'aria-label':label})
 
+  // This paper and today, with the way into practice and the report.
   const done=data.total>0&&data.typed>=data.total
   const facts=[data.speed&&data.speed+' WPM',data.accuracy&&data.accuracy+'% accuracy',data.last&&'typed '+when(data.last)].filter(Boolean).join(' · ')
+  const max=Math.max(1,...data.days.map(d=>d.sentences))
   const progress=el('div',{class:'tp-part'},
     el('div',{class:'tp-row'},
-      data.typed?el('div',{},el('span',{class:'tp-title'},done?'Finished':data.percent+'%'),el('span',{class:'tp-soft'},' '+data.typed+' of '+many(data.total,'sentence')))
+      data.typed?el('div',{title:facts||null},el('span',{class:'tp-title'},done?'Finished':data.percent+'%'),el('span',{class:'tp-soft'},' '+data.typed+' of '+many(data.total,'sentence')))
         :el('div',{class:'tp-soft'},'You have not typed this paper yet.'),
-      button(done?'Open':data.typed?'Continue':'Start',"tp-primary",act.practice,{title:'Practice this paper in Type Papers'})),
+      button(done?'Open':data.typed?'Continue':'Start','tp-primary',act.practice,{title:'Practice this paper in Type Papers'})),
     data.typed?el('div',{class:'tp-bar',role:'progressbar','aria-label':'Sentences typed','aria-valuenow':data.typed,'aria-valuemax':data.total},el('div',{style:'width:'+data.percent+'%'})):null,
-    data.typed&&facts?el('p',{class:'tp-soft'},facts):null)
+    data.typed||data.week?el('div',{class:'tp-row',style:data.typed?'':'margin-top:8px'},
+      el('div',{},el('div',{},'Today ',el('span',{class:'tp-soft'},data.minutes+' of '+data.goal+' min')),
+        // The daily counters stay on one computer, while the progress above is synced.
+        el('div',{class:'tp-soft'},data.streak>1?data.streak+' days in a row':data.week?many(data.week,'sentence')+' this week':'No typing on this computer this week')),
+      el('button',{type:'button',class:'tp-link tp-report',onclick:act.report,title:'Open the practice report'},
+        el('span',{class:'tp-days',role:'img','aria-label':'Sentences typed in the last 7 days: '+data.days.map(d=>d.sentences).join(', ')},
+          ...data.days.map(d=>el('i',{class:d.sentences?'on':'',style:'height:'+Math.round(100*d.sentences/max)+'%'}))),
+        'Report')):null)
 
-  const shown=panel.expanded?data.words:data.words.slice(0,SHOWN)
+  // The words come last, so that the list can be as long as it needs to be.
+  const items=new Map()
+  const toggle=w=>{
+    const before=panel.open
+    panel.open=before===w.key?null:w.key
+    for(const key of [before,panel.open])items.get(key)?.()
+  }
   const row=w=>{
     const entry=meanings.get(w.key),meaning=w.comment||(w.kind==='word'?shortMeaning(entry):'')
-    const place=w.label?'p. '+w.label:''
-    const tip=[w.text+(entry?.[0]?'  /'+entry[0]+'/':''),w.comment,entry?.[1],w.errors?'Mistyped '+many(w.errors,'time'):'',place&&'Click to open '+place].filter(Boolean).join('\n')
-    const mark=button(w.known?'Undo':'Known','tp-known',()=>{
-      const next=w.known=!w.known
-      act.known(w,next)
-      item.classList.toggle('done',next)
-      mark.textContent=next?'Undo':'Known'
-    },{title:'Take this word off the list. Your highlight stays.','aria-label':'Mark '+w.text+' as known'})
-    const item=el('li',{class:w.known?'done':''},
-      el('button',{type:'button',class:'tp-word',title:tip,onclick:()=>act.open(w)},
-        el('i',{class:'tp-dot'+(w.marked?'':' typed'),style:w.marked?'background-color:'+data.color:''}),
-        el('b',{},w.text),el('span',{},meaning||place)),mark)
+    const place=w.label?'page '+w.label:''
+    const item=el('li')
+    const fill=()=>{
+      const open=panel.open===w.key
+      const listen=iconButton('listen','Listen to '+w.text,()=>{
+        if(act.listen(w)===false){listen.disabled=true;listen.title='This computer has no English voice installed'}
+      })
+      item.className=[w.known&&'done',open&&'open'].filter(Boolean).join(' ')
+      item.replaceChildren(
+        el('button',{type:'button',class:'tp-word','aria-expanded':String(open),title:open?'Close the entry':'Show the full entry',onclick:()=>{toggle(w);item.firstChild.focus()}},
+          el('b',{},w.text),el('span',{},meaning||place)),
+        el('div',{class:'tp-acts'},listen,
+          iconButton('page','Show in the PDF'+(place&&', '+place),()=>act.open(w)),
+          iconButton(w.known?'undo':'known',w.known?'Put '+w.text+' back on the list':'I know this word. Your highlight stays.',()=>{
+            w.known=!w.known
+            act.known(w,w.known)
+            fill()
+          })),
+        ...(open?[el('div',{class:'tp-more'},
+          ...[entry?.[0]&&'/'+entry[0]+'/',w.comment,entry?.[1]].filter(Boolean).map(t=>el('div',{},t)),
+          !w.comment&&!entry?.[1]?el('div',{class:'tp-soft'},'No dictionary entry. A comment on the highlight is shown here as its meaning.'):null,
+          el('div',{class:'tp-soft'},[w.errors&&'Mistyped '+many(w.errors,'time'),place&&place[0].toUpperCase()+place.slice(1)].filter(Boolean).join(' · ')))]:[]))
+    }
+    items.set(w.key,fill)
+    fill()
     return item
   }
-  const count=data.words.length
+  const count=data.words.length,shown=data.words.slice(0,LIMIT)
+  const group=(label,dot,list)=>list.length?[el('div',{class:'tp-group tp-soft'},dot,label+' '+list.length),el('ul',{},...list.filter(w=>shown.includes(w)).map(row))]:[]
+  const marked=data.words.filter(w=>w.marked),typed=data.words.filter(w=>!w.marked)
   const words=el('div',{class:'tp-part'},
     el('div',{class:'tp-row'},el('div',{class:'tp-title'},'Words in this paper',count?el('span',{},String(count)):null),
-      data.due?button('Review '+data.due,'tp-link',act.review,{title:'Review the due words of this paper as short exercises'}):null),
-    count?el('ul',{},...shown.map(row)):el('p',{class:'tp-soft'},'Highlight a word in '+(data.colorName||'grey')+' while you read. It appears here with its meaning.'),
-    count?el('div',{class:'tp-row'},
-      el('div',{},count>SHOWN?button(panel.expanded?'Show fewer':'Show all '+count,'tp-link',()=>{panel.expanded=!panel.expanded;redraw()}):''),
-      button('Word notebook','tp-link',act.notebook,{title:'Open the word notebook for this paper'})):null)
+      data.due?button('Review '+data.due,'tp-link',act.review,{title:'Review the due words of this paper as short exercises'}):null,
+      count?iconButton('notebook','Open the word notebook for this paper',act.notebook):null),
+    ...(count?[
+      ...group('Highlighted',el('i',{class:'tp-dot',style:'background-color:'+data.color}),marked),
+      ...group('Often mistyped',el('i',{class:'tp-dot typed'}),typed),
+      count>LIMIT?button('Show the other '+(count-LIMIT)+' in the word notebook','tp-link',act.notebook):null
+    ]:[el('p',{class:'tp-soft'},'Highlight a word in '+(data.colorName||'grey')+' while you read. It appears here with its meaning.')]))
 
-  const max=Math.max(1,...data.days.map(d=>d.sentences))
-  const report=data.week?el('div',{class:'tp-part tp-row'},
-    el('div',{},el('div',{class:'tp-title'},'Today',el('span',{},data.minutes+' of '+data.goal+' min')),
-      el('div',{class:'tp-soft'},data.streak>1?data.streak+' days in a row':many(data.week,'sentence')+' this week')),
-    el('div',{class:'tp-days',role:'img','aria-label':'Sentences typed in the last 7 days: '+data.days.map(d=>d.sentences).join(', '),title:'Sentences typed in the last 7 days'},
-      ...data.days.map(d=>el('i',{class:d.sentences?'on':'',style:'height:'+Math.round(100*d.sentences/max)+'%'}))),
-    button('Report','tp-link',act.report,{title:'Open the practice report'})):null
-
-  body.replaceChildren(el('style',{},CSS),el('div',{class:'tp-side'},...[progress,words,report].filter(Boolean)))
+  body.replaceChildren(el('style',{},CSS),el('div',{class:'tp-side'},progress,words))
 }
 
 export function message(doc,body,text){

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {summarize,headline,shortMeaning,when,dictionary} from '../src/sidebar.mjs'
+import {summarize,headline,shortMeaning,when,dictionary,speak} from '../src/sidebar.mjs'
 import {dayKey} from '../src/study.mjs'
 
 const now=new Date(2026,11,22,12).getTime()
@@ -55,10 +55,25 @@ test('dates read naturally',()=>{
 test('the dictionary remembers answers and survives a broken worker',async()=>{
   const asked=[]
   const good=dictionary(()=>({postMessage({id,words}){asked.push(words);queueMicrotask(()=>this.onmessage({data:{id,entries:words.map(w=>['',w,'',''])}}))},terminate(){}}))
+  assert.equal(good.seen(['a']).get('a'),null)
   await good.lookup(['a','b'])
+  assert.equal(good.seen(['a']).get('a')[1],'a')
   assert.equal((await good.lookup(['b','c'])).get('b')[1],'b')
   assert.deepEqual(asked,[['a','b'],['c']])
   const bad=dictionary(()=>({postMessage(){queueMicrotask(()=>this.onerror())},terminate(){}}))
   assert.equal((await bad.lookup(['a'])).get('a'),null)
   assert.equal((await dictionary(()=>{throw Error()}).lookup(['a'])).get('a'),null)
+})
+test('highlighted words come before mistyped ones',()=>{
+  const vocabulary=[{key:'P1',title:'Paper',words:[{word:'graphite',errors:3,first:now,last:now,source:{page:4},status:'active',state:{}}]}]
+  assert.deepEqual(summarize({pdf:'P1',marks:[mark('mitigate')],vocabulary,now}).words.map(w=>w.key),['mitigate','graphite'])
+})
+test('a word is read with the chosen voice, else an English one, and reports a missing voice',()=>{
+  const said=[],win=voices=>({SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{getVoices:()=>voices,cancel(){},speak:u=>said.push([u.text,u.voice.voiceURI])}})
+  const voices=[{voiceURI:'zh',lang:'zh-CN',localService:true},{voiceURI:'en1',lang:'en-US',localService:true},{voiceURI:'en2',lang:'en-CA',localService:true}]
+  assert.equal(speak(win(voices),'mitigate',{voice:'en2'}),true)
+  assert.equal(speak(win(voices),'mitigate',{voice:'kokoro:af'}),true)
+  assert.equal(speak(win(voices.slice(0,1)),'mitigate'),false)
+  assert.equal(speak({},'mitigate'),false)
+  assert.deepEqual(said,[['mitigate','en2'],['mitigate','en1']])
 })

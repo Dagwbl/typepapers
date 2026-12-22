@@ -167,7 +167,7 @@ function unregisterEntryPoints() {
 // The section in Zotero's right sidebar: progress, the words marked in this paper, and this week.
 // One panel per place that shows the section: the library, and every open reader tab.
 const panels = new Map();
-let refreshTimer;
+let refreshTimer, noteWanted = false;
 
 function hasPDF(item) {
   try {
@@ -183,7 +183,8 @@ function registerSidebar(pluginID) {
     pluginID, paneID: "typepapers",
     header: {l10nID: "typepapers-header", ...icons(16)},
     sidenav: {l10nID: "typepapers-side", ...icons(20)},
-    onItemChange({item, setEnabled}) { setEnabled(hasPDF(item)); },
+    onItemChange({body, item, setEnabled}) { setEnabled(hasPDF(item)); shownAgain(body); },
+    onToggle({body}) { shownAgain(body); },
     onDestroy({body}) { panels.delete(body); },
     onRender({doc, body, item, setSectionSummary}) {
       const panel = panels.get(body) || {};
@@ -191,7 +192,7 @@ function registerSidebar(pluginID) {
         // Never leave another paper's numbers on screen.
         body.replaceChildren();
         setSectionSummary("");
-        Object.assign(panel, {pdf: null, remote: null, drawn: "", expanded: false});
+        Object.assign(panel, {pdf: null, remote: null, drawn: "", open: null});
       }
       Object.assign(panel, {doc, body, item, setSectionSummary});
       panels.set(body, panel);
@@ -199,6 +200,9 @@ function registerSidebar(pluginID) {
     }
   });
 }
+
+// Zotero keeps the drawn section while it is hidden, so catch up on what changed in the meantime.
+function shownAgain(body) { if (panels.get(body)?.missed) refreshPanels(true); }
 
 // A reader tab shows its own PDF, which may not be the parent item's best one.
 async function panelPDF({body, item}) {
@@ -211,6 +215,7 @@ async function paintPanel(panel, readNote = false) {
   const turn = panel.turn = (panel.turn || 0) + 1;
   const stale = () => panel.turn !== turn || !panel.body.isConnected;
   const {TypePapersSidebar: view} = sidebarScript;
+  panel.missed = false;
   try {
     const {doc, body} = panel, win = doc.defaultView;
     const pdf = await panelPDF(panel);
@@ -229,21 +234,29 @@ async function paintPanel(panel, readNote = false) {
       settings, read: studyStore(pdf.libraryID).read, goals: journal.read("goals")
     });
     data.colorName = (view.HIGHLIGHT_COLORS.find(c => c[0] === color)?.[1] || "your notebook color").toLowerCase();
-    const meanings = await dictionary.lookup(data.words.filter(w => w.kind === "word").map(w => w.key));
     if (stale()) return;
     panel.setSectionSummary(view.headline(data));
-    const drawn = JSON.stringify([pdf.id, data, [...meanings]]);
-    if (panel.drawn === drawn && body.firstChild) return;
-    panel.drawn = drawn;
     const show = name => () => openPractice(win, pdf, false, undefined, name);
-    view.draw(doc, body, data, meanings, panel, {
+    const act = {
       practice: show(), report: show("report"), review: show("review"), notebook: show("notebook"),
       open: word => library.source(pdf.key, word.page, word.annotation),
+      listen: word => view.speak(win, word.text, settings),
       known: (word, done) => {
         library.rate(word.key, done ? "mastered" : "active", word.state);
         panel.drawn = "";
       }
-    });
+    };
+    const paint = meanings => {
+      const drawn = JSON.stringify([pdf.id, data, [...meanings]]);
+      if (panel.drawn === drawn && body.firstChild) return;
+      panel.drawn = drawn;
+      view.draw(doc, body, data, meanings, panel, act);
+    };
+    // The dictionary takes a moment the first time. Never keep the progress and its button waiting for it.
+    const terms = data.words.filter(w => w.kind === "word").map(w => w.key);
+    if (!body.firstChild) paint(dictionary.seen(terms));
+    const meanings = await dictionary.lookup(terms);
+    if (!stale()) paint(meanings);
   } catch (err) {
     Zotero.logError(err);
     if (!stale()) view.message(panel.doc, panel.body, "Type Papers could not read this paper's progress.");
@@ -252,21 +265,34 @@ async function paintPanel(panel, readNote = false) {
 
 function refreshPanels(readNote = false) {
   clearTimeout(refreshTimer);
+  noteWanted ||= readNote;
   refreshTimer = setTimeout(() => {
+    const note = noteWanted;
+    noteWanted = false;
     for (const [body, panel] of panels) {
       if (!body.isConnected) panels.delete(body);
-      else if (body.getClientRects().length) paintPanel(panel, readNote);
+      else if (body.getClientRects().length) paintPanel(panel, note);
+      else panel.missed = true;
     }
   }, 200);
 }
 
-// A new grey highlight should show up at once. Deleted items can no longer say what they were.
+// A new grey highlight should show up at once, and so should progress that Zotero syncs from another computer:
+// its note, or the PDF itself, can arrive after the paper is already on screen.
+// Deleted items can no longer say what they were.
 function itemsChanged(event, ids) {
   if (!panels.size) return;
   if (["delete", "trash"].includes(event)) return refreshPanels();
   if (!["add", "modify"].includes(event)) return;
-  const shown = new Set([...panels.values()].map(p => p.pdf?.id).filter(Boolean));
-  if (ids.some(id => { const item = Zotero.Items.get(id); return item?.isAnnotation?.() && shown.has(item.parentID); })) refreshPanels();
+  const shown = new Set([...panels.values()].flatMap(p => [p.pdf?.id, p.pdf?.parentItemID, p.item?.id]).filter(Boolean));
+  let marks = false, note = false;
+  for (const id of ids) {
+    const item = Zotero.Items.get(id);
+    if (item?.isAnnotation?.()) marks ||= shown.has(item.parentID);
+    // The progress note of a PDF without a parent item stands alone.
+    else if (item?.isNote?.() || item?.isAttachment?.()) note ||= !item.parentItemID || shown.has(item.parentItemID);
+  }
+  if (marks || note) refreshPanels(note);
 }
 
 function unregisterSidebar() {
