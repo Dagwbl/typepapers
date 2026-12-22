@@ -78,11 +78,13 @@ export function recentDays(now=new Date()){
 // A word is five characters. Without enough typing there is no speed or accuracy to show.
 export const speedOf=(hits,ms)=>hits&&ms>1000?Math.round(hits*12000/ms):null
 export const accuracyOf=(hits,attempts)=>attempts?Math.round(1000*hits/attempts)/10:null
-// Whole numbers for a glance while typing. 100% is kept for typing without a single slip.
+// Active typing time as hours, minutes and seconds, always with two digits each.
+export const clock=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':')
+// Speed and accuracy for a glance while typing. Accuracy always has one decimal, and 100.0 means not a single slip.
 export function glance(attempts,hits,ms){
   const accuracy=accuracyOf(hits,attempts)
-  return {minutes:Math.floor(ms/60000),speed:speedOf(hits,ms)??'–',
-    accuracy:accuracy==null?'–':hits<attempts?Math.min(99,Math.round(accuracy)):100}
+  return {speed:speedOf(hits,ms)??'–',
+    accuracy:accuracy==null?'–':(hits<attempts?Math.min(99.9,accuracy):100).toFixed(1)}
 }
 // The last seven days for the practice report, oldest first. "usual" is the six days before today,
 // so that a comparison with today's typing does not include that typing.

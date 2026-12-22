@@ -18,7 +18,7 @@ import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
 import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint,isRow} from './session.mjs'
 import WritingStudio from './WritingStudio.vue'
-import {dayKey,glance} from './study.mjs'
+import {dayKey,glance,clock} from './study.mjs'
 import PaperTools from './PaperTools.vue'
 import WordLookupPopover from './WordLookupPopover.vue'
 import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
@@ -225,7 +225,7 @@ function inNotebook(word){
   return local?.status==='active'&&(!!local.saved||local.errors>=options.notebookThreshold)
 }
 const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
-// The numbers in the bottom bar rest between updates, so they do not flicker beside the text on every key.
+// The clock counts seconds. Speed and accuracy rest between updates, so they do not flicker on every key.
 const REST=5000,live=ref(glance(0,0,0))
 let liveAt=0
 function refreshLive(){
@@ -1072,7 +1072,7 @@ function apply(){
   </div>
   <div class="footer-right">
     <button id="stats" class="stats" title="Active typing time, words per minute and accuracy. Click for the practice report (Alt + B)" @click="showReport">
-      <span class="stat-time"><b>{{live.minutes}}</b> min</span>
+      <span class="stat-time"><b>{{clock(elapsed)}}</b></span>
       <span class="stat-speed"><b>{{live.speed}}</b> wpm</span>
       <span class="stat-accuracy"><b>{{live.accuracy}}</b>% <i>accuracy</i></span>
     </button>

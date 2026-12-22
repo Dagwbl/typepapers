@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals,week,glance} from '../src/study.mjs'
+import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals,week,glance,clock} from '../src/study.mjs'
 
 test('patterns preserve connectors and separate contrasting clauses',()=>{
   const contrast=extractPattern('Although outcomes varied, most participants improved.')
@@ -60,9 +60,10 @@ test('the report week keeps empty days and leaves today out of the usual speed',
   assert.deepEqual(usual,{speed:48,accuracy:96})
   assert.deepEqual(week(()=>({}),now).usual,{speed:null,accuracy:null})
 })
-test('live numbers are whole, and 100% means no slips',()=>{
-  assert.deepEqual(glance(0,0,0),{minutes:0,speed:'–',accuracy:'–'})
-  assert.deepEqual(glance(300,300,61000),{minutes:1,speed:59,accuracy:100})
-  assert.equal(glance(1000,999,60000).accuracy,99)
-  assert.equal(glance(1000,968,60000).accuracy,97)
+test('live numbers keep their digits, and 100.0% means no slips',()=>{
+  assert.deepEqual(glance(0,0,0),{speed:'–',accuracy:'–'})
+  assert.deepEqual(glance(300,300,61000),{speed:59,accuracy:'100.0'})
+  assert.equal(glance(10000,9999,60000).accuracy,'99.9')
+  assert.equal(glance(1000,970,60000).accuracy,'97.0')
+  assert.deepEqual([0,65000,3725000].map(clock),['00:00:00','00:01:05','01:02:05'])
 })
