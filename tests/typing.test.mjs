@@ -35,3 +35,13 @@ test('passWrong moves past the expected character, as a right key would', async 
   assert.equal(passWrong('cat sat', r.offset, s, []), 'ca')
   assert.equal(passWrong('cat, sat', 2, {...s, ignoreSymbol:true}, []), 'cat,')
 })
+
+test('withMisses keeps wrong keys at their place in a finished sentence', async () => {
+  const {withMisses} = await import('../src/typing.mjs')
+  assert.deepEqual(withMisses('cat ', 0, undefined), [{text:'cat ', missed:false}])
+  // "The cat sat" typed as "The cxt_sat": offsets count from the start of the sentence.
+  const misses = {5:'x', 7:'_'}
+  assert.deepEqual(withMisses('The ', 0, misses), [{text:'The ', missed:false}])
+  assert.deepEqual(withMisses('cat ', 4, misses), [
+    {text:'c', missed:false}, {text:'x', missed:true}, {text:'t', missed:false}, {text:'_', missed:true}])
+})

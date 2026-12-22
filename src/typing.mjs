@@ -34,6 +34,18 @@ export function del(input, ignoreSymbol,ranges=[]) {
   return input.slice(0,Math.max(0,end-1))
 }
 
+// Split a piece of a sentence that starts at offset start, putting the wrong keys (offset -> key typed)
+// where they were typed, so a finished sentence still shows them.
+export function withMisses(text, start, misses) {
+  const parts=[]
+  for(let i=0;i<text.length;i++){
+    const miss=misses?.[start+i]
+    if(miss==null&&parts.length&&!parts.at(-1).missed)parts.at(-1).text+=text[i]
+    else parts.push({text:miss??text[i],missed:miss!=null})
+  }
+  return parts
+}
+
 // Accept a wrong key in place: move past the expected character at offset, as a right key would.
 export function passWrong(sentence, offset, settings, ranges=spans(sentence,settings)) {
   let stringIndex=advance(ranges,offset+1)
