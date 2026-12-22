@@ -67,3 +67,13 @@ test('live numbers keep their digits, and 100.0% means no slips',()=>{
   assert.equal(glance(1000,970,60000).accuracy,'97.0')
   assert.deepEqual([0,65000,3725000].map(clock),['00:00:00','00:01:05','01:02:05'])
 })
+test('a misspelling is marked letter by letter',async()=>{
+  const {spellDiff}=await import('../src/study.mjs')
+  const r=spellDiff('hydratin','hydration')
+  assert.equal(r.answer.filter(x=>!x.ok).map(x=>x.t).join(''),'o')
+  assert.ok(r.typed.every(x=>x.ok))
+  const s=spellDiff('conductivaty','conductivity')
+  assert.equal(s.typed.filter(x=>!x.ok).map(x=>x.t).join(''),'a')
+  assert.equal(s.answer.filter(x=>!x.ok).map(x=>x.t).join(''),'i')
+  assert.ok(spellDiff('Mitigate','mitigate').answer.every(x=>x.ok))
+})

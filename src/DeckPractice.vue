@@ -2,7 +2,7 @@
 <script setup>
 import {ref,computed,nextTick,watch,onMounted,onBeforeUnmount} from 'vue'
 import {usePracticeSentenceSession} from './usePracticeSentenceSession'
-import {makeCloze,matchesAnswer,schedule,dayKey} from './study.mjs'
+import {makeCloze,matchesAnswer,schedule,dayKey,spellDiff} from './study.mjs'
 import {resolveWordLookup} from './dictionary.mjs'
 import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
@@ -54,6 +54,8 @@ watch(guess,()=>{
 })
 let autoTimer
 // Right answers move on by themselves, rated Good; Undo brings the card back to rate it differently.
+// Spelling mistakes are shown letter by letter; dictation text and long sentences are not.
+const diff=computed(()=>checked.value&&!correct.value&&guess.value.trim()&&card.value?.kind==='word'&&card.value.step!=='say'?spellDiff(guess.value,answer.value):null)
 const autoNext=computed(()=>checked.value&&correct.value&&card.value?.kind==='word'&&!flips.value)
 // Say it: the computer's dictation writes into the field (Win + H, or the microphone key on a Mac).
 const listening=ref(false)
@@ -341,9 +343,14 @@ defineExpose({start,suspend,save})
       </template>
       <template v-else>
         <template v-if="!flips">
-          <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':autoNext?'✓ Correct · next card…':'Correct'):guess?(card.step==='say'?'Dictation heard · ':'Your answer · ')+guess:'Answer revealed'}}</h3>
+          <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':autoNext?'✓ Correct · next card…':'Correct'):guess?(card.step==='say'?'Dictation heard · '+guess:'Not quite'):'Answer revealed'}}</h3>
           <p v-if="card.step==='say'&&!correct">Listen again, say it slowly, then rate how it went. Dictation also mishears words that were said well.</p>
-          <p class="cue9">{{answer}}<small v-if="data?.[0]" class="ipa9"> /{{data[0]}}/</small></p>
+          <!-- Which letters went wrong: red in what you typed, underlined in the answer. -->
+          <div v-if="diff" class="diff9">
+            <p><small>You typed</small><span><i v-for="(c,n) in diff.typed" :key="n" :class="{bad:!c.ok}">{{c.t}}</i></span></p>
+            <p><small>Answer</small><span><i v-for="(c,n) in diff.answer" :key="n" :class="{miss:!c.ok}">{{c.t}}</i></span><small v-if="data?.[0]" class="ipa9"> /{{data[0]}}/</small></p>
+          </div>
+          <p v-else class="cue9">{{answer}}<small v-if="data?.[0]" class="ipa9"> /{{data[0]}}/</small></p>
           <p v-if="data&&!(card.kind==='word'&&hint&&card.step!=='spell')" lang="zh">{{(data[1]||data[2]||'').split('\n')[0]}}</p>
         </template>
         <div v-if="autoNext" class="line9"><span class="soft9">Rated Good. Press U to undo.</span><button class="primary" @click="rate('good')">Next<small>Space</small></button></div>

@@ -102,3 +102,21 @@ export function totals(records){
   for(const record of records)for(const key of Object.keys(result))result[key]+=record?.[key]||0
   return result
 }
+// Letter-by-letter comparison of a typed answer, like Anki's typed-answer check.
+// Returns the typed letters (ok or wrong) and the answer's letters (ok or missed), aligned by edit distance.
+export function spellDiff(typed='',answer=''){
+  const a=[...typed.trim()],b=[...answer],low=c=>c.toLowerCase()
+  const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i?j?0:i:j))
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(low(a[i-1])===low(b[j-1])?0:1))
+  const typedOut=[],answerOut=[]
+  let i=a.length,j=b.length
+  while(i||j){
+    if(i&&j&&d[i][j]===d[i-1][j-1]+(low(a[i-1])===low(b[j-1])?0:1)){
+      const ok=low(a[i-1])===low(b[j-1])
+      typedOut.unshift({t:a[i-1],ok});answerOut.unshift({t:b[j-1],ok});i--;j--
+    }else if(i&&d[i][j]===d[i-1][j]+1){typedOut.unshift({t:a[i-1],ok:false});i--}
+    else{answerOut.unshift({t:b[j-1],ok:false});j--}
+  }
+  return {typed:typedOut,answer:answerOut}
+}
