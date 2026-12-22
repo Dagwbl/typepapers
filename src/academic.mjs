@@ -171,10 +171,12 @@ export function aggregate(papers,states){
   for(const {key,title,words} of papers)for(const item of words){
     let entry=map.get(item.word)
     if(!entry){
-      entry={...item,errors:0,sources:[]}
+      entry={...item,errors:0,slips:0,missed:0,sources:[]}
       map.set(item.word,entry)
     }
     entry.errors+=item.errors
+    entry.slips+=item.slips||0
+    entry.missed+=item.missed||0
     if(item.saved)entry.saved=true
     if(item.first&&!(entry.first<=item.first))entry.first=item.first
     entry.sources.push({...item.source,pdf:key,title})

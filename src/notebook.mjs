@@ -24,13 +24,17 @@ export function normalizeTerm(raw){
 export function buildNotebook({typed=[],marks=[],threshold=THRESHOLD,state=()=>null}){
   const map=new Map()
   const entry=(key,text,kind)=>{
-    if(!map.has(key))map.set(key,{key,word:key,text,kind,errors:0,marks:0,sources:[],added:Infinity,last:0,status:'active',state:{},comment:''})
+    if(!map.has(key))map.set(key,{key,word:key,text,kind,errors:0,missed:0,marks:0,sources:[],added:Infinity,last:0,status:'active',state:{},comment:''})
     return map.get(key)
   }
   for(const v of typed){
-    if(!(v.errors>=threshold||v.saved))continue
+    // Before v1.3 every wrong key counted, so one slip could add a word at once. Only
+    // occasions count now (slips), and words recorded the old way need new ones to qualify.
+    const slips=v.slips||0,missed=v.missed||0
+    if(!(slips>=threshold||missed>=threshold||v.saved))continue
     const e=entry(v.word,v.word,'word')
-    e.errors=v.errors
+    e.errors=slips>=threshold?slips:0
+    e.missed=missed>=threshold?missed:0
     e.saved=!!v.saved
     e.status=v.status||'active'
     e.state=v.state||{}
@@ -61,14 +65,14 @@ export const isDue=(e,now=Date.now())=>e.status==='active'&&(!e.state?.due||e.st
 
 const sorters={
   recent:(a,b)=>b.added-a.added||a.key.localeCompare(b.key),
-  errors:(a,b)=>b.errors-a.errors||b.marks-a.marks||a.key.localeCompare(b.key),
+  errors:(a,b)=>b.errors+b.missed-a.errors-a.missed||b.marks-a.marks||a.key.localeCompare(b.key),
   alpha:(a,b)=>a.key.localeCompare(b.key),
   due:(a,b)=>(a.state?.due||0)-(b.state?.due||0)||a.key.localeCompare(b.key)
 }
 export function view(entries,{source='all',status='active',query='',paper='',sort='recent'}={}){
   const q=query.trim().toLowerCase()
   return entries.filter(e=>e.status===status
-    &&(source==='all'||source==='typing'&&e.errors>0||source==='highlight'&&e.marks>0||source==='phrase'&&e.kind==='phrase')
+    &&(source==='all'||source==='typing'&&e.errors>0||source==='spoken'&&e.missed>0||source==='added'&&e.saved&&!e.errors&&!e.missed&&!e.marks||source==='highlight'&&e.marks>0||source==='phrase'&&e.kind==='phrase')
     &&(!paper||e.sources.some(s=>s.pdf===paper))
     &&(!q||e.key.includes(q)||e.comment.toLowerCase().includes(q)))
     .sort(sorters[sort]||sorters.recent)
