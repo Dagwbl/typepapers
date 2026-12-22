@@ -59,12 +59,25 @@ To try an unreleased build, open the latest run on the [Actions tab](https://git
 1. **Open a paper for practice**, from wherever you are in Zotero:
    - **PDF reader:** click the keyboard button next to **Aa** at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
    - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
+   - **Right sidebar:** click the **T** icon, then **Start** or **Continue**.
 2. **Type over the highlighted sentence.** Correct letters turn green. The solid block marks the next letter. A wrong key stays where you typed it, in red, and you keep going. Press Backspace if you want to fix it. When a sentence is done, the next one starts automatically and the paper moves up, so your eyes stay in one place.
 3. **Press Alt + K** at any time to see every shortcut.
 
 In the reader, the plugin uses the PDF that is open. In the library, it uses the parent item's best PDF attachment. If the wrong file opens, select the PDF itself.
 
 ## Features
+
+### Your paper at a glance in Zotero's sidebar
+
+<img src="docs/images/sidebar.png" width="330" align="right" alt="The Type Papers section in Zotero's right sidebar with typing progress, the paper's marked words with their meanings, and today's practice">
+
+The **T** icon in Zotero's right sidebar opens a section for the selected or open paper.
+
+- **Progress**: how much of the paper you have typed, with a button to continue where you stopped.
+- **Words in this paper**: highlight a word in grey while you read, and it appears here with its meaning from the offline dictionary. For a phrase, add a comment to the highlight and the comment is shown. Words you keep mistyping join the list with a red ring. Click a word to go to it in the PDF, choose **Known** to take it off the list, or **Review** to practice the due ones.
+- **Today**: your minutes, the last seven days, and a link to the practice report.
+
+<br clear="right">
 
 ### Typing practice with an outline
 
