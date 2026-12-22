@@ -7,6 +7,29 @@ const rules=[
  ['numbers',/(?<![\p{L}\d-])[-+−]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?(?:\s*(?:±|[-–—])\s*[-+]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?)?(?![\p{L}\d])/gu],
  ['abbreviations',/\b[A-Z]{2,}(?:-\d+)?\b/g]
 ]
+// Symbols by group, one character at a time. Signs are every symbol the other groups leave out.
+// A point or comma inside a number, as in 18.5, belongs to the number.
+const symbols=[
+ ['brackets',/[\p{Ps}\p{Pe}]/gu],
+ ['signs',/(?![\p{Ps}\p{Pe}\p{Pi}\p{Pf}\p{Pd}"'′″−.,;:!?…])[\p{P}\p{S}]/gu],
+ ['quotes',/[\p{Pi}\p{Pf}"'′″]/gu],
+ ['stops',/[;:!?…]|[.,](?!(?<=\d.)\d)/gu],
+ ['hyphens',/[\p{Pd}−]/gu]
+]
+export const SYMBOLS=symbols.map(([name])=>name)
+// Text as a keyboard types it, the way extraction stores a paper's sentences.
+export const plain=text=>text.normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—−]/g,'-')
+// The reader's own list: a run of symbols such as "()%" adds each symbol, and text adds whole words or phrases.
+export function skipEntries(text){
+  const clean=plain(text).trim().replace(/\s+/g,' ')
+  return /[\p{L}\p{N}]/u.test(clean)?clean.split(/,(?:\s|$)/).map(s=>s.trim()).filter(Boolean):Array.from(clean.replace(/ /g,''))
+}
+// "MPa" also matches in "40MPa", but never inside a longer word.
+function entryRule(entry){
+  const before=/^\p{L}/u.test(entry)?'(?<!\\p{L})':/^\p{N}/u.test(entry)?'(?<![\\p{L}\\p{N}])':''
+  const after=/[\p{L}\p{N}]$/u.test(entry)?'(?![\\p{L}\\p{N}])':''
+  return new RegExp(before+entry.replace(/[\\^$.*+?()[\]{}|\/]/g,'\\$&')+after,'gu')
+}
 // Widen a match so removing it leaves one space: "steel [4]." -> "steel." and "steel [4] and" -> "steel and".
 function widen(text,index,length){
   let end=index+length
@@ -83,7 +106,11 @@ export function spans(text,settings){
   for(const [name,re] of rules)if(settings[name]){
     for(const m of text.matchAll(re))ranges.push(widen(text,m.index,m[0].length))
   }
-  const result=merge(ranges)
+  for(const [name,re] of symbols)if(settings[name])for(const m of text.matchAll(re))ranges.push([m.index,m.index+m[0].length])
+  for(const entry of settings.skipAlso||[])if(entry)for(const m of text.matchAll(entryRule(entry)))ranges.push([m.index,m.index+m[0].length])
+  // Neighbours join first, so "(Fig. 3) shows" leaves one space to type, not two.
+  const result=merge(merge(ranges).map(([a,b])=>text[b-1]===' '||a&&text[a-1]!==' '?[a,b]:
+    text[b]===' '?[a,b+1]:a&&/^(?:$|[.,;:!?)\]]+(?:\s|$))/.test(text.slice(b))?[a-1,b]:[a,b]))
   // Never award credit for an entirely automatic line.
   return result.length===1&&result[0][0]===0&&result[0][1]===text.length?[]:result
 }

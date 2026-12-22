@@ -427,6 +427,11 @@ label.pref{cursor:pointer}
 .chips button small{color:inherit;opacity:.8;font-weight:400}
 .chips button[aria-pressed=true]{border-color:transparent;background:var(--tint);color:var(--accent)}
 .chips button:hover:enabled{border-color:var(--accent)}
+.chips .own{padding:6px 8px 6px 12px;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.chips .own svg{flex-shrink:0;opacity:.7}
+.skip-add{display:flex;gap:6px}
+.skip-add input{width:150px;padding:6px 10px;font:500 13px var(--ui);color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.chips .skip-add button{padding:6px 12px}
 .pref-sample{padding:14px 16px}
 .pref-sample p{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
 .pref-sample .filled{color:var(--muted)}

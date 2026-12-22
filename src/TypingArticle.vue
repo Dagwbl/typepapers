@@ -10,7 +10,7 @@ import {useTheme} from './theme.mjs'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
-import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable} from './academic.mjs'
+import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
 import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
@@ -24,13 +24,13 @@ import WordLookupPopover from './WordLookupPopover.vue'
 import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
 import {useTranslation,languages} from './translation'
 import {getShortcutKey} from './shortcuts.mjs'
-import {onTyping, del, passWrong, withMisses} from './typing.mjs'
+import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import {pauseBefore} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
-import {DEFAULTS,readingLayout,sidePanels} from './settings.mjs'
+import {DEFAULTS,loadSettings,readingLayout,sidePanels} from './settings.mjs'
 import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
@@ -50,10 +50,7 @@ const typed=ref(''), mistake=ref(''), expected=ref(''), misses=ref({})  // misse
 let saveOptions=()=>{}, started=false, announced=false
 function configure(json,remember){
   try {
-    const values=JSON.parse(json||'{}')
-    for(const key of Object.keys(options)){
-      if(typeof values[key]===typeof options[key]) options[key]=values[key]
-    }
+    loadSettings(options,JSON.parse(json||'{}'))
   } catch {}
   if(!json?.includes('wordSound'))options.wordSound=options.articleSound
   // Layout 2 (2026-12-21) tightened the reading column; move the old 25 px default to the new one.
@@ -242,6 +239,8 @@ const words=computed(()=>shownWords(target.value).map(({start,end,word,nextSpace
     misses:Object.fromEntries(Object.entries(misses.value).filter(([k])=>k>=start&&k<end).map(([k,v])=>[k-start,v])),
     spaceMiss:misses.value[end]}
 }))
+// A word is dimmed when nothing but symbols is left of it to type.
+const filledIn=({start,word})=>ranges.value.some(([a,b])=>a<=start&&b>start&&(b>=start+word.length||!/[\p{L}\p{N}]/u.test(word.slice(b-start))))
 const results=computed(()=>{
   const q=query.value.trim().toLowerCase()
   const found=[]
@@ -481,6 +480,11 @@ function suspendPractice(){
   savePracticeData()
   syncNote()
 }
+function toggleSkip(text){
+  const on=options.skipAlso.includes(text)
+  options.skipAlso=on?options.skipAlso.filter(v=>v!==text):[...options.skipAlso,text]
+  flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings.')
+}
 function contextMenu(e,i){
   pausePractice()
   const row=sourceRows.value[i]
@@ -489,7 +493,7 @@ function contextMenu(e,i){
     say:playWordAudio,
     play:()=>playSentenceAudio({sentence:row.text,handle:true}),
     favorite:()=>favorite(row),imitate:()=>openWorkspace('Imitate',row),
-    add:(word,status)=>addWord(word,row,status),translate:menuTranslation,analyze:()=>analyze(row),
+    add:(word,status)=>addWord(word,row,status),skips:text=>options.skipAlso.includes(text),toggleSkip,translate:menuTranslation,analyze:()=>analyze(row),
     jump:offset=>{
       go(i)
       run.value.partial=offset>advance(ranges.value,0)
@@ -746,7 +750,7 @@ function next(){nextSentence()}
 function backspace(){
   const wasDone=done.value
   if(!mistake.value){
-    const remaining=del(typed.value,options.ignoreSymbol,ranges.value)
+    const remaining=del(typed.value,ranges.value)
     typed.value=target.value.slice(0,advance(ranges.value,remaining.length))
     misses.value=Object.fromEntries(Object.entries(misses.value).filter(([k])=>k<typed.value.length))
     keepMisses()
@@ -755,6 +759,11 @@ function backspace(){
   mistake.value=''
   if(options.typewriter)nextTick(followCaret)
   if(wasDone) save(index.value)
+}
+// The full stop typed out of habit after a sentence that filled it in and moved on.
+function endedWith(letter){
+  const prior=sentences.value[index.value-1]
+  return !!prior&&target.value[typed.value.length]!==letter&&filledBefore(prior,prior.length,letter,spans(prior,options))
 }
 function type(e){
   if(e.isComposing) return
@@ -770,9 +779,10 @@ function type(e){
   const now=performance.now()
   if(last) elapsed.value+=Math.min(10000,now-last)
   last=now
-  for(const letter of value.normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—−]/g,'-').split('')){
-    if(typed.value.length===advance(ranges.value,0) && letter===' ') continue
+  for(const letter of plain(value).split('')){
+    if(typed.value.length===advance(ranges.value,0) && (letter===' ' || endedWith(letter))) continue
     const result=onTyping(target.value,typed.value,letter,options,ranges.value)
+    if(result.ignored)continue
     attempts.value++
     expected.value=result.expected
     sound(!!result.wrong)
@@ -999,7 +1009,7 @@ function apply(){
           <template v-for="id in item.ids" :key="id">
             <div v-if="id===index" class="line sentence" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
-              <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
+              <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
                   <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                   <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>

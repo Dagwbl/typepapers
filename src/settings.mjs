@@ -1,10 +1,21 @@
 // Practice settings: defaults, and the few places where one control stands for two stored values.
 // Stored names stay as they were, so settings saved by earlier versions keep working.
-import {spans,citations} from './academic.mjs'
+import {spans,citations,SYMBOLS} from './academic.mjs'
 
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
+  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,skipAlso:Object.freeze([]),skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
+
+// Saved choices from the profile, keeping only values of the expected type.
+export function loadSettings(options,values){
+  for(const key of Object.keys(options)){
+    const value=values[key]
+    if(key==='skipAlso'){if(Array.isArray(value))options[key]=value.filter(v=>v&&typeof v==='string')}
+    else if(typeof value===typeof options[key])options[key]=value
+  }
+  // One Punctuation choice used to cover every symbol.
+  if(values.ignoreSymbol===true)for(const name of SYMBOLS)options[name]=true
+}
 
 // Dictation, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
 export function resetSettings(options){
@@ -53,10 +64,16 @@ export const FILLS=[
   ['references','References','Fig. 3, [12]'],
   ['links','Links','DOIs, URLs'],
   ['math','Equations','w = 0.4'],
-  ['abbreviations','Abbreviations','XRD'],
-  ['ignoreSymbol','Punctuation','. , ;']
+  ['abbreviations','Abbreviations','XRD']
 ]
-export const SAMPLE='Tested to www.astm.org methods, the XRD peaks in Fig. 3 fell by 18.5% at w = 0.4 [12].'
+export const SYMBOL_FILLS=[
+  ['brackets','Brackets','( ) [ ]'],
+  ['signs','Signs','% ° ± = /'],
+  ['stops','Punctuation','. , ; :'],
+  ['quotes','Quotes','" \''],
+  ['hyphens','Hyphens','-']
+]
+export const SAMPLE='Tested to www.astm.org methods, the "main" XRD peaks (Fig. 3) of oven-dry mortar fell by 18.5% at w = 0.4 [12].'
 
 // The sample split into typed and filled parts by the same rules as practice.
 export function sampleParts(options,text=SAMPLE){
@@ -65,7 +82,7 @@ export function sampleParts(options,text=SAMPLE){
   const parts=[]
   Array.from(text).forEach((c,i)=>{
     if(within(hidden,i))return
-    const filled=within(ranges,i)||!!options.ignoreSymbol&&/\p{P}/u.test(c)
+    const filled=within(ranges,i)
     if(parts.at(-1)?.filled===filled)parts.at(-1).text+=c
     else parts.push({text:c,filled})
   })

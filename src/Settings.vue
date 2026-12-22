@@ -3,7 +3,8 @@ import {ref,computed,nextTick} from 'vue'
 import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,Square,Minus,Plus,Check,ChevronRight,Download,Upload} from 'lucide-vue-next'
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
-import {FILLS,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
+import {skipEntries} from './academic.mjs'
+import {FILLS,SYMBOL_FILLS,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,backup:Object,beforeBackup:Function})
@@ -14,6 +15,16 @@ const pageName=computed(()=>pages.find(p=>p[0]===page.value)[1])
 const reading=computed({get:()=>autoRead.get(props.options),set:v=>autoRead.set(props.options,v)})
 const sounds=computed({get:()=>typingSounds.get(props.options),set:v=>typingSounds.set(props.options,v)})
 const sample=computed(()=>sampleParts(props.options))
+const entry=ref('')
+function addSkips(){
+  const list=props.options.skipAlso
+  props.options.skipAlso=[...new Set([...list,...skipEntries(entry.value)])]
+  entry.value=''
+}
+function removeSkip(text){
+  props.options.skipAlso=props.options.skipAlso.filter(v=>v!==text)
+  nextTick(()=>panel.value.querySelector('#skip-entry')?.focus())
+}
 function show(name){page.value=name;nextTick(()=>{if(body.value)body.value.scrollTop=0})}
 function open(name){
   emit('open')
@@ -77,6 +88,19 @@ defineExpose({open})
             <span class="pref-text"><span id="fills-label" class="pref-name">Fill in for me</span></span>
             <div class="chips" role="group" aria-labelledby="fills-label">
               <button v-for="[key,name,sampleText] in FILLS" :key="key" :aria-pressed="options[key]" @click="options[key]=!options[key]"><Check v-if="options[key]"/><Plus v-else/>{{name}}<small>{{sampleText}}</small></button>
+            </div>
+          </div>
+          <div class="pref pref-stack">
+            <span class="pref-text"><span id="symbols-label" class="pref-name">Symbols</span></span>
+            <div class="chips" role="group" aria-labelledby="symbols-label">
+              <button v-for="[key,name,sampleText] in SYMBOL_FILLS" :key="key" :aria-pressed="options[key]" @click="options[key]=!options[key]"><Check v-if="options[key]"/><Plus v-else/>{{name}}<small>{{sampleText}}</small></button>
+            </div>
+          </div>
+          <div class="pref pref-stack">
+            <span class="pref-text"><label for="skip-entry" class="pref-name">Your own list</label><small id="skip-hint">Add symbols like %, or whole words and phrases like MPa. Capitals must match. You can also right-click a word in the paper.</small></span>
+            <div class="chips">
+              <button v-for="text in options.skipAlso" :key="text" class="own" aria-pressed="true" :title="'Remove '+text" :aria-label="'Remove '+text" @click="removeSkip(text)">{{text}}<X/></button>
+              <form class="skip-add" @submit.prevent="addSkips"><input id="skip-entry" v-model="entry" maxlength="60" placeholder="%, MPa, et al." aria-describedby="skip-hint" autocomplete="off" spellcheck="false"><button class="secondary" :disabled="!entry.trim()">Add</button></form>
             </div>
           </div>
           <div class="pref-sample"><p><span v-for="(p,i) in sample" :key="i" :class="{filled:p.filled}">{{p.text}}</span></p><small>Example. Grey text is filled in for you.</small></div>
