@@ -1,6 +1,6 @@
 import {ref, shallowRef, watch} from 'vue'
 import {isNatural, synthesize, prepare, playClip, naturalStatus, boost, passageOutput} from './natural.js'
-import {createPassage, PAUSES, AHEAD} from './passage.mjs'
+import {createPassage, PAUSES, upcoming} from './passage.mjs'
 import {speakable} from './academic.mjs'
 
 // TypeWords sentence/handle contract, with local voices instead of recording URLs.
@@ -41,7 +41,7 @@ export function usePlaySentenceAudio(settings) {
   function playSentenceAudio(event) {
     stop()
     // Citation markers and abbreviation periods break the flow of listening.
-    if (!event.word) event = {...event, sentence: event.sentence && speakable(event.sentence), next: event.next && speakable(event.next)}
+    if (!event.word) event = {...event, sentence: event.sentence && speakable(event.sentence), next: event.next?.map(speakable)}
     audioError.value = ''
     if (!event.sentence || (!event.handle && !settings.articleSound)) return
     const id=generation
@@ -68,7 +68,8 @@ export function usePlaySentenceAudio(settings) {
     function speakNatural(pass){
       if(id!==generation)return
       const pieces = synthesize(event.sentence, settings.voice, speed())
-      prepare([event.next], settings.voice, speed())
+      // A single word leaves the sentences prepared so far alone.
+      if(event.next) prepare(event.next, settings.voice, speed())
       function play(k){
         pieces[k].then(clip=>{
           if(id!==generation)return
@@ -140,7 +141,7 @@ export function usePlaySentenceAudio(settings) {
       const stream = createPassage({output, onwait, onsentence:heard, onend:finish,
         pause, speed:()=>settings.articleSoundSpeed,
         parts:(i,first)=>text(i)===null ? null : synthesize(text(i), settings.voice, settings.articleSoundSpeed, first),
-        prepare:i=>prepare(Array.from({length:AHEAD},(_,k)=>text(i+k)), settings.voice, settings.articleSoundSpeed),
+        prepare:i=>prepare(upcoming(text, i, settings.articleSoundSpeed), settings.voice, settings.articleSoundSpeed),
         onfail(err,i){
           if(!mine())return
           naturalStatus.value=''
