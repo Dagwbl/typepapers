@@ -81,7 +81,7 @@ defineExpose({open})
     <div role="tablist" aria-orientation="vertical" aria-labelledby="prefs-title" @keydown="arrows">
       <button v-for="[id,name,icon] in pages" :id="'prefs-tab-'+id" :key="id" role="tab" aria-controls="prefs-page" :aria-selected="page===id" :tabindex="page===id?0:-1" @click="show(id)"><component :is="icon"/>{{name}}</button>
     </div>
-    <button class="prefs-reading" title="Text size, spacing, alignment and theme, beside your paper" @click="panel.close();emit('reading')"><ALargeSmall/>Reading layout<ChevronRight/></button>
+    <button class="prefs-reading" title="Text size, spacing, alignment and theme, beside your paper" @click="panel.close();emit('reading')"><ALargeSmall/>Custom layout<ChevronRight/></button>
   </nav>
   <section class="prefs-main">
     <header><h3>{{pageName}}</h3><button title="Close settings" aria-label="Close settings" @click="panel.close()"><X/></button></header>

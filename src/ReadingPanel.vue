@@ -31,8 +31,8 @@ onUnmounted(()=>window.removeEventListener('resize',measure))
 </script>
 <template>
 <!-- After a mouse click, keys go back to the paper. Keyboard users keep their place in the panel. -->
-<aside class="reading-panel" aria-label="Reading layout" @click="$event.detail&&emit('focus')">
-  <header><h2>Reading layout</h2><button title="Close (Esc)" aria-label="Close reading layout" @click="emit('close')"><X/></button></header>
+<aside class="reading-panel" aria-label="Custom layout" @click="$event.detail&&emit('focus')">
+  <header><h2>Custom layout</h2><button title="Close (Esc)" aria-label="Close custom layout" @click="emit('close')"><X/></button></header>
   <div class="presets" role="group" aria-label="Presets">
     <button v-for="p in READING_PRESETS" :key="p.id" :aria-pressed="current===p.id" @click="applyPreset(options,p.id)">
       <svg viewBox="0 0 60 44" aria-hidden="true">
