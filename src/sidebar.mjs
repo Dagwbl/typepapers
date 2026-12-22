@@ -93,8 +93,10 @@ export function dictionary(create){
   }
 }
 
+// Zotero's pane grows with the widest line inside it. Without inline-size containment, one long meaning on a
+// single line makes the pane wider than the window shows, and every button on the right is out of sight.
 const CSS=`
-.tp-side{display:flex;flex-direction:column;gap:12px;padding:4px 4px 8px;color:var(--fill-primary);font-size:inherit;line-height:1.4;
+.tp-side{contain:inline-size;display:flex;flex-direction:column;gap:12px;padding:4px 4px 8px;color:var(--fill-primary);font-size:inherit;line-height:1.4;
   --tp:light-dark(#456487,#46658a);--tp-ink:light-dark(#3f5d80,#9db7d6);--tp-red:light-dark(#b23a48,#f0929b)}
 .tp-side *{box-sizing:border-box}
 .tp-side p{margin:0}
