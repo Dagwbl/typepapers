@@ -931,7 +931,7 @@ function apply(){
               <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
                 <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}
                 <button v-if="error" @click="translate(false,requested)">Retry</button>
-                <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
+                <button v-else class="provider" title="Translation options" aria-label="Translation options" @click.stop="consent.showModal()"><Settings2/></button>
               </span>
             </div>
             <div v-else v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>{{' '}}

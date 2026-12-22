@@ -77,7 +77,10 @@ main{overflow-anchor:none}
 .shortcut{padding:6px 0}
 kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 7px;font:13px system-ui}
 .sentence-translate{display:block;font:15px/1.55 var(--ui);color:var(--soft);margin-top:8px;cursor:default}
-.sentence-translate button.provider{font-size:11px;white-space:nowrap;margin-left:4px;color:var(--accent)}
+.sentence-translate button.provider{padding:2px 4px;margin-left:2px;background:none;color:var(--soft);opacity:0;vertical-align:middle;transition:opacity .15s}
+.sentence-translate button.provider svg{display:block;width:14px;height:14px}
+.sentence:hover button.provider,.sentence-translate button.provider:focus-visible{opacity:1}
+@media(hover:none){.sentence-translate button.provider{opacity:1}}
 .sentence-translate.error{color:var(--red)}
 .sentence-translate button{display:inline;padding:2px 8px}
 @media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}}
