@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createPassage,pauseBefore,trimSilence,upcoming,PAUSES,AHEAD} from '../src/passage.mjs'
+import {createPassage,pauseBefore,trimSilence,upcoming,patience,PATIENCE,PAUSES,AHEAD} from '../src/passage.mjs'
 
 const settle=()=>new Promise(r=>setImmediate(r))
 // Each clip lasts 2 s. ready(i) decides when a sentence is available.
@@ -101,4 +101,28 @@ test('trimSilence removes the quiet ends but keeps quiet inside', ()=>{
   const out=trimSilence(audio,1000)
   assert.equal(out.length,700+20+50)
   assert.equal(trimSilence(new Float32Array(100),1000).length,100)
+})
+
+test('the system voice steps in at once during a download, or after a long silence', ()=>{
+  const now={waiting:true,downloading:false,ready:true}
+  assert.equal(patience()(.1,{...now,downloading:true,ready:false}),'download')
+  const check=patience()
+  for(let i=0;i<PATIENCE-1;i++)assert.equal(check(1,now),'')
+  assert.equal(check(1,{...now,waiting:false}),'')
+  for(let i=0;i<PATIENCE-1;i++)assert.equal(check(1,now),'')
+  assert.equal(check(1,now),'slow')
+  const loading=patience()
+  for(let i=0;i<60;i++)assert.equal(loading(1,{...now,ready:false}),'')
+})
+
+test('another voice goes on after the last sentence that was heard to its end', async()=>{
+  const {stream,advance}=setup({ready:i=>i<2?Promise.resolve():new Promise(()=>{})})
+  stream.start(0)
+  await settle()
+  await advance(1)
+  assert.equal(stream.next(),0)
+  await advance(3)
+  assert.equal(stream.next(),1)
+  await advance(6)
+  assert.equal(stream.next(),2)
 })

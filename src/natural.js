@@ -15,7 +15,15 @@ export const NATURAL_VOICES = [
 ]
 export const isNatural = voice => typeof voice === 'string' && voice.startsWith(NATURAL_PREFIX)
 
-const status = ref('')
+const status = ref(''), percent = ref(0)
+// Downloading means the model is not on this computer yet. Loading it from disk takes only seconds.
+const downloading = ref(false), ready = ref(false)
+let waiting = []  // Callers of loadNatural, until the voice is ready.
+function settle(error) {
+  const calls = waiting
+  waiting = []
+  for (const {resolve, reject} of calls) error ? reject(error) : resolve()
+}
 const clips = new Map()  // Recent sentences, so repeats and replays start at once.
 const requests = new Map()
 let nextId = 0
@@ -36,12 +44,16 @@ function addWorker() {
   slot.worker.onmessage = ({data}) => {
     if (data.type === 'cache') { answerCache(slot.worker, data); return }
     if (data.type === 'progress') {
-      status.value = `Downloading natural voice (one time) · ${Math.floor(100 * data.loaded / data.total)}%`
+      percent.value = Math.floor(100 * data.loaded / data.total)
+      status.value = `Downloading natural voice (one time) · ${percent.value}%`
       return
     }
-    if (data.type === 'ready') { slot.ready = true; status.value = ''; grow(); return }
+    if (data.type === 'loaded') return settle()
+    if (data.type === 'load-failed') { if (!slot.ready) { status.value = ''; downloading.value = false } return settle(new Error(data.message)) }
+    if (data.type === 'ready') { slot.ready = ready.value = true; downloading.value = false; status.value = ''; grow(); return }
     if (slot.job?.id !== data.id) return
     slot.job = null
+    if (data.type === 'error' && !slot.ready) downloading.value = false
     const request = requests.get(data.id)
     requests.delete(data.id)
     if (data.type === 'audio') request?.resolve({audio: trimSilence(data.audio, data.rate), rate: data.rate})
@@ -62,6 +74,9 @@ function addWorker() {
     for (const r of requests.values()) r.reject(reason)
     requests.clear()
     queue = []
+    status.value = ''
+    downloading.value = ready.value = false
+    settle(reason)
   }
 }
 function pump() {
@@ -115,6 +130,10 @@ async function answerCache(worker, {op, id, key, data}) {
   } catch (err) {
     console.warn('Type Papers natural voice cache', err)
     reply = null
+  }
+  if (op === 'get' && !reply && key.endsWith('.onnx')) {
+    downloading.value = true
+    status.value = 'Downloading natural voice (one time)'
   }
   worker.postMessage({type: 'cache-reply', id, data: reply}, reply ? [reply] : [])
 }
@@ -212,6 +231,17 @@ export function warmUp(voice) {
   workers[0].worker.postMessage({type: 'load'})
 }
 
+// Download the voice if needed and get it ready, while another voice keeps reading.
+export function loadNatural() {
+  return new Promise((resolve, reject) => {
+    waiting.push({resolve, reject})
+    if (waiting.length > 1) return
+    percent.value = 0
+    connect()
+    workers[0].worker.postMessage({type: 'load'})
+  })
+}
+
 // Read-aloud has its own audio clock, so pausing it never affects single words.
 export function passageOutput(volume) {
   const audio = new AudioContext(), gain = audio.createGain()
@@ -236,6 +266,16 @@ export function passageOutput(volume) {
   }
 }
 
+// A short recording of the first natural voice, so it can be heard before the download.
+let sample
+export async function playSample(volume, onended) {
+  context ??= new AudioContext()
+  sample ??= fetch(new URL('voices/heart.mp3', document.baseURI)).then(r => r.arrayBuffer())
+    .then(data => context.decodeAudioData(data)).then(b => ({audio: b.getChannelData(0), rate: b.sampleRate}))
+    .catch(err => { sample = null; throw err })
+  return playClip(await sample, volume, onended)
+}
+
 let context
 export function playClip({audio, rate}, volume, onended) {
   context ??= new AudioContext()
@@ -251,4 +291,4 @@ export function playClip({audio, rate}, volume, onended) {
   return () => { source.onended = null; try { source.stop() } catch { /* Already stopped. */ } }
 }
 
-export const naturalStatus = status
+export const naturalStatus = status, naturalPercent = percent, naturalDownloading = downloading, naturalReady = ready

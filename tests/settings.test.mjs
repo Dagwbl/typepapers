@@ -87,3 +87,10 @@ test('rules can be added, switched and removed, and ready ones stay',()=>{
   loadSettings(saved,JSON.parse(JSON.stringify(o)))
   assert.deepEqual(saved.rules,o.rules)
 })
+
+test('a closed invitation to the natural voice stays closed after a reset',()=>{
+  const o={...DEFAULTS,voiceInvite:false,size:30}
+  resetSettings(o)
+  assert.equal(o.voiceInvite,false)
+  assert.equal(o.size,DEFAULTS.size)
+})

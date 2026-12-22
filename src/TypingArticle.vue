@@ -26,6 +26,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
+import VoiceInvite from './VoiceInvite.vue'
 import {pauseBefore,upcoming} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
@@ -44,6 +45,8 @@ const {ignoreCase,mask}=toRefs(options)
 const pageLayout=computed(()=>readingLayout(options))
 const readingPanel=ref(false)
 const {playSentenceAudio,playPassage,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
+// The invitation shows its own download progress, so the footer stays quiet meanwhile.
+const invite=ref(), voiceStatus=computed(()=>invite.value?.loading?'':naturalStatus.value)
 const reader=useReadAloud({sentences:()=>sentences.value,play:e=>playPassage({...e,pause:i=>pauseBefore(sourceRows.value,i)}),stop})
 const {cursor:readingAt,active:reading,running:readingOn,waiting:readingWaits,spoken}=reader
 const {dark,toggleTheme}=useTheme(options)
@@ -1200,6 +1203,7 @@ function apply(){
 <SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Imitate',currentRow)"/>
+<VoiceInvite ref="invite" :options="options" :speaking="speaking" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
   <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
@@ -1217,10 +1221,10 @@ function apply(){
     <button v-if="!concise" id="outline-toggle" :class="{selected:panels.outline}" :aria-pressed="!!panels.outline" title="Outline (Alt + O)" @click="togglePanel('outline')"><PanelLeft/></button>
   <div class="hint" role="status">
     <span v-if="reading&&audioError" class="error">{{audioError}}</span>
-    <template v-else-if="reading"><span v-if="readingOn&&(naturalStatus||readingWaits)">{{naturalStatus||'Preparing audio…'}}</span></template>
+    <template v-else-if="reading"><span v-if="readingOn&&(voiceStatus||readingWaits)">{{voiceStatus||'Preparing audio…'}}</span></template>
     <template v-else-if="saying">
       <span v-if="audioError" class="error">{{audioError}}</span>
-      <span v-else-if="naturalStatus">{{naturalStatus}}</span>
+      <span v-else-if="voiceStatus">{{voiceStatus}}</span>
       <span v-else-if="ready" class="success"><Check/>All words said<template v-if="final||!options.autoAdvance"> · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></template></span>
       <span v-else-if="run.spoken?.length">{{run.spoken.length}} said in this passage</span>
     </template>
@@ -1228,7 +1232,7 @@ function apply(){
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
-    <span v-else-if="naturalStatus">{{naturalStatus}}</span>
+    <span v-else-if="voiceStatus">{{voiceStatus}}</span>
     <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
     <span v-else-if="!focused||!typed"><Keyboard/>{{focused?'Start typing the first word':'Click the passage to type'}}</span>
   </div>
