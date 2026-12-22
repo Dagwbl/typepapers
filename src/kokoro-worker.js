@@ -2,7 +2,7 @@
 // The ONNX runtime WebAssembly ships in the add-on. Model and voice files are
 // downloaded once from Hugging Face and kept in a local cache.
 import {KokoroTTS} from 'kokoro-js'
-import {env} from '@huggingface/transformers'
+import {env, fileCache, answered} from './worker-cache.js'
 
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX'
 const onnx = env.backends.onnx
@@ -10,33 +10,7 @@ onnx.wasm.wasmPaths = new URL('./', self.location.href).href
 // Threads need SharedArrayBuffer, which only cross-origin-isolated pages get.
 onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1
 onnx.wasm.proxy = false
-env.allowLocalModels = false
 
-// Zotero crashes when a privileged page touches the Cache API (DOMCacheThread),
-// so neither Transformers.js nor kokoro-js may use it. Files are stored by the
-// page through Zotero's file API instead. See src/natural.js.
-const replies = new Map()
-let asked = 0
-function ask(op, key, data) {
-  return new Promise(resolve => {
-    const id = ++asked
-    replies.set(id, resolve)
-    self.postMessage({type: 'cache', op, id, key: String(key), data}, data ? [data] : [])
-  })
-}
-const fileCache = {
-  async match(key) {
-    const data = await ask('get', key)
-    return data ? new Response(data) : undefined
-  },
-  async put(key, response) {
-    await ask('put', key, await response.arrayBuffer())
-  },
-}
-env.useBrowserCache = false
-env.useFSCache = false
-env.useCustomCache = true
-env.customCache = fileCache
 // kokoro-js opens caches.open('kokoro-voices') for voice files.
 Object.defineProperty(self, 'caches', {value: {open: async () => fileCache}, configurable: true})
 
@@ -85,10 +59,8 @@ async function speak(job) {
   }
 }
 self.onmessage = ({data}) => {
-  if (data.type === 'cache-reply') {
-    replies.get(data.id)?.(data.data)
-    replies.delete(data.id)
-  } else if (data.type === 'load') {
+  if (answered(data)) return
+  if (data.type === 'load') {
     turn = turn.then(load).then(warm).then(() => self.postMessage({type: 'loaded'}),
       err => self.postMessage({type: 'load-failed', message: String(err?.message || err)}))
   } else if (data.type === 'speak') {

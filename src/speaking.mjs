@@ -88,7 +88,9 @@ function locate(words,heard){
   }
   const full=words.map(()=>true),spans=words.map(()=>[])
   wanted.forEach((t,k)=>got.has(k)?spans[t.i].push(got.get(k)):full[t.i]=false)
-  return {words,free,full,spans,last:reach<0?-1:wanted[reach].i,any:heard.length>0}
+  // Words heard for sure before stay heard, even when the recognizer now writes them differently.
+  words.forEach((w,i)=>{if(w.got)full[i]=true})
+  return {words,free,full,spans,last:Math.max(words.findLastIndex(w=>w.got),reach<0?-1:wanted[reach].i),any:heard.length>0}
 }
 // The words a up to b as one sentence.
 function view({words,free,full,spans,last,any},a,b){
@@ -98,11 +100,11 @@ function view({words,free,full,spans,last,any},a,b){
   const states=ids.map(i=>complete||i<=last&&(full[i]||free[i])?'said':i<last?'missed':'')
   const next=states.findIndex((s,k)=>!s&&k+a>=last&&!words[k+a].auto)
   const places=ids.flatMap(i=>spans[i])
-  return {states,next,said:needed.filter(i=>full[i]).length,total:needed.length,complete,
+  return {states,next,heard:ids.map(i=>full[i]&&i<=last),said:needed.filter(i=>full[i]).length,total:needed.length,complete,
     ended:!!needed.length&&full[needed.at(-1)],
     from:Math.min(...places.map(p=>p.from)),to:Math.max(0,...places.map(p=>p.to))}
 }
-// words: [{word, auto}] as shown on the page; auto words are filled in by the skip rules.
+// words: [{word, auto, got}] as shown on the page; auto words are filled in by the skip rules, got ones were heard before.
 // heard: tokens() of what was said.
 // Returns the state of each word ('said', 'missed' or ''), the word to say next and the counts.
 export function listen(words,heard){return view(locate(words,heard),0,words.length)}

@@ -52192,16 +52192,11 @@ class v2 {
     }
   }
 }
-const CC = "onnx-community/Kokoro-82M-v1.0-ONNX", P2 = sn.backends.onnx;
-P2.wasm.wasmPaths = new URL("./", self.location.href).href;
-P2.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-P2.wasm.proxy = !1;
-sn.allowLocalModels = !1;
 const n2 = /* @__PURE__ */ new Map();
-let IC = 0;
+let CC = 0;
 function Xg(d, u, i) {
   return new Promise((b) => {
-    const p = ++IC;
+    const p = ++CC;
     n2.set(p, b), self.postMessage({ type: "cache", op: d, id: p, key: String(u), data: i }, i ? [i] : []);
   });
 }
@@ -52218,13 +52213,21 @@ sn.useBrowserCache = !1;
 sn.useFSCache = !1;
 sn.useCustomCache = !0;
 sn.customCache = ru;
+sn.allowLocalModels = !1;
+function IC(d) {
+  return d.type !== "cache-reply" ? !1 : (n2.get(d.id)?.(d.data), n2.delete(d.id), !0);
+}
+const bC = "onnx-community/Kokoro-82M-v1.0-ONNX", P2 = sn.backends.onnx;
+P2.wasm.wasmPaths = new URL("./", self.location.href).href;
+P2.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+P2.wasm.proxy = !1;
 Object.defineProperty(self, "caches", { value: { open: async () => ru }, configurable: !0 });
 let Zg;
 function su() {
   return Zg ??= Promise.resolve().then(() => {
     const d = /* @__PURE__ */ new Map();
     let u = -1;
-    return v2.from_pretrained(CC, {
+    return v2.from_pretrained(bC, {
       dtype: "q8",
       device: "wasm",
       progress_callback(i) {
@@ -52243,10 +52246,10 @@ function su() {
   });
 }
 let vo = Promise.resolve();
-function bC(d) {
+function mC(d) {
   return d.generate("Ready.", { voice: "af_heart" });
 }
-async function mC(d) {
+async function hC(d) {
   try {
     const i = await (await su()).generate(d.text, { voice: d.voice, speed: d.speed }), b = i.audio;
     self.postMessage({ type: "audio", id: d.id, audio: b, rate: i.sampling_rate }, [b.buffer]);
@@ -52255,8 +52258,8 @@ async function mC(d) {
   }
 }
 self.onmessage = ({ data: d }) => {
-  d.type === "cache-reply" ? (n2.get(d.id)?.(d.data), n2.delete(d.id)) : d.type === "load" ? vo = vo.then(su).then(bC).then(
+  IC(d) || (d.type === "load" ? vo = vo.then(su).then(mC).then(
     () => self.postMessage({ type: "loaded" }),
     (u) => self.postMessage({ type: "load-failed", message: String(u?.message || u) })
-  ) : d.type === "speak" && (vo = vo.then(() => mC(d.job)));
+  ) : d.type === "speak" && (vo = vo.then(() => hC(d.job))));
 };

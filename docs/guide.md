@@ -59,13 +59,15 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 <img src="images/speak.gif" width="860" alt="Speaking three sentences: the words turn green as they are heard, and one misheard word stays red">
 
-- Press **Alt + Enter** or the microphone button. Your computer's dictation starts with it, so just talk. The microphone beside the text field starts or stops it again. If it does not start, use the system shortcut (the microphone key on a Mac, **Win + H** on Windows).
+- Press **Alt + Enter** or the microphone button. Then just talk. The microphone button is highlighted while it listens. Press it again to go back to typing.
+- **On Windows and Linux**, Type Papers listens by itself, so no other window appears. The first time, it asks to download a speech model (about 65 MB). The microphone button fills softly as you speak. It knows the sentences on the page, which helps it recognize technical terms. The microphone turns off when you leave Speak, or after three minutes without speech. Press the button to listen again. If Windows blocks the microphone, Type Papers shows a button that opens the right page of Windows settings: turn on **Let desktop apps access your microphone**. If your Windows computer is slow, or you do not want the download, choose **Windows** under **Settings → Speech → Listen with**. Windows then shows its own window while it listens, and sends your voice to Microsoft.
+- **On a Mac**, Zotero is not allowed to use the microphone, so the Mac's own dictation starts instead. If it does not start, press the microphone key.
 - **One sentence** waits until you have said every word. **Keep going** follows you through the paper as you read, and never waits. Words you missed stay red, and the **missed** button takes you back to them.
 - Words you say are marked as you go. A word turns red when a later word was heard first. In **One sentence**, say it again, alone or with the whole sentence, or type it into the field.
 - Case, punctuation and hyphens do not count. Numbers, units, abbreviations and anything your skip rules fill in never hold you up.
 - Turn on dictation (**Alt + D**) as well to hear a sentence and say it from memory.
 - Spoken sentences do not change your typing progress, speed or accuracy. The words are checked, not your pronunciation.
-- Type Papers never uses the microphone itself. Your system's dictation does, under its own privacy terms: Win + H sends your voice to Microsoft, and Mac settings show whether dictation runs on your device.
+- On Windows and Linux your voice is recognized on your computer. It is never sent or stored, unless you choose Windows dictation in Settings. On a Mac, dictation follows Apple's privacy terms, and the Mac's settings show whether it runs on your device.
 
 ## Look up and learn words
 
@@ -79,7 +81,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
   - **Say it:** words Speak kept missing (see below).
 - A word you type or say right moves to the next card by itself, rated **Good**. Press **U** to undo.
 - In review, rate each card **Again**, **Hard**, **Good** or **Easy** (keys 1 to 4; **Space** takes the highlighted one). Each button shows when the word comes back. A card you miss returns before the session ends, up to twice, and the session ends with how many you remembered and how many to see again.
-- Beside the word, the speaker reads it again and the microphone lets you say it: start dictation and the card tells you whether it heard the word.
+- Beside the word, the speaker reads it again and the microphone lets you say it: the card tells you whether it heard the word.
 - Under each card: the paper's title opens the PDF at the word, **Undo** (U or Ctrl + Z) brings back the last card and its old review date, **Mastered** takes the word out of your reviews, and **Remove** hides it from the notebook (it stays under **Hidden**). Both can be undone.
 - **Card options** (the sliders button on a card, or **Settings → Words → Word cards**), as in Anki:
   - **Front of the card:** *Word* (see the word, recall its meaning), *Meaning* (see the meaning and the sentence with a gap, recall the word), or *Both*, alternating.
@@ -98,7 +100,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 The notebook button in the toolbar (**Alt + P**) opens one list of the words worth learning across your Zotero library. It has two sources.
 
 - **Words you keep mistyping.** A word joins after you mistype it on three different occasions. A slip counts once per attempt at a sentence, however many letters it turns red, and text that arrives several letters at once (dictation, an input method or a paste) never counts. Right-click a word and choose **Vocabulary → Add to word notebook** to add it at once.
-- **Words you keep missing in Speak.** A word that Speak does not hear on three different occasions joins as *misspoken*. Dictation also mishears words that were said well, so one miss is not enough. When one comes up for review you get a **Say it** card: hear the word, start dictation and say it. The card passes as soon as dictation writes the word.
+- **Words you keep missing in Speak.** A word that Speak does not hear on three different occasions joins as *misspoken*. Speech recognition also mishears words that were said well, so one miss is not enough. When one comes up for review you get a **Say it** card: hear the word, click the microphone and say it. The card passes as soon as the word is heard.
 - **Grey highlights.** Every grey highlight or underline of up to eight words becomes an entry, so you can mark collocations such as *at the expense of* as well as single words. Your annotation comment shows as a note.
 
 Each entry shows the pronunciation and meanings from the offline dictionary, the sentence where you met it with the word marked, and a link back to the PDF page. Filter by source, search, sort, and review due words as context cloze cards. Mark words as mastered or hide them. Hiding never changes your Zotero highlights. The settings button opens **Settings → Words**, where you choose the mistake count and the highlight color, and the copy button copies the filtered list as tab-separated text for Anki or a spreadsheet.
@@ -168,7 +170,7 @@ Your operating system's own shortcuts may take priority.
 
 ## Your data
 
-- Type Papers does not upload your practice history. The plugin itself only goes online for the optional MyMemory translation, the optional Youdao pronunciation of words and phrases, and the one-time Kokoro voice download. The optional Enpuz shortcut in the right-click menu copies a sentence and opens enpuz.com in your browser. Pasting it there is up to you.
+- Type Papers does not upload your practice history. The plugin itself only goes online for the optional MyMemory translation, the optional Youdao pronunciation of words and phrases, and the one-time downloads of the Kokoro voice and the speech model (both from Hugging Face). The optional Enpuz shortcut in the right-click menu copies a sentence and opens enpuz.com in your browser. Pasting it there is up to you.
 - Bookmarks, vocabulary, review schedules, and settings are stored in Zotero preferences. Larger learning data is stored in `typepapers-{libraryID}.json` (with a `.bak` copy) in your Zotero profile. These files can contain sentences from your papers and your typed answers. Automatic mistake collection can be turned off in **Settings → Words**.
 - Local data does not sync between computers. Notes you save to Zotero do sync, following your library's settings. The *Type Papers Progress* note holds sentence fingerprints (short codes, not the text), the number of sentences typed, and where you stopped.
 - **Back up or move your data** in **Settings → Sync and backup**. **Export…** saves everything to one JSON file. **Restore…** replaces all Type Papers data on this computer, after first saving the current data as `typepapers-before-restore-{time}.json`. Progress is matched by Zotero item key and library, so restore into a profile that syncs the same libraries.

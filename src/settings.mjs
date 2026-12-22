@@ -8,7 +8,7 @@ export const READY_RULES=Object.freeze([
   {name:'Text in brackets',text:'/\\B\\(([^()]|\\([^()]*\\))*\\)/',on:false}
 ].map(Object.freeze))
 const readyRule=text=>READY_RULES.find(r=>r.text===text)
-export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',wordVoice:'',voiceInvite:true,
+export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',wordVoice:'',listenWith:'own',voiceInvite:true,
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',cardFront:'word',cardAnswer:'type',cardSentence:'show',cardMeaning:'both',newWords:20,
   outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,speakThrough:false,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'zotero',layout:4})
 

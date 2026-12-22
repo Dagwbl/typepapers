@@ -1,5 +1,6 @@
 // Turns on the dictation that belongs to the computer, as its own shortcut or menu item would.
 // Zotero for Mac may not use the microphone, but dictation can write into any text field.
+// On Windows it is a choice in Settings; otherwise the plugin listens itself (src/ear.js).
 // Returns false when it could not be asked, so the page can name the shortcut instead.
 async function startDictation({ctypes,platform,wait}) {
   if (platform === "win") {

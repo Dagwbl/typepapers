@@ -60,6 +60,12 @@ https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX and are not included.
 content/voices/heart.mp3 is a short sample made with the Kokoro-82M voice Heart.
 See src/kokoro-worker.js and src/natural.js.
 
+Listening in Speak, added 2026-12-22. content/listener/ bundles Transformers.js 3.8.1
+and uses the ONNX Runtime above. Two models download on first use and are not included:
+Moonshine base by Useful Sensors (MIT), https://huggingface.co/onnx-community/moonshine-base-ONNX
+and Silero VAD by the Silero Team (MIT), https://huggingface.co/onnx-community/silero-vad
+See src/listen-worker.js and src/ear.js.
+
 Fonts, added 2026-12-21. content/fonts/ bundles Inter (The Inter Project Authors,
 licenses/Inter.txt) and Source Serif 4 (Adobe, licenses/SourceSerif4.txt), both under the
 SIL Open Font License 1.1, as packaged by Fontsource.

@@ -1,0 +1,160 @@
+import {reactive, computed} from 'vue'
+import {answerCache, stored} from './model-files.js'
+import {MODEL_FILES} from './listener-models.js'
+
+// Listens with the plugin's own recognizer, so no window of the system's dictation appears.
+// Zotero for Mac has no permission to use the microphone. There the system's dictation is used.
+// On Windows the reader can choose the system's dictation too (Settings, Speech).
+export const system = /Mac/.test(navigator.platform) ? 'mac' : /Win/.test(navigator.platform) ? 'win' : ''
+export const listensItself = options => system !== 'mac' && !!navigator.mediaDevices?.getUserMedia
+  && !(system === 'win' && options?.listenWith === 'system')
+
+// state: off, offer (needs its one-time download), downloading, starting, on or failed.
+// blocked: the computer refused the microphone, which only its own settings can change.
+export const ear = reactive({state: 'off', percent: 0, level: 0, error: '', blocked: false})
+export const earSetup = computed(() => ['offer', 'downloading'].includes(ear.state) || ear.state === 'failed' && ear.blocked)
+const NAP = 3 * 60000  // the microphone is not left on when nobody speaks
+
+let worker, loaded = false, asked = false, wish = null, mic = null, round = 0, muted = false, unmute, heardAt = 0
+function connect() {
+  if (worker) return
+  worker = new Worker(new URL('listener/worker.js', document.baseURI), {type: 'module'})
+  worker.onmessage = ({data}) => {
+    if (data.type === 'cache') answerCache(worker, data)
+    else if (data.type === 'progress') ear.percent = data.percent
+    else if (data.type === 'ready') {
+      loaded = true
+      if (ear.state === 'downloading') { ear.state = 'off'; if (wish) open() }
+    } else if (data.type === 'failed') fail(loaded ? 'Listening stopped working.' : 'The speech model could not be loaded. Check your connection and try again.', data.message)
+    else if (data.type === 'text' && data.round === round && wish) { heardAt = Date.now(); wish.text(data.text) }
+  }
+  worker.onerror = event => { event.preventDefault?.(); fail('The speech model could not start.', event.message) }
+  addEventListener('pagehide', () => { close(); worker?.terminate() }, {once: true})
+}
+function fail(error, detail) {
+  console.warn('Type Papers listening', error, detail)
+  close()
+  worker?.terminate()
+  worker = null
+  loaded = asked = false
+  ear.error = error
+  ear.blocked = false
+  ear.state = 'failed'
+}
+function close() {
+  mic?.close()
+  mic = null
+  ear.level = 0
+  round++
+  worker?.postMessage({type: 'stop'})
+}
+// Coming back from the system's settings starts listening again.
+function awaitReturn() {
+  window.top.addEventListener('focus', () => { if (wish && ear.blocked && ear.state === 'failed') open() }, {once: true})
+}
+// The plugin's part outside the page (addon/bootstrap.js): on Windows it opens the microphone, and knows what the
+// privacy settings say. Windows would give silence instead of an error.
+let plugin = null
+export function connectMicrophone(microphone) { plugin = microphone }
+const blockedBySystem = () => ['off', 'desktop-off'].includes(plugin?.access?.())
+
+// Both ways to open a microphone give {rate, close} and pass on its sound.
+async function openMicrophone(onSound, onEnd) {
+  if (blockedBySystem()) throw new DOMException('Off in the settings of Windows', 'NotAllowedError')
+  if (plugin?.open) return plugin.open(onSound, onEnd)
+  let stream, audio
+  const close = () => {
+    stream?.getTracks().forEach(t => { t.onended = null; t.stop() })
+    audio?.close()
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false}})
+    audio = new AudioContext()
+    await audio.audioWorklet.addModule(new URL('microphone.js', document.baseURI))
+    if (audio.state === 'suspended') await audio.resume()
+  } catch (err) { close(); throw err }
+  const tap = new AudioWorkletNode(audio, 'typepapers-microphone', {numberOfOutputs: 0})
+  tap.port.onmessage = ({data}) => onSound(data)
+  audio.createMediaStreamSource(stream).connect(tap)
+  stream.getTracks()[0].onended = onEnd
+  return {rate: audio.sampleRate, close}
+}
+async function open() {
+  const mine = ++round
+  ear.state = 'starting'
+  connect()
+  worker.postMessage({type: 'load'})
+  let opened
+  // A sound system that does not answer would leave the page waiting.
+  const slow = setTimeout(() => { if (mine === round && ear.state === 'starting') { round++; ear.error = 'The microphone did not answer.'; ear.blocked = false; ear.state = 'failed' } }, 15000)
+  try {
+    opened = await openMicrophone(sound => { if (mic && mic === opened) hear(sound) }, () => {
+      if (mic !== opened) return
+      close()
+      ear.error = 'The microphone was disconnected.'
+      ear.blocked = false
+      ear.state = 'failed'
+    })
+  } catch (err) {
+    if (mine !== round) return
+    console.warn('Type Papers microphone', err)
+    ear.error = err.name === 'NotFoundError' ? 'No microphone was found.'
+      : err.name === 'NotAllowedError' ? 'Your computer did not let Zotero use the microphone.'
+      : 'The microphone could not be used.'
+    ear.blocked = err.name === 'NotAllowedError'
+    if (ear.blocked) awaitReturn()
+    ear.state = 'failed'
+    return
+  } finally { clearTimeout(slow) }
+  if (mine !== round || !worker) { opened.close(); return }
+  mic = opened
+  worker.postMessage({type: 'start', round, rate: mic.rate})
+  worker.postMessage({type: 'expect', sentences: wish?.expect || []})
+  heardAt = Date.now()
+  ear.state = 'on'
+}
+function hear(sound) {
+  if (muted) return
+  let sum = 0
+  for (const x of sound) sum += x * x
+  ear.level = Math.max(Math.min(1, Math.sqrt(sum / sound.length) * 9), ear.level * .8)
+  worker.postMessage({type: 'sound', round, sound})
+  if (Date.now() - heardAt > NAP) stopEar()
+}
+
+// text(all) receives everything heard since the start, or since forgetEar. It may still change.
+// expect: the sentences you may be saying, which help with technical terms.
+export async function startEar({text, expect = []}) {
+  const mine = wish = {text, expect}
+  if (ear.state === 'downloading') return
+  if (mic) close()
+  if (!loaded && !asked && !await stored(MODEL_FILES)) { if (wish === mine) ear.state = 'offer'; return }
+  if (wish === mine) await open()
+}
+export function stopEar() {
+  wish = null
+  close()
+  // A download goes on, so that it is ready the next time.
+  if (ear.state !== 'downloading') ear.state = 'off'
+}
+export function downloadEar() {
+  asked = true
+  ear.percent = 0
+  ear.state = 'downloading'
+  connect()
+  worker.postMessage({type: 'load'})
+}
+export function retryEar() { return wish ? startEar(wish) : (ear.state = 'off') }
+export function expectEar(sentences) {
+  if (!wish) return
+  wish.expect = sentences
+  worker?.postMessage({type: 'expect', sentences})
+}
+export function forgetEar() {
+  if (mic) worker.postMessage({type: 'start', round: ++round, rate: mic.rate})
+}
+// The plugin's own voice should not be written down.
+export function muteEar(on) {
+  clearTimeout(unmute)
+  if (on) { muted = true; ear.level = 0 } else unmute = setTimeout(() => { muted = false }, 300)
+}

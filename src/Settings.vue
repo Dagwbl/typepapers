@@ -9,6 +9,7 @@ import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {LINKS,PAY_CODES} from './about.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX,naturalDownloading} from './natural.js'
 import {WORD_VOICES} from './youdao.mjs'
+import {system} from './ear.js'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,about:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
 const pages=[['typing','Typing',Keyboard],['skip','Filter',Filter],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw],['about','About',Info]]
@@ -170,6 +171,13 @@ defineExpose({open})
           <SettingRow v-if="options.repeats>1" title="Pause between readings"><input type="range" aria-label="Pause between readings" min="0" max="5" step=".25" v-model.number="options.delay"><output>{{options.delay}} s</output></SettingRow>
           <SettingRow toggle title="Pronounce words when I open them" hint="In a paper, the word notebook and the Zotero sidebar." v-model="options.wordSound"/>
         </div>
+        <template v-if="system">
+          <h4>When you speak</h4>
+          <div class="pref-group">
+            <SettingRow v-if="system==='win'" title="Listen with" :hint="options.listenWith==='system'?'Windows shows its own window while it listens and sends your voice to Microsoft. No download, and light on slow computers.':'No extra window. Downloads about 65 MB once, then works offline. Your voice stays on this computer.'"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="[['own','Type Papers'],['system','Windows']]"/></SettingRow>
+            <SettingRow v-else title="Listen with" hint="Zotero for Mac is not allowed to use the microphone, so your Mac's dictation listens."><span>Mac dictation</span></SettingRow>
+          </div>
+        </template>
       </template>
 
       <template v-else-if="page==='words'">
