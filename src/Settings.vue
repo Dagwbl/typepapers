@@ -152,8 +152,8 @@ defineExpose({open})
             </select>
             <button class="secondary" :disabled="!canListen" title="Hear the current sentence" @click="speaking?emit('stop'):emit('listen')"><Square v-if="speaking"/><Volume2 v-else/>{{speaking?'Stop':'Listen'}}</button>
           </SettingRow>
-          <SettingRow title="Voice for single words" :hint="options.wordVoice?'Youdao receives each word you play. Phrases and sentences are never sent. Offline, the voice above is used.':'Youdao plays dictionary pronunciations online.'">
-            <select aria-label="Voice for single words" v-model="options.wordVoice">
+          <SettingRow title="Voice for words and phrases" :hint="options.wordVoice?'Youdao receives each word or short phrase you play, never sentences. If it has no recording, the voice above is used.':'Youdao plays dictionary pronunciations online.'">
+            <select aria-label="Voice for words and phrases" v-model="options.wordVoice">
               <option value="">Same as sentences</option>
               <option v-for="[id,name] in WORD_VOICES" :key="id" :value="id">{{name}}</option>
             </select>

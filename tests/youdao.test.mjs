@@ -2,12 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {wordUrl,playWord} from '../src/youdao.mjs'
 
-test('only a single English word is sent to Youdao, and only when it is chosen',()=>{
+test('only a word or short phrase is sent to Youdao, and only when it is chosen',()=>{
   assert.equal(wordUrl('porosity','youdao:us'),'https://dict.youdao.com/dictvoice?audio=porosity&type=2')
   assert.equal(wordUrl(' Porosity ','youdao:uk'),'https://dict.youdao.com/dictvoice?audio=Porosity&type=1')
   assert.ok(wordUrl('well-known','youdao:us'))
   assert.ok(wordUrl('author’s','youdao:us'))
-  for(const text of ['thermal conductivity','The mortar was cured.','LC3','18.5%','a@b.com','','孔隙'])assert.equal(wordUrl(text,'youdao:us'),null,text)
+  assert.equal(wordUrl('at  the expense\nof','youdao:us'),'https://dict.youdao.com/dictvoice?audio=at%20the%20expense%20of&type=2')
+  for(const text of ['one two three four five six','The mortar was cured.','LC3','18.5%','a@b.com','','孔隙'])assert.equal(wordUrl(text,'youdao:us'),null,text)
   for(const voice of ['','kokoro:af_heart',undefined])assert.equal(wordUrl('porosity',voice),null)
 })
 

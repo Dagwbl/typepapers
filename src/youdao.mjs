@@ -1,13 +1,20 @@
-// Optional recordings of single words from Youdao Dictionary. Values of settings.wordVoice.
+// Optional recordings of words and common phrases from Youdao Dictionary. Values of settings.wordVoice.
 // The address is the one Youdao's own site uses. It has no public documentation, so it may
 // change: every failure goes back to the reader's usual voice.
 export const WORD_VOICES=[['youdao:us','Youdao · US'],['youdao:uk','Youdao · UK']]
 const TYPES={'youdao:uk':1,'youdao:us':2}
 
-// Only one plain English word is ever sent. Phrases, sentences and data stay on this computer.
+// A plain English word or a phrase of up to five words, without punctuation or data.
+const plain=text=>String(text).trim().replace(/’/g,"'").replace(/\s+/g,' ')
+export function isTerm(text){
+  const term=plain(text)
+  return term.length<=60&&/^[a-z]+(?:['-][a-z]+)*(?: [a-z]+(?:['-][a-z]+)*){0,4}$/i.test(term)
+}
+
+// Only such a term is ever sent. Sentences stay on this computer.
 export function wordUrl(text,voice){
-  const word=String(text).trim().replace(/’/g,"'")
-  if(!TYPES[voice]||word.length>45||!/^[a-z]+(?:['-][a-z]+)*$/i.test(word))return null
+  const word=plain(text)
+  if(!TYPES[voice]||!isTerm(word))return null
   return 'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(word)+'&type='+TYPES[voice]
 }
 

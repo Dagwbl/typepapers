@@ -26,6 +26,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
+import {isTerm} from './youdao.mjs'
 import {pauseBefore,upcoming} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
@@ -1285,7 +1286,7 @@ function apply(){
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
 <WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash" @settings="settings.open('words')"/>
-<Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
+<Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
 <WordLookupPopover @play="playWordAudio"/>

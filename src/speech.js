@@ -90,7 +90,7 @@ export function usePlaySentenceAudio(settings) {
       }
       play(0)
     }
-    // Single words can use a recording. Without one, the usual voice reads them.
+    // Words and short phrases can use a recording. Without one, the usual voice reads them.
     const url = event.word && !event.local && wordUrl(event.sentence, settings.wordVoice)
     if (url) {
       stopClip = playWord(url, {volume:volume(), speed:speed(),
@@ -98,7 +98,8 @@ export function usePlaySentenceAudio(settings) {
         failed:()=>{
           if(id!==generation)return
           playSentenceAudio({...event, local:true})
-          audioError.value='No Youdao recording could be played, so your usual voice is reading.'
+          // Many phrases have no recording, so only a missing word is worth a message.
+          if(!/\s/.test(event.sentence.trim()))audioError.value='No Youdao recording could be played, so your usual voice is reading.'
         }})
       return
     }

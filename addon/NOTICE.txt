@@ -23,7 +23,7 @@ Filtered, lowercased single words with abbreviated definitions.
 Optional online sentence translations by MyMemory (Translated).
 https://mymemory.translated.net/
 
-Optional online pronunciation of single words by Youdao Dictionary (NetEase Youdao).
+Optional online pronunciation of words and phrases by Youdao Dictionary (NetEase Youdao).
 https://dict.youdao.com/  No recordings are included. See src/youdao.mjs.
 
 
