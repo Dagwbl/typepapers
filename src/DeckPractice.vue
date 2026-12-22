@@ -94,6 +94,8 @@ function check(reveal=false){
   correct.value=!reveal&&(card.value.step==='say'?heardWord(guess.value,answer.value):matchesAnswer(guess.value,answer.value))
   checked.value=true
   if(!correct.value)markWrong()
+  // A word you had to produce is read once you see the answer; the others are read when the card loads.
+  if(card.value.kind==='word'&&['cloze','reverse','spell'].includes(card.value.step))emit('speak',answer.value)
   nextTick(()=>root.value?.focus());save()
 }
 function advance(grade){
