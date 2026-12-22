@@ -1284,7 +1284,7 @@ function apply(){
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':canListen&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
+    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(canListen&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':canListen&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>
