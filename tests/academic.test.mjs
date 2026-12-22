@@ -91,3 +91,14 @@ test('hidden citations are skipped while typing',()=>{
   const text='Steel fibres [3, 5–7] and glass [8].'
   assert.equal(enter(text,'Steel fibres and glass.',{hideCitations:true}),text)
 })
+test('speech writes out abbreviations whose period would sound like a stop',async()=>{
+  const {speakable}=await import('../src/academic.mjs')
+  const cases={
+    'Wang et al. reported a gain of 30 % in Fig. 3.':'Wang et al reported a gain of 30% in Figure 3.',
+    'Some binders, e.g., slag, react slowly.':'Some binders, for example, slag, react slowly.',
+    'It failed early, i.e. at 7 days (Figs. 2 and 3).':'It failed early, that is, at 7 days (Figures 2 and 3).',
+    'This follows Wang et al.':'This follows Wang et al.',
+    'There was no. It ended.':'There was no. It ended.',
+  }
+  for(const [text,said] of Object.entries(cases))assert.equal(speakable(text),said)
+})

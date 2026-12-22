@@ -140,8 +140,6 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .notice{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:9px 16px;background:var(--ink);color:var(--bg);border-radius:10px;z-index:9}
 .article-content .section .line.spoken,.article-content .section .line.spoken .ln::before{color:var(--spoken-done);opacity:1}
 .article-content .section .line.reading,.article-content .section .line.reading .ln::before{color:var(--spoken);opacity:1}
-.section .line.sentence.reading{box-shadow:inset 3px 0 0 var(--spoken)}
-.spoken-hint{color:var(--spoken)}
 .reading-mode .line.context{cursor:pointer}
 .mistakes .study-tabs button{text-transform:capitalize}
 .mistakes .study-line input{max-width:100%}
@@ -288,9 +286,11 @@ header.toolbar nav button span{white-space:nowrap}
 .invalid .ln:before{color:var(--red)}
 /* The line being typed sits on a strip of paper. */
 .sentence:before{content:"";position:absolute;z-index:-1;inset:-.3em -.7em -.3em calc(-1 * clamp(14px,1.6vw,26px) - 2.1em);background:var(--paper);border-radius:10px;box-shadow:inset 3px 0 var(--accent),0 1px 2px #14295408,0 8px 24px #1a2b5a0c;transition:box-shadow .15s}
+.sentence.reading:before{box-shadow:inset 3px 0 var(--spoken),0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
 .invalid.sentence:before{box-shadow:inset 3px 0 var(--red),0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
 .sentence .ln{font-size:inherit}
 .sentence .word-end{color:var(--ink)}
+.sentence.reading .word :is(.word-end,.word-complete,.input-right){color:var(--spoken)}
 .sentence .input-right,.sentence .word-complete{color:var(--typed)}
 .input-wrong{color:var(--paper);background:var(--red);border-radius:.18em;padding:0 .03em;box-shadow:0 0 0 1px var(--red);animation:nudge .16s ease-out}
 .input-wrong.blank{display:inline-block;min-width:.42em}
@@ -304,7 +304,6 @@ header.toolbar nav button span{white-space:nowrap}
 .flow .section .line{display:inline;margin:0}
 .flow .section .ln,.flow .sentence:before{display:none}
 .flow .section .sentence{background:var(--tint);border-radius:4px;box-shadow:0 0 0 .16em var(--tint);-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.flow .section .line.sentence.reading{box-shadow:0 0 0 .16em var(--tint)}
 .flow .section .invalid.sentence{background:var(--bad);box-shadow:0 0 0 .16em var(--bad)}
 /* Word notebook */
 dialog.notebook{width:min(96%,1100px);height:min(88vh,820px);padding:0;display:none;flex-direction:column;overflow:hidden}
@@ -513,6 +512,7 @@ footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align
 .hint svg{width:16px;height:16px}
 .dock{display:flex;align-items:center;gap:2px}
 .dock button,#jump{height:36px;min-width:36px;padding:8px;border-radius:8px}
+#reading-speed{width:52px;justify-content:center;font-variant-numeric:tabular-nums}
 #jump{flex-shrink:0;font-variant-numeric:tabular-nums}
 #next{height:36px;border-radius:8px}
 /* Notes need a wide window; the outline a medium one. Their buttons go with them. */

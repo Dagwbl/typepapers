@@ -75,7 +75,7 @@ Every sentence of the paper sits on its own line under the paper's headings. Typ
 
 <img src="docs/images/read-aloud.png" width="100%" alt="Read aloud in progress: the sentence being spoken is orange and the sentences already read are light blue">
 
-Press the headphones button or **Alt + L** to hear the paper from the current sentence. The sentence being spoken turns orange, and sentences already read turn light blue. Click any sentence to read from there. Pick a system voice or one of the optional **Kokoro natural voices**, which run offline after a one-time download.
+Press the headphones button or **Alt + L** to hear the paper from the current sentence. The sentence being spoken turns orange, and sentences already read turn light blue. Click any sentence to read from there, or use the player at the bottom to pause, skip and change speed. Pick a system voice or one of the optional **Kokoro natural voices**, which run offline after a one-time download.
 
 ### Word notebook (生词本)
 
@@ -114,7 +114,7 @@ Review due words as context cloze cards built from your own papers.
 
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio.
 - **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
-- **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. Typing, Esc or the headphones button stops it, and your typing position does not move. Speed and voice are in **Settings → Speech** and also apply to single words.
+- **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. The player at the bottom has previous, pause, next, speed and stop; **Space** and **←/→** do the same. The page scrolls only when the spoken sentence leaves the comfortable part of the window. Typing, Esc or the headphones button stops it, and your typing position does not move. With a natural voice, the next few sentences are prepared ahead, using a second copy of the voice in memory while reading on computers with at least four processor cores. Speed and voice are in **Settings → Speech** and also apply to single words.
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
 - **Voices.** Choose a system voice, or pick one of the optional **Kokoro natural voices** listed below them. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. If the download fails, the system voice is used instead. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
 
