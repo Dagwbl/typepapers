@@ -446,7 +446,7 @@ label.pref{cursor:pointer}
 .about-head{display:flex;align-items:center;gap:16px;margin:4px 2px 18px}
 .about-head img{flex-shrink:0}
 .about-head strong{font-size:17px;letter-spacing:-.3px}
-.about-head small{display:inline;margin-left:10px;font-weight:400}
+.about-head small{display:block;margin:1px 0 0;font-weight:400}
 .about-head p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--soft)}
 .pay-codes{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 48px;padding:18px 16px 16px}
 .pay-codes figure{display:grid;justify-items:center;gap:8px;margin:0}
