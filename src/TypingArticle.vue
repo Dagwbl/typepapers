@@ -621,6 +621,13 @@ async function startPractice(text,position=0,remember=()=>{},blocks=[],outline=[
 function chooseSource(mode){paperTools.value.choose(mode,info.value||{})}
 
 function openNotebook(){savePracticeData();notebook.value?.open()}
+// Called from Zotero's sidebar.
+function openPanel(name){
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+  if(name==='report')return showReport()
+  savePracticeData()
+  notebook.value?.open(name==='review'?'review':'paper')
+}
 function study(page){studio.value.open(page)}
 // The attempt remembers the wrong keys of every sentence, so they stay in red after moving on or reopening the paper.
 function keepMisses(){
@@ -639,7 +646,7 @@ function recordCompletion(){
   if(!mark(run.value,index.value,!run.value.partial))return
   bridge.value.study?.count(dayKey(),{sentences:1,attempts:attempts.value-baseline.attempts,hits:hits.value-baseline.hits,ms:elapsed.value-baseline.ms})
 }
-defineExpose({pickSection,suspendPractice,configure,stopAudio,setTitle,showError,startPractice,connectPaper,chooseSource})
+defineExpose({pickSection,suspendPractice,configure,stopAudio,setTitle,showError,startPractice,connectPaper,chooseSource,openPanel})
 function focus(){
   if(!document.querySelector('dialog[open]')) input.value?.focus({preventScroll:true})
 }

@@ -1,5 +1,5 @@
-let chromeHandle, observer, pluginVersion = "";
-const backup = {};
+let chromeHandle, observer, section, dictionary, pluginVersion = "";
+const backup = {}, sidebarScript = {};
 const sessions = new Map();
 const filters = new Map();
 const base = "chrome://typepapers/content/";
@@ -17,6 +17,7 @@ function onMainWindowLoad({window}) {
 async function startup({id, version, rootURI}) {
   pluginVersion = version;
   Services.scriptloader.loadSubScript(rootURI + "content/backup.js", backup);
+  Services.scriptloader.loadSubScript(rootURI + "content/sidebar.js", sidebarScript);
   const manager = Components.classes["@mozilla.org/addons/addon-manager-startup;1"]
     .getService(Components.interfaces.amIAddonManagerStartup);
   chromeHandle = manager.registerChrome(Services.io.newURI(rootURI + "manifest.json"),
@@ -24,14 +25,18 @@ async function startup({id, version, rootURI}) {
   await Zotero.initializationPromise;
   for (const window of Zotero.getMainWindows()) onMainWindowLoad({window});
   observer = Zotero.Notifier.registerObserver({
-    notify(event) {
+    notify(event, type, ids) {
+      if (type === "item") return itemsChanged(event, ids);
       if (event !== "select") return;
       for (const {win,frame,id} of sessions.values()) {
         if (frame.isConnected && win.Zotero_Tabs.selectedID !== id) frame.contentWindow.suspendPractice?.();
       }
+      // Typing in the practice tab changes the numbers, so read them again on the way back.
+      refreshPanels(true);
     }
-  }, ["tab"], "typepapers");
+  }, ["tab", "item"], "typepapers");
   registerEntryPoints(id);
+  registerSidebar(id);
 }
 
 // 20px line icon drawn to match the reader's own toolbar icons.
@@ -157,6 +162,119 @@ function unregisterEntryPoints() {
   for (const reader of Zotero.Reader._readers || []) {
     reader._iframeWindow?.document.querySelectorAll(".typepapers-toolbar-button").forEach(b => b.remove());
   }
+}
+
+// The section in Zotero's right sidebar: progress, the words marked in this paper, and this week.
+// One panel per place that shows the section: the library, and every open reader tab.
+const panels = new Map();
+let refreshTimer;
+
+function hasPDF(item) {
+  try {
+    if (!practicable(item)) return false;
+    return item.isPDFAttachment() || item.getAttachments().some(id => Zotero.Items.get(id)?.isPDFAttachment());
+  } catch { return true; } // attachments not loaded yet: paintPanel finds out
+}
+
+function registerSidebar(pluginID) {
+  dictionary = sidebarScript.TypePapersSidebar.dictionary(() => new Worker(base + "gloss-worker.js"));
+  const icons = size => ({icon: base + "sidebar-" + size + "-light.svg", darkIcon: base + "sidebar-" + size + "-dark.svg"});
+  section = Zotero.ItemPaneManager.registerSection({
+    pluginID, paneID: "typepapers",
+    header: {l10nID: "typepapers-header", ...icons(16)},
+    sidenav: {l10nID: "typepapers-side", ...icons(20)},
+    onItemChange({item, setEnabled}) { setEnabled(hasPDF(item)); },
+    onDestroy({body}) { panels.delete(body); },
+    onRender({doc, body, item, setSectionSummary}) {
+      const panel = panels.get(body) || {};
+      if (panel.item !== item) {
+        // Never leave another paper's numbers on screen.
+        body.replaceChildren();
+        setSectionSummary("");
+        Object.assign(panel, {pdf: null, remote: null, drawn: "", expanded: false});
+      }
+      Object.assign(panel, {doc, body, item, setSectionSummary});
+      panels.set(body, panel);
+      paintPanel(panel, true);
+    }
+  });
+}
+
+// A reader tab shows its own PDF, which may not be the parent item's best one.
+async function panelPDF({body, item}) {
+  const reader = Zotero.Reader.getByTabID(body.closest("item-details")?.tabID);
+  return pdfFor(reader ? await Zotero.Items.getAsync(reader.itemID) : item);
+}
+
+// readNote: also look for progress synced from another computer.
+async function paintPanel(panel, readNote = false) {
+  const turn = panel.turn = (panel.turn || 0) + 1;
+  const stale = () => panel.turn !== turn || !panel.body.isConnected;
+  const {TypePapersSidebar: view} = sidebarScript;
+  try {
+    const {doc, body} = panel, win = doc.defaultView;
+    const pdf = await panelPDF(panel);
+    if (stale()) return;
+    panel.pdf = pdf;
+    if (!pdf) return view.message(doc, body, "This item has no PDF to practice.");
+    let settings = {};
+    try { settings = JSON.parse(Zotero.Prefs.get("typepapers.settings") || "{}") || {}; } catch {}
+    const journal = await openJournal(pdf.libraryID);
+    const library = libraryBridge(win, pdf, journal), storage = practiceStorage(pdf);
+    if (readNote && settings.syncNote !== false) panel.remote = await progressNote(win, pdf).load().catch(() => null);
+    const color = settings.notebookColor || "#aaaaaa";
+    const data = view.summarize({
+      pdf: pdf.key, local: storage.progress(), remote: panel.remote, point: storage.point("paper"),
+      marks: await library.markedWords(color, pdf.id), vocabulary: library.vocabulary(), state: library.state,
+      settings, read: studyStore(pdf.libraryID).read, goals: journal.read("goals")
+    });
+    data.colorName = (view.HIGHLIGHT_COLORS.find(c => c[0] === color)?.[1] || "your notebook color").toLowerCase();
+    const meanings = await dictionary.lookup(data.words.filter(w => w.kind === "word").map(w => w.key));
+    if (stale()) return;
+    panel.setSectionSummary(view.headline(data));
+    const drawn = JSON.stringify([pdf.id, data, [...meanings]]);
+    if (panel.drawn === drawn && body.firstChild) return;
+    panel.drawn = drawn;
+    const show = name => () => openPractice(win, pdf, false, undefined, name);
+    view.draw(doc, body, data, meanings, panel, {
+      practice: show(), report: show("report"), review: show("review"), notebook: show("notebook"),
+      open: word => library.source(pdf.key, word.page, word.annotation),
+      known: (word, done) => {
+        library.rate(word.key, done ? "mastered" : "active", word.state);
+        panel.drawn = "";
+      }
+    });
+  } catch (err) {
+    Zotero.logError(err);
+    if (!stale()) view.message(panel.doc, panel.body, "Type Papers could not read this paper's progress.");
+  }
+}
+
+function refreshPanels(readNote = false) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    for (const [body, panel] of panels) {
+      if (!body.isConnected) panels.delete(body);
+      else if (body.getClientRects().length) paintPanel(panel, readNote);
+    }
+  }, 200);
+}
+
+// A new grey highlight should show up at once. Deleted items can no longer say what they were.
+function itemsChanged(event, ids) {
+  if (!panels.size) return;
+  if (["delete", "trash"].includes(event)) return refreshPanels();
+  if (!["add", "modify"].includes(event)) return;
+  const shown = new Set([...panels.values()].map(p => p.pdf?.id).filter(Boolean));
+  if (ids.some(id => { const item = Zotero.Items.get(id); return item?.isAnnotation?.() && shown.has(item.parentID); })) refreshPanels();
+}
+
+function unregisterSidebar() {
+  clearTimeout(refreshTimer);
+  if (section) Zotero.ItemPaneManager.unregisterSection(section);
+  section = null;
+  panels.clear();
+  dictionary?.stop();
 }
 
 // Keep Zotero objects in bootstrap. The practice tab receives plain text and IDs.
@@ -486,11 +604,11 @@ function libraryBridge(win,pdf,journal){
       return groups;
     },
     source:(key,page,annotation)=>{const item=find(key);if(item)return Zotero.Reader.open(item.id,annotation?{annotationID:annotation}:Number.isInteger(page)?{pageIndex:page}:null)},
-    // Word notebook: every highlight of one color across this library (grey by default).
-    markedWords:async color=>{
+    // Word notebook: every highlight of one color across this library (grey by default), or in one PDF.
+    markedWords:async(color,pdfID)=>{
       const types=[Zotero.Annotations.ANNOTATION_TYPE_HIGHLIGHT??1,Zotero.Annotations.ANNOTATION_TYPE_UNDERLINE??5];
-      const ids=await Zotero.DB.columnQueryAsync("SELECT itemID FROM itemAnnotations JOIN items USING (itemID) WHERE libraryID=? AND type IN (?,?) AND LOWER(color)=?",
-        [libraryID,...types,String(color||"#aaaaaa").toLowerCase()]);
+      const ids=await Zotero.DB.columnQueryAsync("SELECT itemID FROM itemAnnotations JOIN items USING (itemID) WHERE libraryID=? AND type IN (?,?) AND LOWER(color)=?"+(pdfID?" AND parentItemID=?":""),
+        [libraryID,...types,String(color||"#aaaaaa").toLowerCase(),...(pdfID?[pdfID]:[])]);
       if(!ids?.length)return [];
       const items=await Zotero.Items.getAsync(ids);
       await Zotero.Items.loadDataTypes(items,["annotation","annotationDeferred"]);
@@ -540,7 +658,8 @@ function libraryBridge(win,pdf,journal){
 }
 
 
-function openPractice(win, pdf, showHighlights=false, sectionName) {
+// panel: open the "report", the "notebook" for this paper, or a "review" of its due words.
+function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
   const tabs = win.Zotero_Tabs;
   // Zotero 10 cannot restore a custom tab without a built-in restore hook.
   if (!filters.has(tabs)) {
@@ -557,6 +676,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
     tabs.select(old.id);
     old.frame.contentWindow.focus();
     if(sectionName){if(old.ready)old.frame.contentWindow.pickSection(sectionName);else old.sectionName=sectionName;}
+    if(panel){if(old.ready)old.frame.contentWindow.openPanel(panel);else old.panel=panel;}
     if(showHighlights){
       if(old.ready)old.frame.contentWindow.chooseSource("highlights");
       else old.highlights=true;
@@ -569,7 +689,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
     onClose() { if (!session.discard) frame.contentWindow?.suspendPractice?.(); if (sessions.get(key)?.id === id) sessions.delete(key); }
   });
   const frame = win.document.createElementNS("http://www.w3.org/1999/xhtml", "iframe");
-  const session = {win,id,frame,sectionName,highlights:showHighlights,ready:false};
+  const session = {win,id,frame,sectionName,panel,highlights:showHighlights,ready:false};
   sessions.set(key,session);
   frame.style.cssText = "display:block;flex:1;width:100%;height:100%;border:0;min-height:0";
   frame.addEventListener("typepapers-ready", async () => {
@@ -602,6 +722,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName) {
       session.ready=true;
       if(session.sectionName && frame.isConnected)ui.pickSection(session.sectionName);
       if(session.highlights && frame.isConnected)ui.chooseSource("highlights");
+      if(session.panel && frame.isConnected)ui.openPanel(session.panel);
     }
   }, {once:true});
   frame.src = base + "practice.html";
@@ -701,6 +822,7 @@ async function shutdown(data, reason) {
   }
   if (observer) Zotero.Notifier.unregisterObserver(observer);
   unregisterEntryPoints();
+  unregisterSidebar();
   for (const {win, id} of sessions.values()) {
     if (!win.closed) win.Zotero_Tabs.close(id);
   }

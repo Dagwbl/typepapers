@@ -44,11 +44,14 @@ async function load(){
   now.value=Date.now()
   if(!list.value.some(e=>e.key===selectedKey.value))selectedKey.value=list.value[0]?.key||''
 }
-function open(){
+// mode 'paper' shows only this paper's words. 'review' starts its due words right away.
+async function open(mode){
   emit('pause')
   query.value='';limit.value=80
+  if(mode){source.value='all';status.value='active';paperOnly.value=true}
   panel.value.showModal()
-  load()
+  await load()
+  if(mode==='review'&&panel.value?.open)practice(list.value.filter(e=>isDue(e,now.value)),true)
 }
 watch([threshold,color],()=>{if(panel.value?.open)load()})
 watch(list,l=>{if(!l.some(e=>e.key===selectedKey.value))selectedKey.value=l[0]?.key||''})

@@ -1,3 +1,7 @@
+typepapers-header =
+    .label = Type Papers
+typepapers-side =
+    .tooltiptext = Type Papers
 typepapers-menu =
     .label = Type Papers
 typepapers-menu-practice =
