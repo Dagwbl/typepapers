@@ -123,3 +123,16 @@ export function follow(sentences,heard){
   return {current,move,from:views[move].from,
     missed:current.said*3>=current.total?current.states.flatMap((s,i)=>s==='missed'?[i]:[]):null}
 }
+
+// Whether dictation wrote the word or phrase anywhere in what was said (a review card).
+export function heardWord(said,answer){
+  const want=tokens(answer),got=tokens(said),whole=want.join('')
+  if(!want.length)return false
+  for(let i=0;i<got.length;i++){
+    if(i+want.length<=got.length&&want.every((w,k)=>sounds(w,got[i+k])))return true
+    // Dictation may split or join a word: "trade off" for "tradeoff".
+    let joined=''
+    for(let j=i;j<got.length&&joined.length<whole.length;j++){joined+=got[j];if(joined===whole)return true}
+  }
+  return false
+}

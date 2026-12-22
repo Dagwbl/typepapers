@@ -5,6 +5,8 @@ import {usePracticeSentenceSession} from './usePracticeSentenceSession'
 import {makeCloze,matchesAnswer,schedule,dayKey} from './study.mjs'
 import {resolveWordLookup} from './dictionary.mjs'
 import {modes} from './learning.mjs'
+import {heardWord} from './speaking.mjs'
+import {Mic} from 'lucide-vue-next'
 const props=defineProps({bridge:Object,example:Function})
 const emit=defineEmits(['finish','speak','stop','refresh'])
 const {session,currentItem:card,isComplete,init,applyCache,markWrong,completeCurrent,snapshot}=usePracticeSentenceSession()
@@ -28,7 +30,20 @@ function save(){
   if(!value)active=false
 }
 function suspend(){save();active=false;token++;emit('stop')}
-watch(guess,()=>{clearTimeout(timer);if(active)timer=setTimeout(save,250)})
+watch(guess,()=>{
+  clearTimeout(timer);if(active)timer=setTimeout(save,250)
+  // Dictation writes as you speak. Once the word is there, the card is done.
+  if(card.value?.step==='say'&&!checked.value&&heardWord(guess.value,answer.value))check()
+})
+// Say it: the computer's dictation writes into the field (Win + H, or the microphone key on a Mac).
+const listening=ref(false)
+const system=/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':''
+const sayPrompt=computed(()=>listening.value?'Say the word':({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then say the word')
+async function dictate(){
+  field.value?.focus()
+  await nextTick()
+  listening.value=!!await props.bridge.dictate?.()
+}
 onBeforeUnmount(suspend)
 async function prepare(){
   const id=++token,c=card.value
@@ -45,7 +60,7 @@ async function prepare(){
       if(id!==token)return
       context.value=c.context||''
     }
-    if(!checked.value&&(c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
+    if(!checked.value&&(c.step==='say'||c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
   }finally{
     if(id===token){busy.value=false;nextTick(()=>field.value?.focus())}
   }
@@ -62,7 +77,7 @@ function start(key,label,items,review=false,cached=null){
 }
 function check(reveal=false){
   if(checked.value||busy.value||!card.value||!active)return
-  correct.value=!reveal&&matchesAnswer(guess.value,answer.value)
+  correct.value=!reveal&&(card.value.step==='say'?heardWord(guess.value,answer.value):matchesAnswer(guess.value,answer.value))
   checked.value=true
   if(!correct.value)markWrong()
   save()
@@ -113,6 +128,7 @@ defineExpose({start,suspend,save})
     <div class="cue9">
       <span v-if="busy">Preparing prompt…</span>
       <span v-else-if="card.step==='cloze'&&(gap.before||gap.after)">{{gap.before}}<mark>{{checked?answer:'____'}}</mark>{{gap.after}}</span>
+      <span v-else-if="card.step==='say'" class="say9"><b>{{answer}}</b><small v-if="data?.[0]">/{{data[0]}}/</small><small v-if="data?.[1]" lang="zh">{{data[1].split('\n')[0]}}</small><em v-if="context">{{context}}</em></span>
       <span v-else-if="card.step==='followWrite'||card.step==='identify'">{{answer}}</span>
       <span v-else-if="card.step==='spell'&&data?.[2]">{{data[2]}}</span>
       <span v-else-if="card.step==='reverse'&&data?.[1]">{{data[1]}}</span>
@@ -120,14 +136,19 @@ defineExpose({start,suspend,save})
     </div>
     <div class="line9"><small>{{card.source}}</small><button @click="emit('speak',answer)">▶ Hear again</button></div>
     <form v-if="!checked" @submit.prevent="check()">
-      <input v-if="card.step!=='identify'" id="answer9" ref="field" v-model="guess" placeholder="Type your answer" autocomplete="off" spellcheck="false">
+      <div v-if="card.step==='say'" class="say-field9">
+        <textarea id="answer9" ref="field" v-model="guess" rows="2" :placeholder="sayPrompt" autocomplete="off" spellcheck="false" aria-label="What dictation heard"></textarea>
+        <button type="button" class="mic9" title="Start or stop dictation" aria-label="Start or stop dictation" @click="dictate"><Mic/></button>
+      </div>
+      <input v-else-if="card.step!=='identify'" id="answer9" ref="field" v-model="guess" placeholder="Type your answer" autocomplete="off" spellcheck="false">
       <div class="line9">
-        <button type="button" @click="check(true)">Reveal answer</button>
+        <button type="button" @click="check(true)">{{card.step==='say'?'Not heard? Show it':'Reveal answer'}}</button>
         <button class="primary" type="submit" :disabled="busy||(!guess.trim()&&card.step!=='identify')" @click="card.step==='identify'&&(guess=answer)">{{card.step==='identify'?'I remember':'Check answer'}}</button>
       </div>
     </form>
     <div v-else>
-      <h3 :class="correct?'success':'error'">{{correct?'Correct':guess?'Your answer · '+guess:'Answer revealed'}}</h3>
+      <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':'Correct'):guess?(card.step==='say'?'Dictation heard · ':'Your answer · ')+guess:'Answer revealed'}}</h3>
+      <p v-if="card.step==='say'&&!correct">Listen again, say it slowly, then rate how it went. Dictation also mishears words that were said well.</p>
       <p class="cue9">{{answer}}</p>
       <p v-if="data">{{data[0]}} · {{data[1]||data[2]}}</p>
       <div class="line9" v-if="scheduled"><button v-for="g in ['again','hard','good','easy']" :key="g" @click="advance(g)">{{g}} · {{schedule(card.state,g).days?schedule(card.state,g).days+'d':'10m'}}</button></div>
