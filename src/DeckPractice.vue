@@ -49,7 +49,12 @@ watch(guess,()=>{
   clearTimeout(timer);if(active)timer=setTimeout(save,250)
   // Dictation writes as you speak. Once the word is there, the card is done.
   if(card.value?.step==='say'&&!checked.value&&heardWord(guess.value,answer.value))check()
+  // A word typed right needs no Enter, as in Eudic: the card checks itself and moves on.
+  else if(card.value?.kind==='word'&&['cloze','dictation','reverse','spell'].includes(card.value.step)&&!checked.value&&matchesAnswer(guess.value,answer.value))check()
 })
+let autoTimer
+// Right answers move on by themselves, rated Good; Undo brings the card back to rate it differently.
+const autoNext=computed(()=>checked.value&&correct.value&&card.value?.kind==='word'&&!flips.value)
 // Say it: the computer's dictation writes into the field (Win + H, or the microphone key on a Mac).
 const listening=ref(false)
 const system=/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':''
@@ -116,6 +121,8 @@ function check(reveal=false){
   // A word you had to produce is read once you see the answer; the others are read when the card loads.
   if(sound()&&card.value.kind==='word'&&['cloze','reverse','spell'].includes(card.value.step))emit('speak',answer.value)
   nextTick(()=>root.value?.focus());save()
+  clearTimeout(autoTimer)
+  if(autoNext.value){const c=card.value;autoTimer=setTimeout(()=>{if(card.value===c&&checked.value&&active)rate('good')},900)}
 }
 // Undo, as in Anki: each step keeps what it changed, so the last card can be shown again.
 const history=ref([]),notice=ref('')
@@ -130,6 +137,7 @@ function remember(c,label){
   if(history.value.length>50)history.value.shift()
 }
 function undo(){
+  clearTimeout(autoTimer)
   const h=history.value.pop()
   if(!h||!active)return
   const lib=props.bridge.library,c=h.card
@@ -166,6 +174,7 @@ function openSource(){
   if(s?.pdf)props.bridge.library.source(s.pdf,s.page,s.annotation)
 }
 function advance(grade){
+  clearTimeout(autoTimer)
   const c=card.value
   if(!active||!checked.value||!c)return
   save()
@@ -332,15 +341,16 @@ defineExpose({start,suspend,save})
       </template>
       <template v-else>
         <template v-if="!flips">
-          <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':'Correct'):guess?(card.step==='say'?'Dictation heard · ':'Your answer · ')+guess:'Answer revealed'}}</h3>
+          <h3 :class="correct?'success':'error'">{{correct?(card.step==='say'?'Heard it':autoNext?'✓ Correct · next card…':'Correct'):guess?(card.step==='say'?'Dictation heard · ':'Your answer · ')+guess:'Answer revealed'}}</h3>
           <p v-if="card.step==='say'&&!correct">Listen again, say it slowly, then rate how it went. Dictation also mishears words that were said well.</p>
           <p class="cue9">{{answer}}<small v-if="data?.[0]" class="ipa9"> /{{data[0]}}/</small></p>
           <p v-if="data&&!(card.kind==='word'&&hint&&card.step!=='spell')" lang="zh">{{(data[1]||data[2]||'').split('\n')[0]}}</p>
         </template>
-        <div v-if="rating" class="grades">
+        <div v-if="autoNext" class="line9"><span class="soft9">Rated Good. Press U to undo.</span><button class="primary" @click="rate('good')">Next<small>Space</small></button></div>
+        <div v-else-if="rating" class="grades">
           <button v-for="([g,label],i) in grades" :key="g" :class="{primary:g===(flips?'good':suggested)}" @click="rate(g)">{{label}}<small>{{after(g)}} · {{i+1}}</small></button>
         </div>
-        <div v-else class="line9">
+        <div v-else-if="!autoNext" class="line9">
           <button v-if="flips" @click="rate('again')">Again<small>1</small></button>
           <span v-else></span>
           <button class="primary" @click="rate(flips&&!correct?'again':'good')">{{flips?'Got it':'Next'}}<small>Space</small></button>

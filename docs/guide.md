@@ -77,6 +77,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
   - **Fill the blank:** after two good reviews in a row, the sentence comes with a blank and the Chinese meaning, and you type the word. Without a sentence, you type it from the Chinese meaning.
   - **Hear and spell:** words that are only in the notebook because you mistyped them. You hear the word and type it, with nothing on screen to copy.
   - **Say it:** words Speak kept missing (see below).
+- A word you type or say right moves to the next card by itself, rated **Good**. Press **U** to undo.
 - In review, rate each card **Again**, **Hard**, **Good** or **Easy** (keys 1 to 4; **Space** takes the highlighted one). Each button shows when the word comes back. A card you miss returns before the session ends, up to twice, and the session ends with how many you remembered and how many to see again.
 - Beside the word, the speaker reads it again and the microphone lets you say it: start dictation and the card tells you whether it heard the word.
 - Under each card: the paper's title opens the PDF at the word, **Undo** (U or Ctrl + Z) brings back the last card and its old review date, **Mastered** takes the word out of your reviews, and **Remove** hides it from the notebook (it stays under **Hidden**). Both can be undone.
