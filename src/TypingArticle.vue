@@ -26,7 +26,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
-import {ear,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
+import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
 import {speakPrompt} from './speak-prompt.mjs'
 import EarSetup from './EarSetup.vue'
 import {isTerm} from './youdao.mjs'
@@ -552,6 +552,7 @@ function contextMenu(e,i){
 }
 function connectPaper(api){
   bridge.value=api
+  connectMicrophone(api.microphone)
   mistakes.value=api.storage?.mistakes()||[]
 }
 
@@ -880,6 +881,12 @@ watch(reading,on=>muteEar(on||speaking.value))
 const listening=ref(false)  // dictation could be turned on, so its shortcut need not be named
 const own=computed(()=>listensItself(options))
 watch(own,()=>{if(saying.value)toggleSpeak()})
+async function useSystemDictation(){
+  toggleSpeak()
+  options.listenWith='system'
+  await nextTick()
+  toggleSpeak()
+}
 let lastHeard=0
 let before=''  // what was in the field when the plugin began to listen
 async function dictate(){
@@ -1236,8 +1243,8 @@ function apply(){
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
   <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
-  <EarSetup v-if="['offer','downloading'].includes(ear.state)"/>
-  <textarea v-show="!['offer','downloading'].includes(ear.state)" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
+  <EarSetup v-if="earSetup" :bridge="bridge" @system="useSystemDictation"/>
+  <textarea v-show="!earSetup" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
   <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
   <span class="speak-count" title="Words said in this sentence"><b>{{heard.said}}</b> / {{heard.total}}</span>

@@ -1,4 +1,4 @@
-import {reactive} from 'vue'
+import {reactive, computed} from 'vue'
 import {answerCache, stored} from './model-files.js'
 import {MODEL_FILES} from './listener-models.js'
 
@@ -10,7 +10,9 @@ export const listensItself = options => system !== 'mac' && !!navigator.mediaDev
   && !(system === 'win' && options?.listenWith === 'system')
 
 // state: off, offer (needs its one-time download), downloading, starting, on or failed.
-export const ear = reactive({state: 'off', percent: 0, level: 0, error: ''})
+// blocked: the computer refused the microphone, which only its own settings can change.
+export const ear = reactive({state: 'off', percent: 0, level: 0, error: '', blocked: false})
+export const earSetup = computed(() => ['offer', 'downloading'].includes(ear.state) || ear.state === 'failed' && ear.blocked)
 const NAP = 3 * 60000  // the microphone is not left on when nobody speaks
 
 let worker, loaded = false, asked = false, wish = null, mic = null, round = 0, muted = false, unmute, heardAt = 0
@@ -36,57 +38,88 @@ function fail(error, detail) {
   worker = null
   loaded = asked = false
   ear.error = error
+  ear.blocked = false
   ear.state = 'failed'
 }
 function close() {
-  mic?.stream.getTracks().forEach(t => { t.onended = null; t.stop() })
-  mic?.audio.close()
+  mic?.close()
   mic = null
   ear.level = 0
   round++
   worker?.postMessage({type: 'stop'})
+}
+// Coming back from the system's settings starts listening again.
+function awaitReturn() {
+  window.top.addEventListener('focus', () => { if (wish && ear.blocked && ear.state === 'failed') open() }, {once: true})
+}
+// The plugin's part outside the page (addon/bootstrap.js): on Windows it opens the microphone, and knows what the
+// privacy settings say. Windows would give silence instead of an error.
+let plugin = null
+export function connectMicrophone(microphone) { plugin = microphone }
+const blockedBySystem = () => ['off', 'desktop-off'].includes(plugin?.access?.())
+
+// Both ways to open a microphone give {rate, close} and pass on its sound.
+async function openMicrophone(onSound, onEnd) {
+  if (blockedBySystem()) throw new DOMException('Off in the settings of Windows', 'NotAllowedError')
+  if (plugin?.open) return plugin.open(onSound, onEnd)
+  let stream, audio
+  const close = () => {
+    stream?.getTracks().forEach(t => { t.onended = null; t.stop() })
+    audio?.close()
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false}})
+    audio = new AudioContext()
+    await audio.audioWorklet.addModule(new URL('microphone.js', document.baseURI))
+    if (audio.state === 'suspended') await audio.resume()
+  } catch (err) { close(); throw err }
+  const tap = new AudioWorkletNode(audio, 'typepapers-microphone', {numberOfOutputs: 0})
+  tap.port.onmessage = ({data}) => onSound(data)
+  audio.createMediaStreamSource(stream).connect(tap)
+  stream.getTracks()[0].onended = onEnd
+  return {rate: audio.sampleRate, close}
 }
 async function open() {
   const mine = ++round
   ear.state = 'starting'
   connect()
   worker.postMessage({type: 'load'})
-  let stream, audio
+  let opened
   // A sound system that does not answer would leave the page waiting.
-  const slow = setTimeout(() => { if (mine === round && ear.state === 'starting') { round++; ear.error = 'The microphone did not answer.'; ear.state = 'failed' } }, 15000)
+  const slow = setTimeout(() => { if (mine === round && ear.state === 'starting') { round++; ear.error = 'The microphone did not answer.'; ear.blocked = false; ear.state = 'failed' } }, 15000)
   try {
-    stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false}})
-    audio = new AudioContext()
-    await audio.audioWorklet.addModule(new URL('microphone.js', document.baseURI))
-    if (audio.state === 'suspended') await audio.resume()
+    opened = await openMicrophone(sound => { if (mic && mic === opened) hear(sound) }, () => {
+      if (mic !== opened) return
+      close()
+      ear.error = 'The microphone was disconnected.'
+      ear.blocked = false
+      ear.state = 'failed'
+    })
   } catch (err) {
-    stream?.getTracks().forEach(t => t.stop())
-    audio?.close()
     if (mine !== round) return
     console.warn('Type Papers microphone', err)
     ear.error = err.name === 'NotFoundError' ? 'No microphone was found.'
-      : err.name === 'NotAllowedError' ? 'Zotero may not use the microphone. Allow it for desktop apps in the privacy settings of your system.'
+      : err.name === 'NotAllowedError' ? 'Your computer did not let Zotero use the microphone.'
       : 'The microphone could not be used.'
+    ear.blocked = err.name === 'NotAllowedError'
+    if (ear.blocked) awaitReturn()
     ear.state = 'failed'
     return
   } finally { clearTimeout(slow) }
-  if (mine !== round || !worker) { stream.getTracks().forEach(t => t.stop()); audio.close(); return }
-  mic = {stream, audio}
-  worker.postMessage({type: 'start', round, rate: audio.sampleRate})
+  if (mine !== round || !worker) { opened.close(); return }
+  mic = opened
+  worker.postMessage({type: 'start', round, rate: mic.rate})
   worker.postMessage({type: 'expect', sentences: wish?.expect || []})
-  const tap = new AudioWorkletNode(audio, 'typepapers-microphone', {numberOfOutputs: 0})
-  tap.port.onmessage = ({data}) => {
-    if (mic?.audio !== audio || muted) return
-    let sum = 0
-    for (const x of data) sum += x * x
-    ear.level = Math.max(Math.min(1, Math.sqrt(sum / data.length) * 9), ear.level * .8)
-    worker.postMessage({type: 'sound', round, sound: data}, [data.buffer])
-    if (Date.now() - heardAt > NAP) stopEar()
-  }
-  audio.createMediaStreamSource(stream).connect(tap)
-  stream.getTracks()[0].onended = () => { close(); ear.error = 'The microphone was disconnected.'; ear.state = 'failed' }
   heardAt = Date.now()
   ear.state = 'on'
+}
+function hear(sound) {
+  if (muted) return
+  let sum = 0
+  for (const x of sound) sum += x * x
+  ear.level = Math.max(Math.min(1, Math.sqrt(sum / sound.length) * 9), ear.level * .8)
+  worker.postMessage({type: 'sound', round, sound})
+  if (Date.now() - heardAt > NAP) stopEar()
 }
 
 // text(all) receives everything heard since the start, or since forgetEar. It may still change.
@@ -118,7 +151,7 @@ export function expectEar(sentences) {
   worker?.postMessage({type: 'expect', sentences})
 }
 export function forgetEar() {
-  if (mic) worker.postMessage({type: 'start', round: ++round, rate: mic.audio.sampleRate})
+  if (mic) worker.postMessage({type: 'start', round: ++round, rate: mic.rate})
 }
 // The plugin's own voice should not be written down.
 export function muteEar(on) {

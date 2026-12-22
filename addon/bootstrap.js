@@ -1,5 +1,5 @@
 let chromeHandle, observer, section, dictionary, pluginVersion = "";
-const backup = {}, sidebarScript = {}, dictation = {};
+const backup = {}, sidebarScript = {}, dictation = {}, recorder = {};
 const sessions = new Map();
 const filters = new Map();
 const base = "chrome://typepapers/content/";
@@ -19,6 +19,7 @@ async function startup({id, version, rootURI}) {
   Services.scriptloader.loadSubScript(rootURI + "content/backup.js", backup);
   Services.scriptloader.loadSubScript(rootURI + "content/sidebar.js", sidebarScript);
   Services.scriptloader.loadSubScript(rootURI + "content/dictation.js", dictation);
+  Services.scriptloader.loadSubScript(rootURI + "content/windows-microphone.js", recorder);
   const manager = Components.classes["@mozilla.org/addons/addon-manager-startup;1"]
     .getService(Components.interfaces.amIAddonManagerStartup);
   chromeHandle = manager.registerChrome(Services.io.newURI(rootURI + "manifest.json"),
@@ -746,6 +747,8 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         child:!!pdf.parentItem,
         shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
         dictate:()=>systemDictation(win),
+        microphone:{access:microphoneAccess,open:Zotero.isWin?(onSound,onEnd)=>openWindowsMicrophone(win,onSound,onEnd):null,
+          settings:()=>Zotero.launchURL("ms-settings:privacy-microphone")},
         backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)},
         about:{version:pluginVersion,open:url=>{if(/^https:\/\//.test(url))Zotero.launchURL(url)}}
       });
@@ -765,6 +768,32 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
   }, {once:true});
   frame.src = base + "practice.html";
   container.appendChild(frame);
+}
+
+// The microphone of Windows for Speak. See content/windows-microphone.js.
+const microphones=new Set();
+function openWindowsMicrophone(win,onSound,onEnd){
+  const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+  const microphone=recorder.openMicrophone({ctypes,onSound,onEnd,
+    setInterval:win.setInterval.bind(win),clearInterval:win.clearInterval.bind(win)});
+  const close=()=>{microphones.delete(close);microphone.close()};
+  microphones.add(close);
+  return {rate:microphone.rate,close};
+}
+
+// What the privacy settings of Windows say about the microphone: "off", "desktop-off", "on", or "" if unknown.
+function microphoneAccess(){
+  if(!Zotero.isWin)return "";
+  const read=(root,path)=>{
+    const key=Components.classes["@mozilla.org/windows-registry-key;1"].createInstance(Components.interfaces.nsIWindowsRegKey);
+    try{key.open(root,path,key.ACCESS_READ);return key.readStringValue("Value")}
+    catch(err){return ""}
+    finally{key.close()}
+  };
+  const {ROOT_KEY_LOCAL_MACHINE:machine,ROOT_KEY_CURRENT_USER:user}=Components.interfaces.nsIWindowsRegKey;
+  const path="Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone";
+  const all=[read(machine,path),read(user,path)],desktop=read(user,path+"\\NonPackaged");
+  return all.includes("Deny")?"off":desktop==="Deny"?"desktop-off":all[1]==="Allow"?"on":"";
 }
 
 async function systemDictation(win){
@@ -869,6 +898,7 @@ async function shutdown(data, reason) {
   if (observer) Zotero.Notifier.unregisterObserver(observer);
   unregisterEntryPoints();
   unregisterSidebar();
+  for(const close of microphones)close();
   for (const {win, id} of sessions.values()) {
     if (!win.closed) win.Zotero_Tabs.close(id);
   }

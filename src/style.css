@@ -647,6 +647,8 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .ear-setup{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:44px;font-size:13px;line-height:1.45;color:var(--soft)}
 .ear-setup span{flex:1;min-width:0}
 .speak-bar .ear-setup .primary,.ear-setup .primary{flex:none;display:flex;align-items:center;gap:7px;padding:7px 12px;font-size:13px;border-radius:8px}
+.speak-bar .ear-setup .secondary,.ear-setup .secondary{flex:none;padding:7px 12px;font-size:13px;border-radius:8px}
+.ear-setup b{font-weight:600;color:var(--ink)}
 .ear-setup .primary svg{width:16px;height:16px}
 .ear-setup .voice-progress{flex:1;min-width:120px;margin:0}
 .speak-bar textarea{flex:1;margin:0;border-radius:0;min-width:0;height:44px;padding:2px 0;resize:none;border:none;outline:none;background:none;color:var(--ink);font:inherit;font-size:14px;line-height:20px}
