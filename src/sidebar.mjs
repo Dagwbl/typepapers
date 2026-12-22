@@ -17,7 +17,7 @@ export function summarize({pdf,local,remote,point,marks=[],vocabulary=[],state=(
   const entries=view(buildNotebook({typed:aggregate(vocabulary,state),marks,state,threshold:settings.notebookThreshold||THRESHOLD}),{paper:pdf,status:'active'})
   const words=entries.map(e=>{
     const own=e.sources.filter(s=>s.pdf===pdf),at=own.find(s=>s.type==='highlight')||own[0]
-    return {key:e.key,text:e.text,kind:e.kind,comment:e.comment,errors:e.errors,marked:own.some(s=>s.type==='highlight'),
+    return {key:e.key,text:e.text,kind:e.kind,comment:e.comment,errors:e.errors,missed:e.missed,saved:!!e.saved,marked:own.some(s=>s.type==='highlight'),
       due:isDue(e,now),state:e.state,page:at.page,annotation:at.annotation,label:at.label||(Number.isInteger(at.page)?String(at.page+1):'')}
   })
   words.sort((a,b)=>b.marked-a.marked)
@@ -119,6 +119,8 @@ const CSS=`
 .tp-side .tp-group{display:flex;align-items:center;gap:6px;margin-top:6px}
 .tp-side .tp-dot{flex:none;width:8px;height:8px;border-radius:50%}
 .tp-side .tp-dot.typed{border:1.5px solid var(--tp-red)}
+.tp-side .tp-dot.spoken{border:1.5px solid var(--tp-ink)}
+.tp-side .tp-dot.added{border:1.5px dashed var(--fill-secondary)}
 .tp-side ul{list-style:none;margin:2px -4px 0;padding:0}
 .tp-side li{position:relative;border-radius:5px}
 .tp-side li:hover,.tp-side li:focus-within,.tp-side li.open{background:var(--fill-quinary)}
@@ -220,7 +222,7 @@ export function draw(doc,body,data,meanings,panel,act){
         ...(open?[el('div',{class:'tp-more'},
           ...[entry?.[0]&&'/'+entry[0]+'/',w.comment,entry?.[1]].filter(Boolean).map(t=>el('div',{},t)),
           !w.comment&&!entry?.[1]?el('div',{class:'tp-soft'},'No dictionary entry. A comment on the highlight is shown here as its meaning.'):null,
-          el('div',{class:'tp-soft'},[w.errors&&'Mistyped '+many(w.errors,'time'),place&&place[0].toUpperCase()+place.slice(1)].filter(Boolean).join(' · ')))]:[]))
+          el('div',{class:'tp-soft'},[w.errors&&'Mistyped '+many(w.errors,'time'),w.missed&&'Not heard '+many(w.missed,'time')+' when spoken',place&&place[0].toUpperCase()+place.slice(1)].filter(Boolean).join(' · ')))]:[]))
     }
     items.set(w.key,fill)
     fill()
@@ -228,7 +230,9 @@ export function draw(doc,body,data,meanings,panel,act){
   }
   const count=data.words.length,shown=data.words.slice(0,LIMIT)
   const group=(label,dot,list)=>list.length?[el('div',{class:'tp-group tp-soft'},dot,label+' '+list.length),el('ul',{},...list.filter(w=>shown.includes(w)).map(row))]:[]
-  const marked=data.words.filter(w=>w.marked),typed=data.words.filter(w=>!w.marked)
+  // Each word sits under the first reason it has: highlighted, mistyped, misspoken, added.
+  const marked=data.words.filter(w=>w.marked),typed=data.words.filter(w=>!w.marked&&w.errors)
+  const spoken=data.words.filter(w=>!w.marked&&!w.errors&&w.missed),added=data.words.filter(w=>!w.marked&&!w.errors&&!w.missed)
   const words=el('div',{class:'tp-part'},
     el('div',{class:'tp-row'},el('div',{class:'tp-title'},'Words in this paper',count?el('span',{},String(count)):null),
       data.due?button('Review '+data.due,'tp-link',act.review,{title:'Review the due words of this paper as short exercises'}):null,
@@ -236,6 +240,8 @@ export function draw(doc,body,data,meanings,panel,act){
     ...(count?[
       ...group('Highlighted',el('i',{class:'tp-dot',style:'background-color:'+data.color}),marked),
       ...group('Often mistyped',el('i',{class:'tp-dot typed'}),typed),
+      ...group('Often misspoken',el('i',{class:'tp-dot spoken'}),spoken),
+      ...group('Added by you',el('i',{class:'tp-dot added'}),added),
       count>LIMIT?button('Show the other '+(count-LIMIT)+' in the word notebook','tp-link',act.notebook):null
     ]:[el('p',{class:'tp-soft'},'Highlight a word in '+(data.colorName||'grey')+' while you read. It appears here with its meaning.')]))
 

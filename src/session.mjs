@@ -40,18 +40,35 @@ export function wrongWord(text,offset){
   if(temp.length<2 || temp.length>72 || !/^[\p{L}][\p{L}'-]*$/u.test(temp))return
   return {word:temp,offset:word.offset}
 }
-export function recordWrong(words,word,source,now=Date.now()){
+// errors counts wrong keys. slips counts occasions: one per word in one attempt at a sentence,
+// so a single dropped letter, which turns the rest of the word red, counts once (the caller decides).
+export function recordWrong(words,word,source,now=Date.now(),occasion=true){
   const prior=words.find(v=>v.word===word)
   if(prior?.status==='ignored')return
   if(prior){
     prior.errors++
+    if(occasion)prior.slips=(prior.slips||0)+1
     prior.source=source
     prior.last=now
     prior.status='active'
     prior.state={...prior.state,due:now,days:0}
     return prior
   }
-  const entry={word,errors:1,first:now,last:now,source,status:'active',state:{}}
+  const entry={word,errors:1,slips:occasion?1:0,first:now,last:now,source,status:'active',state:{}}
+  words.push(entry)
+  return entry
+}
+// A word that Speak did not hear when you said its sentence. Dictation also mishears words
+// that were said well, so the notebook waits for several occasions. The review date is left alone.
+export function recordMissed(words,word,source,now=Date.now()){
+  const prior=words.find(v=>v.word===word)
+  if(prior?.status==='ignored')return
+  if(prior){
+    prior.missed=(prior.missed||0)+1
+    prior.last=now
+    return prior
+  }
+  const entry={word,errors:0,slips:0,missed:1,first:now,last:now,source,status:'active',state:{}}
   words.push(entry)
   return entry
 }

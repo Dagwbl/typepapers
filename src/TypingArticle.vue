@@ -16,7 +16,7 @@ import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
-import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint,isRow} from './session.mjs'
+import {resumeWithCitations,sourceKey,wrongWord,recordWrong,recordMissed,stripWord,fingerprint,isRow} from './session.mjs'
 import WritingStudio from './WritingStudio.vue'
 import {dayKey,glance,clock} from './study.mjs'
 import PaperTools from './PaperTools.vue'
@@ -417,10 +417,14 @@ function saveWords(){
   dirtyWords=true
   savePracticeData()
 }
-function wrong(offset){
+// Words already counted in this attempt at the current sentence, by offset. go() clears it.
+const counted=new Set()
+// byHand is false when one input brought several letters at once: the computer's dictation,
+// an input method or a paste. Their wrong letters are shown but not recorded as your mistakes.
+function wrong(offset,byHand=true){
   const ledger=run.value
   ledger.difficult[index.value]=(ledger.difficult[index.value]||0)+1
-  if(info.value?.kind==='custom'||!options.collectWrong)return
+  if(!byHand||info.value?.kind==='custom'||!options.collectWrong)return
   if(options.sentenceErrors)workspace.value?.saveEntry(currentRow.value,'mistake')
   const miss=wrongWord(target.value,offset)
   if(!miss||options.ignoreSimple&&simple.has(miss.word))return
@@ -429,7 +433,9 @@ function wrong(offset){
   const prior=mistakes.value.find(item=>item.word===miss.word)
   if(prior&&shared)Object.assign(prior,shared)
   const row=currentRow.value
-  const entry=recordWrong(mistakes.value,miss.word,{id:fingerprint(row.text),page:row.page,key:row.key})
+  const occasion=!counted.has('type:'+miss.offset)
+  counted.add('type:'+miss.offset)
+  const entry=recordWrong(mistakes.value,miss.word,{id:fingerprint(row.text),page:row.page,key:row.key},Date.now(),occasion)
   if(entry){
     if(shared&&!prior)entry.state={...shared.state,due:Date.now(),days:0}
     ledger.errors[miss.word]=(Object.hasOwn(ledger.errors,miss.word)?ledger.errors[miss.word]:0)+1
@@ -741,6 +747,7 @@ function positionSentence(smooth=false){
   main.scrollBy({top:rect.top-area.top-offset,behavior:smooth?'smooth':'instant'})
 }
 function go(i,persist=true,automatic=false){
+  counted.clear()
   spokenFrom.value=carry??tokens(transcript.value).length
   carry=null
   saidIt.value=false
@@ -809,6 +816,7 @@ function type(e){
   const value=e.target.value
   e.target.value=''
   if(!value || done.value) return
+  const byHand=[...value].length===1
   started=true
   if(!announced) play(false)
   const now=performance.now()
@@ -821,11 +829,11 @@ function type(e){
     attempts.value++
     expected.value=result.expected
     sound(!!result.wrong)
-    if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset);break}
+    if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset,byHand);break}
     mistake.value=''
     if(result.wrong){
       // Leave the wrong key in place, shown in red, and carry on.
-      wrong(result.offset)
+      wrong(result.offset,byHand)
       misses.value={...misses.value,[result.offset]:result.wrong}
       typed.value=passWrong(target.value,result.offset,options,ranges.value)
     }else{
@@ -911,7 +919,18 @@ function settle(missed){
   const list=shownWords(target.value)
   if(missed.length)ledger.unsaid[index.value]=Object.fromEntries(missed.flatMap(i=>Array.from(list[i].word,(c,k)=>[list[i].start+k,c])))
   else delete ledger.unsaid[index.value]
+  missed.forEach(i=>missedWord(list[i]))
   queueSave()
+}
+// Keeps a word that was not heard for the notebook, once per attempt at the sentence.
+function missedWord({word,start}){
+  if(info.value?.kind==='custom'||!options.collectWrong||counted.has('say:'+start))return
+  counted.add('say:'+start)
+  const clean=stripWord(word).toLowerCase()
+  if(clean.length<2||!/^[\p{L}][\p{L}'-]*$/u.test(clean)||options.ignoreSimple&&simple.has(clean))return
+  if(bridge.value.library?.state(clean)?.status==='ignored')return
+  const row=currentRow.value
+  if(recordMissed(mistakes.value,clean,{id:fingerprint(row.text),page:row.page,key:row.key}))dirtyWords=true
 }
 function finishSpeaking(){
   const n=unsaid.value.length
