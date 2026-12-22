@@ -26,7 +26,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
-import {ear,canListen,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
+import {ear,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
 import {speakPrompt} from './speak-prompt.mjs'
 import EarSetup from './EarSetup.vue'
 import {isTerm} from './youdao.mjs'
@@ -878,10 +878,13 @@ watch(speaking,on=>{
 watch(reading,on=>muteEar(on||speaking.value))
 // Starts listening. The computer's dictation writes where the cursor is.
 const listening=ref(false)  // dictation could be turned on, so its shortcut need not be named
+const own=computed(()=>listensItself(options))
+watch(own,()=>{if(saying.value)toggleSpeak()})
+let lastHeard=0
 let before=''  // what was in the field when the plugin began to listen
 async function dictate(){
   focus()
-  if(canListen){
+  if(own.value){
     before=transcript.value
     stopAudio()
     return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
@@ -894,6 +897,7 @@ const nearby=computed(()=>saying.value?sentences.value.slice(Math.max(0,index.va
 watch(nearby,expectEar)
 onUnmounted(stopEar)
 function onSpeech(e){
+  lastHeard=Date.now()
   before=e.target.value
   forgetEar()
   hearText(before)
@@ -988,7 +992,7 @@ watch(mask,on=>{if(on&&saying.value)options.speakThrough=false})
 const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
 // The one microphone button: it starts Speak, starts listening again if that stopped, or goes back to typing.
 function pressMic(){
-  if(saying.value&&canListen&&['off','failed'].includes(ear.state))dictate()
+  if(saying.value&&own.value&&['off','failed'].includes(ear.state))dictate()
   else toggleSpeak()
 }
 function toggleSpeak(){
@@ -1002,6 +1006,8 @@ function toggleSpeak(){
   saidIt.value=false
   if(saying.value&&mask.value)options.speakThrough=false
   if(!saying.value)stopEar()
+  // Windows goes on listening after the field is gone, and would write into the typing instead.
+  if(!saying.value&&!own.value&&system==='win'&&Date.now()-lastHeard<4000)bridge.value.dictate?.()
   nextTick(()=>{
     focus()
     positionSentence()
@@ -1019,8 +1025,7 @@ function followCaret(){
     caret.scrollIntoView({block:'center',behavior:'smooth'})
 }
 const help=ref(), revealed=ref(false)
-const system=/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':''
-const prompt=computed(()=>speakPrompt({system,own:canListen,ear,listening:listening.value,act:options.speakThrough?'read on without stopping':'say the sentence'}))
+const prompt=computed(()=>speakPrompt({system,own:own.value,ear,listening:listening.value,act:options.speakThrough?'read on without stopping':'say the sentence'}))
 const {requested,consent,translated,visible,auto,error,hide,toggle,translate}=useTranslation(target,options)
 watch([visible,translated],()=>nextTick(()=>positionSentence()))
 function playWordAudio(word){
@@ -1284,7 +1289,7 @@ function apply(){
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(canListen&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':canListen&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
+    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(own&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':own&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>

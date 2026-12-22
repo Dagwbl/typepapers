@@ -745,7 +745,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         writable:Zotero.Libraries.get(pdf.libraryID).editable,
         child:!!pdf.parentItem,
         shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
-        dictate:systemDictation,
+        dictate:()=>systemDictation(win),
         backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)},
         about:{version:pluginVersion,open:url=>{if(/^https:\/\//.test(url))Zotero.launchURL(url)}}
       });
@@ -767,11 +767,11 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
   container.appendChild(frame);
 }
 
-function systemDictation(){
-  if(!Zotero.isMac)return false;
+async function systemDictation(win){
   try{
     const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
-    return dictation.startDictation({ctypes});
+    return await dictation.startDictation({ctypes,platform:Zotero.isWin?"win":Zotero.isMac?"mac":"",
+      wait:ms=>new Promise(done=>win.setTimeout(done,ms))});
   }catch(err){Zotero.logError(err);return false}
 }
 

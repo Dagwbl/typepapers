@@ -4,7 +4,10 @@ import {MODEL_FILES} from './listener-models.js'
 
 // Listens with the plugin's own recognizer, so no window of the system's dictation appears.
 // Zotero for Mac has no permission to use the microphone. There the system's dictation is used.
-export const canListen = !/Mac/.test(navigator.platform) && !!navigator.mediaDevices?.getUserMedia
+// On Windows the reader can choose the system's dictation too (Settings, Speech).
+export const system = /Mac/.test(navigator.platform) ? 'mac' : /Win/.test(navigator.platform) ? 'win' : ''
+export const listensItself = options => system !== 'mac' && !!navigator.mediaDevices?.getUserMedia
+  && !(system === 'win' && options?.listenWith === 'system')
 
 // state: off, offer (needs its one-time download), downloading, starting, on or failed.
 export const ear = reactive({state: 'off', percent: 0, level: 0, error: ''})
