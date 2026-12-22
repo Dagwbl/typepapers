@@ -80,7 +80,7 @@ defineExpose({open})
             </div>
           </div>
           <div class="pref-sample"><p><span v-for="(p,i) in sample" :key="i" :class="{filled:p.filled}">{{p.text}}</span></p><small>Example. Grey text is filled in for you.</small></div>
-          <SettingRow toggle title="Hide citation markers" hint="Removes [12] and (Smith et al., 2020). Citations that are part of a sentence stay." v-model="options.hideCitations"/>
+          <SettingRow toggle title="Hide citation markers" hint="Removes [12] and (Smith et al., 2020). A citation the sentence needs, as in “shown in [4]”, becomes a small superscript you do not type." v-model="options.hideCitations"/>
         </div>
         <h4>Sounds</h4>
         <div class="pref-group">

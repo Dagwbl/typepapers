@@ -24,25 +24,37 @@ function merge(ranges){
   return result
 }
 // In-text citation markers that can go without changing the sentence: "[4]", "[2, 5–7]",
-// "(Smith et al., 2020; Lee 2019)". A numbered citation used as a noun stays: "as shown in [4]".
+// "(Smith et al., 2020; Lee 2019)". A numbered citation used as a noun is needed: "as shown in [4]".
 const numbered=/\[\s*\d{1,3}[a-z]?(?:\s*(?:[,;]|[-–—]|and)\s*\d{1,3}[a-z]?)*\s*\]/g
-const author="\\p{Lu}[\\p{L}.'’&\\- ]{0,60}?,?\\s+(?:19|20)\\d{2}[a-z]?(?:,\\s*(?:19|20)\\d{2}[a-z]?)*"
+const author="(?:(?:van|von|de) )?\\p{Lu}[\\p{L}.,'’&\\- ]{0,140}?,?\\s+(?:19|20)\\d{2}[a-z]?(?:,\\s*(?:19|20)\\d{2}[a-z]?)*"
 const authorYear=new RegExp("\\((?:(?:e\\.\\s?g\\.|see|cf\\.|i\\.\\s?e\\.)[,\\s]+)?"+author+"(?:;\\s*"+author+")*\\)","gu")
-const narrative=/(?:^|\b(?:in|see|from|by|of|to|and|or|with|cf\.|refs?\.|references?|works?|studies|study)\s*)$/i
+const narrative=/(?:^|\b(?:in|see|from|by|of|to|and|or|with|cf\.|refs?\.|references?)\s*)$/i
+const isNoun=(text,index)=>narrative.test(text.slice(Math.max(0,index-24),index).trimEnd())
 export function citations(text){
   const found=[]
-  for(const m of text.matchAll(numbered)){
-    if(narrative.test(text.slice(Math.max(0,m.index-24),m.index).trimEnd()))continue
-    found.push(widen(text,m.index,m[0].length))
-  }
+  for(const m of text.matchAll(numbered))if(!isNoun(text,m.index))found.push(widen(text,m.index,m[0].length))
   for(const m of text.matchAll(authorYear))found.push(widen(text,m.index,m[0].length))
   return merge(found)
 }
+// Numbered citations the sentence needs. They show as superscripts that nobody has to type.
+export function raisedCitations(text){
+  return Array.from(text.matchAll(numbered)).filter(m=>isNoun(text,m.index)).map(m=>[m.index,m.index+m[0].length])
+}
 // Words of a sentence with hidden ranges left out, keeping their offsets in the full text.
-export function visibleWords(text,hidden=[]){
-  const inside=i=>hidden.some(([a,b])=>a<=i&&i<b)
-  const masked=hidden.length?Array.from(text,(c,i)=>inside(i)?' ':c).join(''):text
-  const words=Array.from(masked.matchAll(/\S+/g),m=>({start:m.index,end:m.index+m[0].length,word:m[0]}))
+// Each raised range becomes a word of its own, marked "raised".
+export function visibleWords(text,hidden=[],raised=[]){
+  const within=(ranges,i)=>ranges.some(([a,b])=>a<=i&&i<b),inside=i=>within(hidden,i)
+  const masked=hidden.length||raised.length?text.replace(/[^]/g,(c,i)=>inside(i)?' ':within(raised,i)?'x':c):text
+  const words=[]
+  for(const m of masked.matchAll(/\S+/g)){
+    const end=m.index+m[0].length
+    const cuts=[m.index,...raised.flat().filter(i=>m.index<i&&i<end),end]
+    for(let i=0;i<cuts.length-1;i++){
+      const word={start:cuts[i],end:cuts[i+1],word:text.slice(cuts[i],cuts[i+1])}
+      if(within(raised,word.start))word.raised=true
+      words.push(word)
+    }
+  }
   words.forEach((w,i)=>{
     const next=words[i+1]?.start??text.length
     w.nextSpace=next>w.end&&Array.from(text.slice(w.end,next)).some((c,k)=>c===' '&&!inside(w.end+k))
@@ -67,7 +79,7 @@ export function speakable(text){
   return said.reduce((t,[from,to])=>t.replace(from,to),uncited(text))
 }
 export function spans(text,settings){
-  const ranges=settings.hideCitations?citations(text):[]
+  const ranges=settings.hideCitations?citations(text).concat(raisedCitations(text).map(([a,b])=>widen(text,a,b-a))):[]
   for(const [name,re] of rules)if(settings[name]){
     for(const m of text.matchAll(re))ranges.push(widen(text,m.index,m[0].length))
   }

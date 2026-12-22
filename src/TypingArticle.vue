@@ -10,13 +10,13 @@ import {useTheme} from './theme.mjs'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
-import {spans,advance,simple,summary,aggregate,mark,newRun,citations,visibleWords,speakable} from './academic.mjs'
+import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable} from './academic.mjs'
 import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
-import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint} from './session.mjs'
+import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint,isRow} from './session.mjs'
 import WritingStudio from './WritingStudio.vue'
 import {dayKey} from './study.mjs'
 import PaperTools from './PaperTools.vue'
@@ -163,7 +163,7 @@ async function example(src){
   }
   if(src.pdf===bridge.value.library?.key)return mistakeContext({source:src})?.text
   try{
-    return (await rowsOf(src.pdf)).find(r=>fingerprint(r.text)===src.id||fingerprint(window.cleanProse(r.text))===src.id)?.text
+    return (await rowsOf(src.pdf)).find(r=>isRow(r,src.id)||fingerprint(window.cleanProse(r.text))===src.id)?.text
   }catch{return ''}
 }
 function analyze(row){sample.value=row.text;analysis.value.showModal()}
@@ -227,11 +227,11 @@ const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.
 const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.value)/10:100)
 const time=computed(()=>[Math.floor(elapsed.value/60000),Math.floor(elapsed.value/1000)%60].map(x=>String(x).padStart(2,'0')).join(':'))
 // Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
-const hidden=text=>options.hideCitations?citations(text):[]
-function contextWords(text,missed){return visibleWords(text,hidden(text)).map(w=>({start:w.start,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
-const words=computed(()=>visibleWords(target.value,hidden(target.value)).map(({start,end,word,nextSpace})=>{
-  return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,
-    current:typed.value.length>=start && typed.value.length<=end,space:typed.value.length===end,
+const shownWords=text=>options.hideCitations?visibleWords(text,citations(text),raisedCitations(text)):visibleWords(text)
+function contextWords(text,missed){return shownWords(text).map(w=>({start:w.start,raised:w.raised,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
+const words=computed(()=>shownWords(target.value).map(({start,end,word,nextSpace,raised})=>{
+  return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,raised,
+    current:!raised && typed.value.length>=start && typed.value.length<=end,space:typed.value.length===end,
     wrong:mistake.value && typed.value.length>=start && typed.value.length<=end ? mistake.value : '',
     misses:Object.fromEntries(Object.entries(misses.value).filter(([k])=>k>=start&&k<end).map(([k,v])=>[k-start,v])),
     spaceMiss:misses.value[end]}
@@ -367,6 +367,8 @@ async function loadProgress(){
     try{remote=await bridge.value.progress.load()}catch{}
   }
   const ids=new Set([...(local?.done||[]),...(remote?.done||[])])
+  // Sentences typed when an earlier version spelled a word in them differently.
+  for(const r of allRows.value)if(r.was&&ids.has(fingerprint(r.was)))ids.add(fingerprint(r.text))
   doneIds.value=ids
   progressUpdated=Math.max(local?.updated||0,remote?.updated||0)
   if(remote&&(remote.done||[]).some(id=>!(local?.done||[]).includes(id)))store?.saveProgress?.({...remote,done:[...ids]})
@@ -410,7 +412,7 @@ function wrong(offset){
 function mistakeContext(item){
   const id=(item.sources?.find(s=>s.pdf===bridge.value.library?.key&&s.id)||item.source)?.id
   if(!id)return
-  return originalRows.value.get(id)||sourceRows.value.find(r=>fingerprint(r.text)===id||fingerprint(window.cleanProse(r.text))===id)
+  return originalRows.value.get(id)||allRows.value.find(r=>isRow(r,id))||sourceRows.value.find(r=>fingerprint(r.text)===id||fingerprint(window.cleanProse(r.text))===id)
 }
 function practiceMistakes(items,scheduled){
   if(workspace.value)return workspace.value.reviewWords(items,scheduled)
@@ -556,7 +558,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
   if(!(restored?.signature===signature.value&&restored.run)){
     const ids=new Set(saved?.done||[])
     if(descriptor.kind==='paper'&&(seed||!saved))for(const id of seed||[])ids.add(id)
-    sentences.value.forEach((t,i)=>{if(ids.has(fingerprint(t)))run.value.finished.push(i)})
+    items.forEach((r,i)=>{if(ids.has(fingerprint(r.text))||r.was&&ids.has(fingerprint(r.was)))run.value.finished.push(i)})
   }
   const full=descriptor.kind==='paper'
   save=full?i=>{paperPosition=i;rememberPaper(i)}:()=>{}
@@ -610,7 +612,7 @@ async function startPractice(text,position=0,remember=()=>{},blocks=[],outline=[
     try{
       const annotations=await bridge.value.highlights()
       let items=window.highlightedRows(annotations,allRows.value,desc.color,desc.expand)
-      if(desc.single)items=items.filter(r=>r.key===desc.single && fingerprint(r.text)===desc.part)
+      if(desc.single)items=items.filter(r=>r.key===desc.single && isRow(r,desc.part))
       if(resumeWithCitations(items,saved))return practiceRows(items,desc.single?'Highlight':'Highlights',desc,saved)
     }catch{}
   }
@@ -986,7 +988,7 @@ function apply(){
           <template v-for="id in item.ids" :key="id">
             <div v-if="id===index" class="line sentence" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
-              <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
+              <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:ranges.some(([a,b])=>a<=word.start&&b>word.start)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
                   <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                   <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
@@ -999,7 +1001,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" aria-label="Translation options" @click.stop="consent.showModal()"><Settings2/></button>
               </span>
             </div>
-            <div v-else v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,run.misses?.[id]]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',run.misses?.[id])" :key="w.start" :data-start="w.start"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span></div>{{' '}}
+            <div v-else v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,run.misses?.[id]]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',run.misses?.[id])" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span></div>{{' '}}
           </template>
           </div>
           </template>
