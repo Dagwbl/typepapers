@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {DEFAULTS,SAMPLE,FILLS,autoRead,typingSounds,resetSettings,sampleParts,readingLayout,READING_PRESETS,applyPreset,readingPreset} from '../src/settings.mjs'
+import {DEFAULTS,SAMPLE,FILLS,autoRead,typingSounds,resetSettings,sampleParts,readingLayout,READING_PRESETS,applyPreset,readingPreset,sidePanels} from '../src/settings.mjs'
 
 test('one automatic reading choice maps to the two stored switches',()=>{
   const o={...DEFAULTS}
@@ -40,4 +40,18 @@ test('presets change the layout only, and the panel recognizes them',()=>{
   assert.equal(o.theme,'dark')
   o.size++
   assert.equal(readingPreset(o),'')
+})
+
+test('both side panels stay reachable at every page width',()=>{
+  const show=(...a)=>{const p=sidePanels(...a);return [p.outline&&'outline',p.notes&&'notes'].filter(Boolean).join()}
+  const o={outline:true,notes:true,side:'auto'}
+  assert.equal(show('wide',o,'',false,true),'outline,notes')
+  assert.equal(show('wide',o,'',true,true),'outline')
+  assert.equal(show('medium',o,'',false,true),'outline')
+  assert.equal(show('medium',{...o,outline:false},'',false,true),'notes')
+  assert.equal(show('medium',{...o,side:'notes'},'',false,true),'notes')
+  assert.equal(show('medium',{...o,side:'none'},'',false,true),'')
+  assert.equal(show('medium',o,'',false,false),'notes')
+  assert.equal(show('slim',o,'',false,true),'')
+  for(const name of ['outline','notes'])assert.equal(show('slim',o,name,false,true),name)
 })
