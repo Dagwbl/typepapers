@@ -183,8 +183,10 @@ const paragraphs=computed(()=>{
   const startOf=i=>{while(i>0&&same(list[i-1],list[i]))i--;return i}
   const endOf=i=>{while(i<list.length-1&&same(list[i+1],list[i]))i++;return i}
   let a=startOf(i0),b=endOf(i0)
-  for(let n=0;n<2&&a>0;n++)a=startOf(a-1)
-  for(let n=0;n<3&&b<list.length-1;n++)b=endOf(b+1)
+  // Typewriter mode needs enough text on both sides to fill the page around the typing line.
+  const fill=options.typewriter?14:0
+  for(let n=0;(n<2||i0-a<fill)&&a>0;n++)a=startOf(a-1)
+  for(let n=0;(n<3||b-i0<fill)&&b<list.length-1;n++)b=endOf(b+1)
   a=Math.max(a,i0-30);b=Math.min(b,i0+40)
   for(let i=a;i<=b;i++){
     const row=list[i],prev=list[i-1]
@@ -464,7 +466,7 @@ function contextMenu(e,i){
       go(i)
       run.value.partial=offset>advance(ranges.value,0)
       typed.value=row.text.slice(0,advance(ranges.value,offset));restoreMisses();queueSave()
-      nextTick(()=>document.querySelector('.current')?.scrollIntoView({block:'center'}))
+      nextTick(()=>options.typewriter?holdLine():document.querySelector('.current')?.scrollIntoView({block:'center'}))
     },
     cloze:phrase=>studio.value.drill([{row,phrase,context:row.text}]),
     copy:async text=>{
@@ -557,7 +559,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
     restoreMisses()
     baseline=restored.baseline
     recorded=restored.recorded&&run.value.finished.includes(index.value)
-    if(typed.value)nextTick(()=>document.querySelector('.current')?.scrollIntoView({block:'nearest'}))
+    if(typed.value)nextTick(()=>options.typewriter?holdLine():document.querySelector('.current')?.scrollIntoView({block:'nearest'}))
   }
   starting=false
   queueSave()
@@ -627,7 +629,40 @@ function play(handle=true){
 }
 function replay(){play();focus()}
 function stopAudio(){reader.end();stop();announced=false;last=0}
+// Typewriter mode: the line being typed stays at one height and the paper moves under it.
+const HOLD=.42
+let glide=0,glideTo=null
+function letGo(){cancelAnimationFrame(glide);glideTo=null}
+function holdLine(smooth=false){
+  const main=document.querySelector('main')
+  const at=document.querySelector('.current .caret')||[...document.querySelectorAll('.current .word-wrap')].at(-1)
+  if(!main||!at)return letGo()
+  const area=main.getBoundingClientRect(),rects=at.getClientRects(),rect=rects[rects.length-1]
+  if(!rect)return letGo()
+  const by=(rect.top+rect.bottom)/2-area.top-area.height*HOLD
+  // Letters and spaces differ by a pixel or so. Only a new line moves the page.
+  const near=rect.height*.3
+  const from=main.scrollTop,to=Math.max(0,Math.min(main.scrollHeight-main.clientHeight,from+by))
+  // The next key must not restart a move that already ends at the right place.
+  if(smooth&&Math.abs(to-(glideTo??from))<near)return
+  letGo()
+  if(!smooth||Math.abs(to-from)>area.height||matchMedia('(prefers-reduced-motion:reduce)').matches){main.scrollTop=to;return}
+  glideTo=to
+  let began
+  const step=now=>{
+    began??=now
+    const t=Math.min(1,(now-began)/220)
+    main.scrollTop=from+(to-from)*(1-(1-t)**3)
+    if(t<1)glide=requestAnimationFrame(step)
+    else glideTo=null
+  }
+  glide=requestAnimationFrame(step)
+}
+const keepLine=()=>{if(options.typewriter&&!reading.value)holdLine()}
+onMounted(()=>window.addEventListener('resize',keepLine))
+onUnmounted(()=>{window.removeEventListener('resize',keepLine);letGo()})
 function positionSentence(smooth=false){
+  if(options.typewriter)return holdLine(smooth)
   const main=document.querySelector('main')
   const row=document.getElementById('target')
   if(!main || !row) return
@@ -660,7 +695,7 @@ function go(i,persist=true,automatic=false){
     if(automatic && prior && old!=null){
       document.querySelector('main').scrollBy(0,prior.getBoundingClientRect().top-old)
     }
-    positionSentence(automatic)
+    positionSentence(automatic||options.typewriter&&persist)
   })
 }
 function nextSentence(automatic=false){
@@ -682,6 +717,7 @@ function backspace(){
     if(typed.value.length===advance(ranges.value,0)){run.value.partial=false;if(!run.value.finished.includes(index.value))recorded=false}
   }
   mistake.value=''
+  if(options.typewriter)nextTick(followCaret)
   if(wasDone) save(index.value)
 }
 function type(e){
@@ -732,15 +768,17 @@ function type(e){
       return
     }
   }
-  nextTick(()=>{
-    const caret=document.querySelector('.current .caret')
-    const main=document.querySelector('main')
-    if(!caret) return
-    const bounds=main.getBoundingClientRect()
-    const rect=caret.getBoundingClientRect()
-    if(rect.bottom>bounds.bottom-16 || rect.top<bounds.top+12)
-      caret.scrollIntoView({block:'center',behavior:'smooth'})
-  })
+  nextTick(followCaret)
+}
+function followCaret(){
+  if(options.typewriter)return holdLine(true)
+  const caret=document.querySelector('.current .caret')
+  const main=document.querySelector('main')
+  if(!caret) return
+  const bounds=main.getBoundingClientRect()
+  const rect=caret.getBoundingClientRect()
+  if(rect.bottom>bounds.bottom-16 || rect.top<bounds.top+12)
+    caret.scrollIntoView({block:'center',behavior:'smooth'})
 }
 const help=ref(), revealed=ref(false)
 const {requested,consent,translated,visible,auto,error,hide,toggle,translate}=useTranslation(target,options)
@@ -917,7 +955,7 @@ function apply(){
     </li>
   </ol>
 </aside>
-<main @scroll="closeWordLookup" @click="focus" :class="pageLayout.class" :style="pageLayout.style">
+<main @scroll="closeWordLookup" @wheel.passive="letGo" @pointerdown="letGo" @click="focus" :class="pageLayout.class" :style="pageLayout.style">
   <div class="typing-article">
     <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>

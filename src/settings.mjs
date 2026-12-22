@@ -4,7 +4,7 @@ import {spans} from './academic.mjs'
 
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,notes:true,syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,theme:'system',palette:'slate',layout:3})
+  outline:true,notes:true,syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
 
 // Dictation, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
 export function resetSettings(options){
@@ -42,7 +42,7 @@ export const readingPreset=options=>READING_PRESETS.find(p=>LAYOUT_KEYS.every(k=
 // Reading layout as classes and CSS variables for the practice page.
 export function readingLayout(o){
   return {
-    class:{serif:o.serif,justify:o.align==='justify',flow:o.sentenceFlow},
+    class:{serif:o.serif,justify:o.align==='justify',flow:o.sentenceFlow,typewriter:o.typewriter},
     style:{'--size':o.size+'px','--leading':o.lineSpacing,'--sentence-gap':o.sentenceGap+'em','--para-gap':o.paragraphGap+'em','--measure':o.textWidth+'px'}
   }
 }

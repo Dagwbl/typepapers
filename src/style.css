@@ -39,7 +39,7 @@ article{font:400 var(--size)/var(--leading,1.6) var(--ui);letter-spacing:-.005em
 .caret-bar{left:-.06em;width:max(3px,.14em)}
 .focused .caret{color:var(--paper);background:var(--accent);box-shadow:none;animation:blink 1.2s ease-in-out 1s infinite}
 .reading-mode .caret{color:inherit;background:none;box-shadow:none;animation:none}
-@keyframes blink{50%{color:var(--ink);background:color-mix(in srgb,var(--accent) 35%,transparent)}}
+@keyframes blink{50%{color:var(--next);background:color-mix(in srgb,var(--accent) 35%,transparent)}}
 @media(prefers-reduced-motion:reduce){.focused .caret{animation:none}}
 .border-bottom{position:absolute;inset:0;border-bottom:2px solid var(--muted);pointer-events:none}
 .word-wrap:hover .hide{opacity:1}
@@ -145,7 +145,10 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .exit-focus{position:fixed;top:14px;right:14px;z-index:5;background:var(--paper);transition:opacity .2s}
 .footer-hide .exit-focus:not(:focus):not(:hover){opacity:.18}
 .concise .typing-article{margin-top:32vh}
-.concise .context{opacity:.66}
+.concise .context{opacity:.8}
+/* Typewriter mode: room to bring the first line (in focus mode) and the last line to the typing height. */
+.typewriter .typing-article{padding-bottom:58vh}
+.concise .typewriter .typing-article{margin-top:42vh}
 .notice{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:9px 16px;background:var(--ink);color:var(--bg);border-radius:10px;z-index:9}
 .article-content .section .line.spoken,.article-content .section .line.spoken .ln::before{color:var(--spoken-done);opacity:1}
 .article-content .section .line.reading,.article-content .section .line.reading .ln::before{color:var(--spoken);opacity:1}
@@ -158,7 +161,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .paper-item span{flex:1;white-space:normal}
 .paper-item small,.report .study-line small{color:var(--accent)}
 .study-line select{max-width:100%}
-.word.autofill{opacity:.47}
+.word.autofill{opacity:.6}
 .report .metrics{grid-template-columns:repeat(4,1fr)}
 .today-head{margin-top:18px}.today-head h3{margin:0}.today-head small{display:flex;align-items:center;gap:5px;color:var(--soft)}.today-head svg{width:15px;height:15px;color:var(--accent)}
 @media(max-width:560px){.report .metrics{grid-template-columns:repeat(2,1fr)}}
@@ -298,7 +301,7 @@ header.toolbar nav button span{white-space:nowrap}
 .sentence.reading:before{box-shadow:inset 3px 0 var(--spoken),0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
 .invalid.sentence:before{box-shadow:inset 3px 0 var(--red),0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
 .sentence .ln{font-size:inherit}
-.sentence .word-end{color:var(--ink)}
+.sentence .word-end{color:var(--next)}
 .sentence.reading .word :is(.word-end,.word-complete,.input-right){color:var(--spoken)}
 .sentence .input-right,.sentence .word-complete{color:var(--typed)}
 .input-wrong{color:var(--paper);background:var(--red);border-radius:.18em;padding:0 .03em;box-shadow:0 0 0 1px var(--red);animation:nudge .16s ease-out}

@@ -48,6 +48,7 @@ onUnmounted(()=>window.removeEventListener('resize',measure))
     </div>
   </div>
   <div class="reading-choice reading-mode"><span>Light or dark</span><SegmentedControl label="Light or dark" v-model="options.theme" :choices="[['system','System'],['light','Light'],['dark','Dark']]"/></div>
+  <div class="reading-choice"><span>Line you are typing</span><SegmentedControl label="Line you are typing" v-model="options.typewriter" :choices="[[true,'Stays in place'],[false,'Moves down']]"/></div>
   <label v-for="[key,name,min,max,step,shown] in sliders" :key="key" class="reading-slider">
     <span>{{name}}</span><output>{{shown}}</output>
     <input type="range" :min="min" :max="max" :step="step" v-model.number="options[key]">
