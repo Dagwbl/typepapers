@@ -26,6 +26,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
+import {isTerm} from './youdao.mjs'
 import VoiceInvite from './VoiceInvite.vue'
 import {pauseBefore,upcoming} from './passage.mjs'
 import Settings from './Settings.vue'
@@ -44,7 +45,7 @@ const options=reactive({...DEFAULTS})
 const {ignoreCase,mask}=toRefs(options)
 const pageLayout=computed(()=>readingLayout(options))
 const readingPanel=ref(false)
-const {playSentenceAudio,playPassage,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
+const {playSentenceAudio,playPassage,stop,speaking,systemSpoke,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 // The invitation shows its own download progress, so the footer stays quiet meanwhile.
 const invite=ref(), voiceStatus=computed(()=>invite.value?.loading?'':naturalStatus.value)
 const reader=useReadAloud({sentences:()=>sentences.value,play:e=>playPassage({...e,pause:i=>pauseBefore(sourceRows.value,i)}),stop})
@@ -1203,7 +1204,7 @@ function apply(){
 <SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Imitate',currentRow)"/>
-<VoiceInvite ref="invite" :options="options" :speaking="speaking" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
+<VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
   <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
@@ -1289,7 +1290,7 @@ function apply(){
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
 <WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash" @settings="settings.open('words')"/>
-<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
+<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
 <WordLookupPopover @play="playWordAudio"/>

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {summarize,headline,shortMeaning,when,dictionary,speak} from '../src/sidebar.mjs'
+import {summarize,headline,shortMeaning,when,dictionary,speak,pronounce} from '../src/sidebar.mjs'
 import {dayKey} from '../src/study.mjs'
 
 const now=new Date(2026,11,22,12).getTime()
@@ -76,6 +76,20 @@ test('a word is read with the chosen voice, else an English one, and reports a m
   assert.equal(speak(win(voices.slice(0,1)),'mitigate'),false)
   assert.equal(speak({},'mitigate'),false)
   assert.deepEqual(said,[['mitigate','en2'],['mitigate','en1']])
+})
+test('the sidebar plays Youdao when chosen, and the installed voice when that fails',()=>{
+  const said=[],players=[],win={Audio:class{constructor(){players.push(this)}play(){return Promise.resolve()}pause(){this.paused=true}},
+    SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{getVoices:()=>[{voiceURI:'en',lang:'en-US',localService:true}],cancel(){},speak:u=>said.push(u.text)}}
+  assert.equal(pronounce(win,'mitigate',{}),true)
+  assert.deepEqual([said.splice(0),players.length],[['mitigate'],0])
+  assert.equal(pronounce(win,'in terms of',{wordVoice:'youdao:uk',articleSoundVolume:50}),true)
+  assert.match(players[0].src,/audio=in%20terms%20of&type=1$/)
+  assert.equal(players[0].volume,.5)
+  pronounce(win,'shrinkage cracking',{wordVoice:'youdao:uk'})
+  assert.equal(players[0].paused,true)
+  assert.deepEqual(said,[])
+  players[1].onerror()
+  assert.deepEqual(said,['shrinkage cracking'])
 })
 test('a long meaning cannot widen the pane and push the buttons out of sight',async()=>{
   const {readFile}=await import('node:fs/promises')

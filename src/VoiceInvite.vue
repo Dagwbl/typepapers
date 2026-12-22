@@ -3,13 +3,13 @@
 import {ref,computed,watch,onUnmounted} from 'vue'
 import {X,Volume2,Square,Check} from 'lucide-vue-next'
 import {isNatural,loadNatural,playSample,naturalPercent,NATURAL_PREFIX,NATURAL_VOICES} from './natural.js'
-const props=defineProps({options:Object,speaking:Boolean,concise:Boolean})
+const props=defineProps({options:Object,speaking:Boolean,systemSpoke:Boolean,concise:Boolean})
 const emit=defineEmits(['stop','focus','settings'])
 const open=ref(false),step=ref('offer'),playing=ref(false),unplayable=ref(false)  // step: offer, loading, ready or failed
 let stopClip,closing,asked=0
 watch(()=>props.speaking,on=>{
   if(on)return quiet()
-  if(props.options.voiceInvite&&!isNatural(props.options.voice)&&!props.concise)open.value=true
+  if(props.systemSpoke&&props.options.voiceInvite&&!isNatural(props.options.voice)&&!props.concise)open.value=true
 })
 // Choosing a natural voice in Settings answers the invitation.
 watch(()=>props.options.voice,voice=>{if(isNatural(voice)&&step.value!=='ready'){props.options.voiceInvite=false;open.value=false}})

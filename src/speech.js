@@ -2,6 +2,7 @@ import {ref, shallowRef, watch} from 'vue'
 import {isNatural, synthesize, prepare, playClip, naturalStatus, naturalDownloading, naturalReady, boost, passageOutput} from './natural.js'
 import {createPassage, PAUSES, upcoming, patience, PATIENCE} from './passage.mjs'
 import {speakable} from './academic.mjs'
+import {wordUrl, playWord} from './youdao.mjs'
 
 const SLOW='The natural voice needs more time on this computer, so the system voice is reading.'
 
@@ -10,6 +11,7 @@ export function usePlaySentenceAudio(settings) {
   const synth = window.speechSynthesis
   const voices = shallowRef([])
   const speaking = ref(false), audioError = ref('')
+  const systemSpoke = ref(false)  // Whether the latest reading used a system voice, not a recording.
   let limit = PATIENCE  // Shorter once the natural voice was too slow, until it is on time again.
   let active, pending, timeout, patrol, stopClip, passage, generation=0
   function refresh() {
@@ -35,6 +37,7 @@ export function usePlaySentenceAudio(settings) {
     || voices.value.find(v=>v.lang.startsWith('en') && v.default)
     || voices.value.find(v=>v.lang.startsWith('en')) || voices.value[0]
   function utter(text) {
+    systemSpoke.value = true
     const voice = systemVoice(), utterance = new SpeechSynthesisUtterance(text)
     utterance.voice = voice
     utterance.lang = voice.lang
@@ -50,6 +53,7 @@ export function usePlaySentenceAudio(settings) {
     if (!event.sentence || (!event.handle && !settings.articleSound)) return
     const id=generation
     speaking.value=true
+    systemSpoke.value=false
     function fail(message){
       if(id!==generation)return
       stop()
@@ -109,6 +113,19 @@ export function usePlaySentenceAudio(settings) {
       }
       play(0)
     }
+    // Words and short phrases can use a recording. Without one, the usual voice reads them.
+    const url = event.word && !event.local && wordUrl(event.sentence, settings.wordVoice)
+    if (url) {
+      stopClip = playWord(url, {volume:volume(), speed:speed(),
+        ended:()=>{ if(id===generation){stopClip=null;finish(1)} },
+        failed:()=>{
+          if(id!==generation)return
+          playSentenceAudio({...event, local:true})
+          // Many phrases have no recording, so only a missing word is worth a message.
+          if(!/\s/.test(event.sentence.trim()))audioError.value='No Youdao recording could be played, so your usual voice is reading.'
+        }})
+      return
+    }
     if (isNatural(settings.voice)) return speakNatural(1)
     if (!voices.value.length) {
       pending = event
@@ -137,6 +154,7 @@ export function usePlaySentenceAudio(settings) {
     stop()
     audioError.value=''
     speaking.value=true
+    systemSpoke.value=false
     const text = i => i<sentences.length ? speakable(sentences[i]) || sentences[i] : null
     let at=from, player, held=false, slow=false
     const current = {close:()=>player?.close(), stopped, retune(){slow=false;player?.retune()}, handover:()=>player?.handover?.(), volume:()=>player?.volume()}
@@ -257,7 +275,7 @@ export function usePlaySentenceAudio(settings) {
     stop()
     synth?.removeEventListener('voiceschanged',refresh)
   },{once:true})
-  return {playSentenceAudio,playPassage,stop,speaking,audioError,voices,naturalStatus}
+  return {playSentenceAudio,playPassage,stop,speaking,systemSpoke,audioError,voices,naturalStatus}
 }
 
 // Adapted TypeWords usePlayKeyboardAudio/usePlayBeep settings. Synthesize locally.

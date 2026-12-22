@@ -118,11 +118,19 @@ async function exportList(){
   try{await props.copy(text);emit('flash','Copied '+list.value.length+' words for Anki or a spreadsheet')}
   catch{emit('flash','Could not copy the list')}
 }
+// A word is read aloud when the reader opens it. Passing over words quickly with the arrow keys stays silent.
+let reading
+function pick(e){
+  if(e.key===selectedKey.value)return
+  clearTimeout(reading)
+  selectedKey.value=e.key
+  if(props.options.wordSound)reading=setTimeout(()=>{if(panel.value?.open&&selectedKey.value===e.key)emit('speak',e.text)},250)
+}
 function move(step){
   const i=list.value.findIndex(e=>e.key===selectedKey.value)
   const next=list.value[Math.max(0,Math.min(list.value.length-1,i+step))]
   if(!next)return
-  selectedKey.value=next.key
+  pick(next)
   if(list.value.indexOf(next)>=limit.value)limit.value+=80
   nextTick(()=>listEl.value?.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'}))
 }
@@ -167,7 +175,7 @@ defineExpose({open})
   <p v-if="status==='pending'" class="nb-hint">Words with fewer than {{threshold}} separate mistakes. They join by themselves when they reach {{threshold}}, or add one now.</p>
   <div class="nb-body">
     <div ref="listEl" class="nb-list" role="listbox" aria-label="Words" tabindex="0">
-      <button v-for="e in shown" :key="e.key" role="option" :aria-selected="e.key===selectedKey" class="nb-row" @click="selectedKey=e.key">
+      <button v-for="e in shown" :key="e.key" role="option" :aria-selected="e.key===selectedKey" class="nb-row" @click="pick(e)">
         <span class="nb-word">{{e.text}}</span>
         <span class="nb-gloss" lang="zh">{{e.kind==='phrase'?'Collocation':defs[e.key]?.short}}</span>
         <span class="nb-tags">
