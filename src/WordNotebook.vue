@@ -212,7 +212,7 @@ defineExpose({open})
         <p v-else-if="s.text" class="nb-sentence muted">“{{s.text}}”</p>
         <p v-else class="nb-sentence muted">The sentence is not available. The PDF may have changed since you practiced it.</p>
         <footer>
-          <span class="nb-src"><Keyboard v-if="s.typed"/><i v-if="s.marked" class="nb-dot" :style="{backgroundColor:s.color||color}"></i>{{s.title}}<template v-if="pageOf(s)"> · p. {{pageOf(s)}}</template></span>
+          <span class="nb-src"><Keyboard v-if="s.typed"/><i v-if="s.marked" class="nb-dot" :style="{backgroundColor:s.color||color}"></i><span class="nb-paper" :title="s.title">{{s.title}}</span><span v-if="pageOf(s)" class="nb-page">· p. {{pageOf(s)}}</span></span>
           <button @click="library.source(s.pdf,s.page,s.annotation)">Open PDF<ExternalLink/></button>
         </footer>
       </div>
