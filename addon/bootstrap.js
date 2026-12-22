@@ -211,6 +211,10 @@ async function panelPDF({body, item}) {
   return pdfFor(reader ? await Zotero.Items.getAsync(reader.itemID) : item);
 }
 
+function savedSettings() {
+  try { return JSON.parse(Zotero.Prefs.get("typepapers.settings") || "{}") || {}; } catch { return {}; }
+}
+
 // readNote: also look for progress synced from another computer.
 async function paintPanel(panel, readNote = false) {
   const turn = panel.turn = (panel.turn || 0) + 1;
@@ -223,8 +227,7 @@ async function paintPanel(panel, readNote = false) {
     if (stale()) return;
     panel.pdf = pdf;
     if (!pdf) return view.message(doc, body, "This item has no PDF to practice.");
-    let settings = {};
-    try { settings = JSON.parse(Zotero.Prefs.get("typepapers.settings") || "{}") || {}; } catch {}
+    const settings = savedSettings();
     const journal = await openJournal(pdf.libraryID);
     const library = libraryBridge(win, pdf, journal), storage = practiceStorage(pdf);
     if (readNote && settings.syncNote !== false) panel.remote = await progressNote(win, pdf).load().catch(() => null);
@@ -241,7 +244,8 @@ async function paintPanel(panel, readNote = false) {
     const act = {
       practice: show(), report: show("report"), review: show("review"), notebook: show("notebook"),
       open: word => library.source(pdf.key, word.page, word.annotation),
-      listen: word => view.speak(win, word.text, settings),
+      // Read again, because a new voice does not redraw the section.
+      listen: word => view.pronounce(win, word.text, savedSettings()),
       known: (word, done) => {
         library.rate(word.key, done ? "mastered" : "active", word.state);
         panel.drawn = "";

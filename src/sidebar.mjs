@@ -5,6 +5,7 @@ import {buildNotebook,isDue,view,GREY,THRESHOLD} from './notebook.mjs'
 import {aggregate} from './academic.mjs'
 import {week,dayKey,speedOf,accuracyOf} from './study.mjs'
 import {streak} from './learning.mjs'
+import {wordUrl,playWord} from './youdao.mjs'
 
 const LIMIT=100 // the rest is in the word notebook
 const many=(n,word)=>n+' '+word+(n===1?'':'s')
@@ -58,6 +59,19 @@ export function speak(win,text,settings={}){
   speech.volume=(settings.articleSoundVolume??80)/100
   synth.cancel()
   synth.speak(speech)
+  return true
+}
+
+// Uses a Youdao recording when that is chosen, and the installed voice when there is none.
+let stopWord
+export function pronounce(win,text,settings={}){
+  stopWord?.()
+  stopWord=null
+  const url=wordUrl(text,settings.wordVoice)
+  if(!url)return speak(win,text,settings)
+  win.speechSynthesis?.cancel()
+  stopWord=playWord(url,{volume:(settings.articleSoundVolume??80)/100,speed:settings.articleSoundSpeed??1,
+    create:()=>new win.Audio(),failed:()=>speak(win,text,settings)})
   return true
 }
 
