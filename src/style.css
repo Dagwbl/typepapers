@@ -708,3 +708,17 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .gap9{letter-spacing:.08em;color:var(--accent);font-weight:600}
 .peek9{margin-top:12px;background:none;border:1px dashed var(--line);color:var(--soft);font:14px var(--ui);padding:6px 14px;border-radius:999px}
 .peek9 small{margin-left:8px;opacity:.7}
+.voice-invite{position:absolute;right:16px;bottom:16px;z-index:5;width:min(320px,calc(100% - 32px));padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #13254a24;font-size:13px;line-height:1.45}
+.voice-invite b{display:flex;align-items:center;gap:6px;padding-right:26px;font-size:14px;font-weight:600}
+.voice-invite b svg{width:16px;height:16px}
+.voice-invite p{margin:4px 0 0;font-size:13px;color:var(--soft)}
+.voice-invite p.error{color:var(--red)}
+.voice-invite .voice-close{position:absolute;top:8px;right:8px;padding:5px;color:var(--soft)}
+.voice-close svg{width:16px;height:16px}
+.voice-actions{display:flex;gap:8px;margin-top:12px}
+.voice-actions button{padding:7px 12px;gap:7px;font-size:13px;border-radius:8px}
+.voice-actions svg{width:16px;height:16px}
+.voice-progress{display:flex;align-items:center;gap:10px;margin-top:12px}
+.voice-progress div{flex:1;height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.voice-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s}
+.voice-progress small{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}

@@ -52233,6 +52233,7 @@ function su() {
         let b = 0, p = 0;
         for (const [B, v] of d.values())
           b += B, p += v;
+        if (p < 1e7) return;
         const x = Math.floor(100 * b / p);
         x !== u && self.postMessage({ type: "progress", loaded: b, total: p }), u = x;
       }
@@ -52243,8 +52244,7 @@ function su() {
 }
 let vo = Promise.resolve();
 function bC(d) {
-  return d.generate("Ready.", { voice: "af_heart" }).catch(() => {
-  });
+  return d.generate("Ready.", { voice: "af_heart" });
 }
 async function mC(d) {
   try {
@@ -52255,6 +52255,8 @@ async function mC(d) {
   }
 }
 self.onmessage = ({ data: d }) => {
-  d.type === "cache-reply" ? (n2.get(d.id)?.(d.data), n2.delete(d.id)) : d.type === "load" ? vo = vo.then(su).then(bC).catch(() => {
-  }) : d.type === "speak" && (vo = vo.then(() => mC(d.job)));
+  d.type === "cache-reply" ? (n2.get(d.id)?.(d.data), n2.delete(d.id)) : d.type === "load" ? vo = vo.then(su).then(bC).then(
+    () => self.postMessage({ type: "loaded" }),
+    (u) => self.postMessage({ type: "load-failed", message: String(u?.message || u) })
+  ) : d.type === "speak" && (vo = vo.then(() => mC(d.job)));
 };

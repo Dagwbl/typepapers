@@ -1,14 +1,17 @@
 import {ref, shallowRef, watch} from 'vue'
-import {isNatural, synthesize, prepare, playClip, naturalStatus, boost, passageOutput} from './natural.js'
-import {createPassage, PAUSES, upcoming} from './passage.mjs'
+import {isNatural, synthesize, prepare, playClip, naturalStatus, naturalDownloading, naturalReady, boost, passageOutput} from './natural.js'
+import {createPassage, PAUSES, upcoming, patience, PATIENCE} from './passage.mjs'
 import {speakable} from './academic.mjs'
+
+const SLOW='The natural voice needs more time on this computer, so the system voice is reading.'
 
 // TypeWords sentence/handle contract, with local voices instead of recording URLs.
 export function usePlaySentenceAudio(settings) {
   const synth = window.speechSynthesis
   const voices = shallowRef([])
   const speaking = ref(false), audioError = ref('')
-  let active, pending, timeout, stopClip, passage, generation=0
+  let limit = PATIENCE  // Shorter once the natural voice was too slow, until it is on time again.
+  let active, pending, timeout, patrol, stopClip, passage, generation=0
   function refresh() {
     voices.value = (synth?.getVoices() || []).filter(v=>v.localService)
     if (pending && voices.value.length) playSentenceAudio(pending)
@@ -16,6 +19,7 @@ export function usePlaySentenceAudio(settings) {
   function stop() {
     generation++
     clearTimeout(timeout)
+    clearInterval(patrol)
     pending = null
     const old = active
     active = null
@@ -67,12 +71,27 @@ export function usePlaySentenceAudio(settings) {
     }
     function speakNatural(pass){
       if(id!==generation)return
+      // While the voice downloads, or when it cannot keep up, the system voice reads.
+      if(naturalDownloading.value && voices.value.length) return speak(pass)
       const pieces = synthesize(event.sentence, settings.voice, speed())
       // A single word leaves the sentences prepared so far alone.
       if(event.next) prepare(event.next, settings.voice, speed())
+      let given=false
+      const check=patience(limit)
+      clearInterval(patrol)
+      if(voices.value.length) patrol=setInterval(()=>{
+        const why=check(.2,{waiting:true,downloading:naturalDownloading.value,ready:naturalReady.value})
+        if(!why)return
+        clearInterval(patrol)
+        given=true
+        if(why==='slow'){limit=2;audioError.value=SLOW}
+        speak(pass)
+      },200)
       function play(k){
         pieces[k].then(clip=>{
-          if(id!==generation)return
+          if(id!==generation||given)return
+          clearInterval(patrol)
+          if(!k)limit=PATIENCE
           stopClip = playClip(clip, volume(), ()=>{
             if(id!==generation)return
             stopClip=null
@@ -80,7 +99,8 @@ export function usePlaySentenceAudio(settings) {
             else finish(pass, speakNatural)
           })
         }, err=>{
-          if(id!==generation)return
+          if(id!==generation||given)return
+          clearInterval(patrol)
           naturalStatus.value=''
           if(!voices.value.length) return fail('Natural voice unavailable. Check your connection for the first download. '+err.message)
           speak(pass)
@@ -118,8 +138,8 @@ export function usePlaySentenceAudio(settings) {
     audioError.value=''
     speaking.value=true
     const text = i => i<sentences.length ? speakable(sentences[i]) || sentences[i] : null
-    let at=from, player, held=false
-    const current = {close:()=>player?.close(), stopped, retune:()=>player?.retune(), volume:()=>player?.volume()}
+    let at=from, player, held=false, slow=false
+    const current = {close:()=>player?.close(), stopped, retune(){slow=false;player?.retune()}, handover:()=>player?.handover?.(), volume:()=>player?.volume()}
     passage = current
     const mine = () => passage===current
     const heard = i => { if(mine()){at=i;onsentence(i)} }
@@ -138,7 +158,9 @@ export function usePlaySentenceAudio(settings) {
 
     function natural(){
       const output = passageOutput(settings.articleSoundVolume/100)
-      const stream = createPassage({output, onwait, onsentence:heard, onend:finish,
+      let waiting=true
+      const check=patience()
+      const stream = createPassage({output, onwait(value){waiting=value;onwait(value)}, onsentence:heard, onend:finish,
         pause, speed:()=>settings.articleSoundSpeed,
         parts:(i,first)=>text(i)===null ? null : synthesize(text(i), settings.voice, settings.articleSoundSpeed, first),
         prepare:i=>prepare(upcoming(text, i, settings.articleSoundSpeed), settings.voice, settings.articleSoundSpeed),
@@ -154,7 +176,16 @@ export function usePlaySentenceAudio(settings) {
         }})
       boost(true)
       output.resume()
-      const timer = setInterval(()=>stream.tick(),60)
+      const timer = setInterval(()=>{
+        stream.tick()
+        if(!mine()||!voices.value.length)return
+        const why=check(.06,{waiting:waiting&&!held,downloading:naturalDownloading.value,ready:naturalReady.value})
+        if(!why)return
+        at=stream.next()
+        onwait(false)
+        if(why==='slow'){slow=true;audioError.value=SLOW}
+        swap()
+      },60)
       stream.start(at)
       return {
         pause:()=>output.pause(), resume:()=>output.resume(),
@@ -166,7 +197,7 @@ export function usePlaySentenceAudio(settings) {
     // The browser starts a queued utterance as soon as the one before it ends,
     // so the next sentence is always handed over early.
     function system(){
-      let run=0, waiting, queued=[]
+      let run=0, waiting, queued=[], leaving=false
       function halt(){run++;clearTimeout(waiting);if(queued.length)synth.cancel();queued=[]}
       function add(i,id){
         const words=text(i)
@@ -178,6 +209,7 @@ export function usePlaySentenceAudio(settings) {
           if(id!==run)return
           queued.shift()
           if(i+1>=sentences.length)finish()
+          else if(leaving){at=i+1;swap()}
           else add(i+2,id)
         }
         u.onerror=()=>{if(id===run)fail('Speech unavailable. Try a different local voice.')}
@@ -196,9 +228,11 @@ export function usePlaySentenceAudio(settings) {
       }
       begin()
       // System voices pause unreliably, so pausing goes back to the start of the sentence.
-      return {pause:halt, resume:begin, retune:()=>isNatural(settings.voice)?swap():begin(), volume(){}, close:halt}
+      return {pause:halt, resume:begin, retune:()=>isNatural(settings.voice)?swap():begin(),
+        // The natural voice is ready: change after this sentence, or now if paused.
+        handover(){if(held)swap();else leaving=true}, volume(){}, close:halt}
     }
-    const open = () => isNatural(settings.voice) ? natural() : system()
+    const open = () => isNatural(settings.voice) && !slow && !(naturalDownloading.value && voices.value.length) ? natural() : system()
     function swap(){
       player.close()
       player=open()
@@ -211,6 +245,11 @@ export function usePlaySentenceAudio(settings) {
     }
   }
   watch(()=>[settings.voice,settings.articleSoundSpeed],()=>passage?.retune())
+  watch(naturalDownloading,busy=>{
+    if(busy||!isNatural(settings.voice))return
+    if(naturalReady.value)passage?.handover()
+    else audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
+  })
   watch(()=>settings.articleSoundVolume,()=>passage?.volume())
   synth?.addEventListener('voiceschanged',refresh)
   refresh()
