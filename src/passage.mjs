@@ -2,7 +2,22 @@
 // clock ahead of time, so the pauses between them are chosen here instead of
 // depending on how quickly the next sentence becomes ready.
 export const PAUSES = {clause: .1, sentence: .35, paragraph: .7, section: 1}
-export const AHEAD = 4  // Sentences kept ready after the one being heard.
+// Speech kept ready after the sentence being heard. It is measured in listening time,
+// because a short sentence gives little time to make the next one.
+export const AHEAD = {seconds: 30, sentences: 2, most: 10}
+
+// The sentences after a given one that should be ready. text(i) is null past the end.
+export function upcoming(text, from, speed = 1) {
+  const out = []
+  let seconds = 0
+  for (let i = from; out.length < AHEAD.most && (out.length < AHEAD.sentences || seconds < AHEAD.seconds); i++) {
+    const words = text(i)
+    if (words == null) break
+    out.push(words)
+    seconds += words.length / 15 / speed  // About 15 characters are spoken in a second.
+  }
+  return out
+}
 
 // Seconds of silence before sentence i, from where it sits in the paper.
 export function pauseBefore(rows, i) {
@@ -42,7 +57,7 @@ export function createPassage({output, parts, prepare, pause, speed, onsentence,
     const mine = ++token
     finished = false
     for (let first = !marks.length; ; i++, first = false) {
-      while (i > current + AHEAD) {
+      while (i > current + AHEAD.sentences && (endAt - output.now() >= AHEAD.seconds || i > current + AHEAD.most)) {
         await new Promise(resolve => { wake = resolve })
         if (mine !== token) return
       }

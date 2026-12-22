@@ -19,8 +19,8 @@ then helps you keep the words, phrases, and sentence patterns you meet along the
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/practice-dark.png">
-  <img src="docs/images/practice-light.png" width="860" alt="Type Papers practice view: the paper's outline on the left, typed sentences in green with wrong letters in red, a block cursor on the next letter, and notes on the current sentence's words on the right">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/typing-dark.gif">
+  <img src="docs/images/typing-light.gif" width="860" alt="Typing a paper in Type Papers: letters turn green as they are typed, one wrong letter stays red, and the next sentence starts when the first is finished. The outline is on the left and notes on the sentence's words are on the right">
 </picture>
 
 </div>
@@ -61,6 +61,9 @@ To try an unreleased build, open the latest run on the [Actions tab](https://git
    - **PDF reader:** click the keyboard button next to **Aa** at the right end of the reader toolbar, or right-click the page and choose **Practice This Paper**.
    - **Library:** right-click a paper and choose **Type Papers → Practice Paper** (or **Practice Highlights**). Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
    - **Right sidebar:** click the **T** icon, then **Start** or **Continue**.
+
+   <img src="docs/images/start-in-zotero.gif" width="760" alt="In Zotero, a PDF is open with the Type Papers section in the right sidebar. A click on Start opens the paper for practice, and the first words are typed">
+
 2. **Type over the highlighted sentence.** Correct letters turn green. The solid block marks the next letter. A wrong key stays where you typed it, in red, and you keep going. Press Backspace if you want to fix it. When a sentence is done, the next one starts automatically and the paper moves up, so your eyes stay in one place.
 3. **Press Alt + K** at any time to see every shortcut.
 
@@ -104,17 +107,15 @@ Click **Aa** in the toolbar to choose one. The same panel sets the text size, sp
 
 ### Read aloud with natural voices
 
-<img src="docs/images/read-aloud.png" width="100%" alt="Read aloud in progress: the sentence being spoken is orange and the sentences already read are light blue">
+<img src="docs/images/read-aloud.gif" width="100%" alt="Read aloud in progress: the sentence being spoken is orange, and it moves down the paper as each sentence is read">
 
 Press the headphones button or **Alt + L** to hear the paper from the current sentence. The sentence being spoken turns orange, and sentences already read turn light blue. Click any sentence to read from there, or use the player at the bottom to pause, skip and change speed. Pick a system voice or one of the optional **Kokoro natural voices**, which run offline after a one-time download.
 
 ### Word notebook (生词本)
 
-<img src="docs/images/word-notebook.png" width="100%" alt="Word notebook with mistyped words, highlighted words and collocations, dictionary meanings, and the source sentence">
+<img src="docs/images/word-notebook.gif" width="100%" alt="The word notebook opens with highlighted and mistyped words, their meanings and source sentences. Then a review card asks for a missing word, and the typed answer is marked correct">
 
 Words you keep mistyping and words or phrases you highlight in grey collect in one notebook for your whole library. Each entry has its pronunciation, offline Chinese and English meanings, the sentence where you met it, and a link back to the PDF page.
-
-<img src="docs/images/word-review.png" width="100%" alt="Context cloze review card asking for a missing word in a sentence from the paper">
 
 Review due words as context cloze cards built from your own papers.
 
@@ -145,9 +146,9 @@ Review due words as context cloze cards built from your own papers.
 
 #### Listen and take dictation
 
-- By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio.
+- By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio. With a natural voice, about the next half minute of speech is prepared while you type, and always at least two sentences, so a short sentence does not leave you waiting for the next one.
 - **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
-- **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. The player at the bottom has previous, pause, next, speed and stop; **Space** and **←/→** do the same. The page scrolls only when the spoken sentence leaves the comfortable part of the window. Typing, Esc or the headphones button stops it, and your typing position does not move. With a natural voice, the next few sentences are prepared ahead, using a second copy of the voice in memory while reading on computers with at least four processor cores. Speed and voice are in **Settings → Speech** and also apply to single words.
+- **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken turns orange, and sentences already read turn light blue. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. The player at the bottom has previous, pause, next, speed and stop; **Space** and **←/→** do the same. The page scrolls only when the spoken sentence leaves the comfortable part of the window. Typing, Esc or the headphones button stops it, and your typing position does not move. With a natural voice, about the next half minute of speech is prepared ahead, using a second copy of the voice in memory while reading on computers with at least four processor cores. Speed and voice are in **Settings → Speech** and also apply to single words.
 - After finishing a passage, **Dictate this passage** starts a fresh dictation attempt of the same text.
 
 #### Speak instead of typing

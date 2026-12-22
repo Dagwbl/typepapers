@@ -196,7 +196,7 @@ export function prepare(texts, voice, speed, quick = false) {
   })
   connect()
   const all = queue.concat(fresh), urgent = all.filter(job => job.urgent)
-  const wanted = keep.map(id => all.find(job => job.id === id && !job.urgent)).filter(Boolean)
+  const wanted = [...new Set(keep)].map(id => all.find(job => job.id === id && !job.urgent)).filter(Boolean)
   queue = [...urgent, ...wanted]
   for (const job of all) if (!queue.includes(job)) {
     requests.get(job.id)?.reject(new Error('dropped'))
