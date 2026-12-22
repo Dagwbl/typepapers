@@ -861,7 +861,16 @@ watch(speaking,on=>{
   if(on)echo=true
   else echoTimer=setTimeout(()=>echo=false,700)
 })
+// Turns the computer's dictation on, or off when it is listening. It writes where the cursor is.
+const listening=ref(false)  // it could be turned on, so the shortcut need not be named
+let lastHeard=0
+async function dictate(){
+  focus()
+  await nextTick()
+  listening.value=!!await bridge.value.dictate?.()
+}
 function onSpeech(e){
+  lastHeard=Date.now()
   if(reading.value)reader.end()
   layout.value.hide()
   closeWordLookup()
@@ -945,7 +954,13 @@ function toggleSpeak(){
   spokenFrom.value=0
   saidIt.value=false
   if(saying.value&&mask.value)options.speakThrough=false
-  nextTick(()=>{focus();positionSentence()})
+  // Windows goes on listening after the field is gone, and would write into the typing instead.
+  if(!saying.value&&system==='win'&&Date.now()-lastHeard<4000)bridge.value.dictate?.()
+  nextTick(()=>{
+    focus()
+    positionSentence()
+    if(saying.value)dictate()
+  })
 }
 function followCaret(){
   if(options.typewriter)return holdLine(true)
@@ -958,7 +973,13 @@ function followCaret(){
     caret.scrollIntoView({block:'center',behavior:'smooth'})
 }
 const help=ref(), revealed=ref(false)
-const dictationKey=/Mac/.test(navigator.platform)?'Press the microphone key':/Win/.test(navigator.platform)?'Press Win + H':'Start dictation'
+const system=/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':''
+const dictationShortcut={mac:' (microphone key)',win:' (Win + H)'}[system]||''
+const speakPrompt=computed(()=>{
+  const act=options.speakThrough?'read on without stopping':'say the sentence'
+  if(listening.value)return act[0].toUpperCase()+act.slice(1)
+  return ({mac:'Press the microphone key',win:'Press Win + H'}[system]||'Start dictation')+', then '+act
+})
 const {requested,consent,translated,visible,auto,error,hide,toggle,translate}=useTranslation(target,options)
 watch([visible,translated],()=>nextTick(()=>positionSentence()))
 function playWordAudio(word){
@@ -1169,8 +1190,8 @@ function apply(){
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
   <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
-  <Check v-if="ready"/><Mic v-else/>
-  <textarea ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="Say the current sentence with dictation" :placeholder="dictationKey+', then '+(options.speakThrough?'read on without stopping':'say the sentence')"
+  <button id="dictate" class="mic" :title="'Start or stop dictation'+dictationShortcut" aria-label="Start or stop dictation" @click="dictate"><Check v-if="ready"/><Mic v-else/></button>
+  <textarea ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="Say the current sentence with dictation" :placeholder="speakPrompt"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
   <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
   <span class="speak-count" title="Words said in this sentence"><b>{{heard.said}}</b> / {{heard.total}}</span>

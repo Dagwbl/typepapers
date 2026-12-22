@@ -57,7 +57,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 <img src="images/speak.gif" width="860" alt="Speaking three sentences: the words turn green as they are heard, and one misheard word stays red">
 
-- Press **Alt + Enter** or the microphone button. Then start your computer's dictation (the microphone key on a Mac, **Win + H** on Windows).
+- Press **Alt + Enter** or the microphone button. Your computer's dictation starts with it, so just talk. The microphone beside the text field starts or stops it again. If it does not start, use the system shortcut (the microphone key on a Mac, **Win + H** on Windows).
 - **One sentence** waits until you have said every word. **Keep going** follows you through the paper as you read, and never waits. Words you missed stay red, and the **missed** button takes you back to them.
 - Words you say are marked as you go. A word turns red when a later word was heard first. In **One sentence**, say it again, alone or with the whole sentence, or type it into the field.
 - Case, punctuation and hyphens do not count. Numbers, units, abbreviations and anything your skip rules fill in never hold you up.
