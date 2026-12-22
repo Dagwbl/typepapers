@@ -29,12 +29,12 @@ test('links and identifiers are handled separately',()=>{
 test('backspace removes automatic ranges along with the last key',()=>{
   const text='We [12] agree.'
   const input=enter(text,'We ')
-  assert.equal(del(input,false,spans(text,flags)),'We')
+  assert.equal(del(input,spans(text,flags)),'We')
 })
 test('the error offset follows a skipped space or punctuation',()=>{
   for(const text of ['We found','We "found']){
     const input=text.includes('"')?'We ':'We'
-    const r=onTyping(text,input,'x',{ignoreSymbol:true,skipSpace:true})
+    const r=onTyping(text,input,'x',{quotes:true,skipSpace:true})
     assert.equal(wrongWord(text,r.offset).word,'found')
   }
 })

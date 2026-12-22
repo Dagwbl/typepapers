@@ -418,14 +418,24 @@ label.pref{cursor:pointer}
 .stepper button{padding:7px 9px;border-radius:7px}
 .stepper button svg{width:15px;height:15px}
 .stepper output{min-width:26px;text-align:center;font-weight:600;color:var(--ink)}
-.pref-stack{display:grid;gap:10px;padding:14px 16px}
+.pref-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 16px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{gap:6px;padding:6px 12px 6px 9px;font-size:13px;font-weight:500;border:1px solid var(--line);border-radius:8px;color:var(--soft)}
 .chips button svg{width:14px;height:14px}
 .chips button small{color:inherit;opacity:.8;font-weight:400}
 .chips button[aria-pressed=true]{border-color:transparent;background:var(--tint);color:var(--accent)}
 .chips button:hover:enabled{border-color:var(--accent)}
-.pref-sample{padding:14px 16px}
+.skip-preview{font-size:12.5px;font-weight:400;line-height:1.45;overflow-wrap:anywhere}
+.skip-add{display:flex;gap:8px}
+.skip-add input{flex:1;min-width:0;padding:7px 12px;font:500 14px var(--ui);color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.skip-rule{display:grid;grid-template-columns:minmax(0,1fr) 54px 88px 30px auto;gap:10px;min-height:46px;padding:6px 16px;font-size:14px}
+.skip-text{font-weight:500;overflow-wrap:anywhere}
+.skip-text code{display:block;font-size:12.5px;font-weight:400;color:var(--soft)}
+.skip-rule.paused>:is(.skip-text,small){opacity:.6}
+.skip-rule small{font-size:12.5px;font-weight:400}
+.skip-rule button{padding:7px;color:var(--soft)}
+.skip-rule button svg{width:16px;height:16px}
+.pref-sample{position:sticky;top:0;z-index:1;margin-bottom:14px;padding:2px 2px 12px;background:var(--paper);border-bottom:1px solid var(--line)}
 .pref-sample p{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
 .pref-sample .filled{color:var(--muted)}
 .pref-sample small{display:block;margin-top:4px;font-weight:400}

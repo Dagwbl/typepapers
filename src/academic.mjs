@@ -7,6 +7,55 @@ const rules=[
  ['numbers',/(?<![\p{L}\d-])[-+−]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?(?:\s*(?:±|[-–—])\s*[-+]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?)?(?![\p{L}\d])/gu],
  ['abbreviations',/\b[A-Z]{2,}(?:-\d+)?\b/g]
 ]
+// Symbols by group, one character at a time. Signs are every symbol the other groups leave out.
+// A point or comma inside a number belongs to it, as in 18.5, and an apostrophe inside a word is no quote.
+const symbols=[
+ ['brackets',/[\p{Ps}\p{Pe}]/gu],
+ ['signs',/(?![\p{Ps}\p{Pe}\p{Pi}\p{Pf}\p{Pd}"'′″−.,;:!?…])[\p{P}\p{S}]/gu],
+ ['quotes',/["″]|[\p{Pi}\p{Pf}'′](?!(?<=\p{L}.)\p{L})/gu],
+ ['stops',/[;:!?…]|[.,](?!(?<=\d.)\d)/gu],
+ ['hyphens',/[\p{Pd}−]/gu]
+]
+export const SYMBOLS=symbols.map(([name])=>name)
+// Text as a keyboard types it, the way extraction stores a paper's sentences.
+export const plain=text=>text.normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—−]/g,'-')
+// The reader's own list: a run of symbols such as "()%" adds each symbol, text adds whole words or phrases,
+// and /…/ is one regular expression.
+const pattern=/^\/(.+)\/([imsu]*)$/s
+export function skipEntries(text){
+  const clean=plain(text).trim()
+  if(pattern.test(clean))return [clean]
+  return /[\p{L}\p{N}]/u.test(clean)?clean.replace(/\s+/g,' ').split(/,(?:\s|$)/).map(s=>s.trim()).filter(Boolean):Array.from(clean.replace(/\s/g,''))
+}
+// "MPa" also matches in "40MPa", but never inside a longer word. Throws on a regular expression with an error.
+export function entryRule(entry){
+  const own=entry.match(pattern)
+  if(own){
+    const flags='g'+own[2].replace('u','')
+    // Unicode rules allow \p{L}, but reject harmless escapes such as \-.
+    try{return new RegExp(own[1],flags+'u')}catch{return new RegExp(own[1],flags)}
+  }
+  const before=/^\p{L}/u.test(entry)?'(?<!\\p{L})':/^\p{N}/u.test(entry)?'(?<![\\p{L}\\p{N}])':''
+  const after=/[\p{L}\p{N}]$/u.test(entry)?'(?![\\p{L}\\p{N}])':''
+  return new RegExp(before+entry.replace(/[\\^$.*+?()[\]{}|\/]/g,'\\$&')+after,'gu')
+}
+function entryRanges(entry,text){
+  try{return Array.from(text.matchAll(entryRule(entry))).filter(m=>m[0]).map(m=>[m.index,m.index+m[0].length])}
+  catch{return []}
+}
+// What a rule is called in Settings.
+export const entryKind=entry=>pattern.test(entry)?'Regex':!/[\p{L}\p{N}]/u.test(entry)?'Symbol':entry.includes(' ')?'Phrase':'Word'
+// What entries fill in: how many places in these sentences, with a few examples.
+export function skipPreview(entries,sentences){
+  try{entries.forEach(entryRule)}catch(e){return {error:e.message.replace(/^.*\/[a-z]*: /s,''),count:0,examples:[]}}
+  const found=new Set(),start=Date.now()
+  let count=0
+  for(const text of sentences){
+    for(const entry of entries)for(const [a,b] of entryRanges(entry,text)){count++;if(found.size<4)found.add(text.slice(a,b))}
+    if(Date.now()-start>500)return {error:'it is too slow',count:0,examples:[]}
+  }
+  return {count,examples:[...found]}
+}
 // Widen a match so removing it leaves one space: "steel [4]." -> "steel." and "steel [4] and" -> "steel and".
 function widen(text,index,length){
   let end=index+length
@@ -83,7 +132,11 @@ export function spans(text,settings){
   for(const [name,re] of rules)if(settings[name]){
     for(const m of text.matchAll(re))ranges.push(widen(text,m.index,m[0].length))
   }
-  const result=merge(ranges)
+  for(const [name,re] of symbols)if(settings[name])for(const m of text.matchAll(re))ranges.push([m.index,m.index+m[0].length])
+  for(const rule of settings.rules||[])if(rule.on)ranges.push(...entryRanges(rule.text,text))
+  // Neighbours join first, so "(Fig. 3) shows" leaves one space to type, not two.
+  const result=merge(merge(ranges).map(([a,b])=>text[b-1]===' '||a&&text[a-1]!==' '?[a,b]:
+    text[b]===' '?[a,b+1]:a&&/^(?:$|[.,;:!?)\]]+(?:\s|$))/.test(text.slice(b))?[a-1,b]:[a,b]))
   // Never award credit for an entirely automatic line.
   return result.length===1&&result[0][0]===0&&result[0][1]===text.length?[]:result
 }

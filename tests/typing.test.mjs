@@ -1,6 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {onTyping,del} from '../src/typing.mjs'
+import {SYMBOLS,spans,skipEntries,skipPreview} from '../src/academic.mjs'
+import {READY_RULES} from '../src/settings.mjs'
+
+const all=Object.fromEntries(SYMBOLS.map(name=>[name,true]))
 
 function enter(sentence, keys, settings={}) {
   let input='', errors=[]
@@ -16,24 +20,24 @@ test('a wrong key leaves the current character pending',()=>{
 })
 test('optional case and symbol handling preserves original spelling and numbers',()=>{
   const sentence='"Example," she said (2026).'
-  assert.deepEqual(enter(sentence,'example she said 2026',{ignoreCase:true,ignoreSymbol:true}),{input:sentence,errors:[]})
-  assert.equal(del(sentence,true),'"Example," she said (202')
+  assert.deepEqual(enter(sentence,'example she said 2026',{ignoreCase:true,...all}),{input:sentence,errors:[]})
+  assert.equal(del(sentence,spans(sentence,all)),'"Example," she said (202')
 })
 test('space can be supplied automatically as in TypeWords',()=>{
   assert.deepEqual(enter('A B.', 'AB.',{skipSpace:true}),{input:'A B.',errors:[]})
 })
 test('strict mode requires the end punctuation',()=>{
   assert.equal(enter('End.', 'End').input,'End')
-  assert.equal(enter('End.', 'End',{ignoreSymbol:true}).input,'End.')
+  assert.equal(enter('End.', 'End',{stops:true}).input,'End.')
 })
 
 test('passWrong moves past the expected character, as a right key would', async () => {
   const {passWrong, onTyping} = await import('../src/typing.mjs')
-  const s = {ignoreSymbol:false, skipSpace:false, ignoreCase:false}
+  const s = {skipSpace:false, ignoreCase:false}
   const r = onTyping('cat sat', 'c', 'x', s, [])
   assert.equal(r.wrong, 'x')
   assert.equal(passWrong('cat sat', r.offset, s, []), 'ca')
-  assert.equal(passWrong('cat, sat', 2, {...s, ignoreSymbol:true}, []), 'cat,')
+  assert.equal(passWrong('cat, sat', 2, {...s, stops:true}), 'cat,')
 })
 
 test('withMisses keeps wrong keys at their place in a finished sentence', async () => {
@@ -44,4 +48,68 @@ test('withMisses keeps wrong keys at their place in a finished sentence', async 
   assert.deepEqual(withMisses('The ', 0, misses), [{text:'The ', missed:false}])
   assert.deepEqual(withMisses('cat ', 4, misses), [
     {text:'c', missed:false}, {text:'x', missed:true}, {text:'t', missed:false}, {text:'_', missed:true}])
+})
+
+test('each symbol group is skipped on its own', () => {
+  const text='The "wet" mix (type A) lost 25% of its well-known mass, or 1.5 kg.'
+  const typed={brackets:'The "wet" mix type A lost 25% of its well-known mass, or 1.5 kg.',
+    signs:'The "wet" mix (type A) lost 25 of its well-known mass, or 1.5 kg.',
+    quotes:'The wet mix (type A) lost 25% of its well-known mass, or 1.5 kg.',
+    stops:'The "wet" mix (type A) lost 25% of its well-known mass or 1.5 kg',
+    hyphens:'The "wet" mix (type A) lost 25% of its wellknown mass, or 1.5 kg.'}
+  assert.deepEqual(Object.keys(typed).sort(),[...SYMBOLS].sort())
+  for(const [name,keys] of Object.entries(typed))assert.deepEqual(enter(text,keys,{[name]:true}),{input:text,errors:[]},name)
+})
+test('a skipped symbol or phrase leaves one space to type', () => {
+  for(const [text,keys,settings] of [
+    ['peaks (Fig. 3) of mortar','peaks of mortar',{references:true,brackets:true}],
+    ['a = b','a b',{signs:true}],['fell by 5 %.','fell by 5',{signs:true,stops:true}],
+    ['at 40 MPa and','at 40 and',{rules:[{text:'MPa',on:true}]}],['at 40 MPa.','at 40.',{rules:[{text:'MPa',on:true}]}],
+    ['at 40 MPa and','at and',{numbers:true,rules:[{text:'MPa',on:true}]}]
+  ])assert.deepEqual(enter(text,keys,settings),{input:text,errors:[]},text)
+})
+test('own entries match whole words, and symbols one by one', () => {
+  assert.deepEqual(skipEntries(' ()% '),['(',')','%'])
+  assert.deepEqual(skipEntries('MPa,  et  al., wt.%'),['MPa','et al.','wt.%'])
+  assert.deepEqual(skipEntries('“–'),['"','-'])
+  assert.deepEqual(skipEntries('  '),[])
+  const at=(text,entry)=>spans(text,{rules:[{text:entry,on:true}]})
+  assert.equal(at('MPas or XMPa or mpa','MPa').length,0)
+  assert.deepEqual(at('40MPa','MPa'),[[2,5]])
+  // Every symbol is literal, never a pattern.
+  for(const c of '.*+?^${}()|[]\\/-&#~@%')assert.deepEqual(at('a'+c+'b',c),[[1,2]],c)
+})
+test('typing a filled symbol out of habit is not a mistake', () => {
+  assert.deepEqual(enter('mix (type A) lost 25% of','mix (type A) lost 25% of',{brackets:true,signs:true}),{input:'mix (type A) lost 25% of',errors:[]})
+  assert.equal(onTyping('mix (type','mix (','%',{brackets:true}).wrong,'%')
+  assert.equal(onTyping('mix type','mix ','(',{brackets:true}).wrong,'(')
+})
+
+test('text in brackets is skipped whole, but not inside a word', () => {
+  for(const [text,keys] of [
+    ['Perlite (EP) fell (by volume), and rose.','Perlite fell, and rose.'],['It grew (see (a) and b) fast.','It grew fast.'],
+    ['Mix (type A) with Al(OH)3 now.','Mix with Al(OH)3 now.'],['It rose (twice).','It rose.'],['An (open one.','An (open one.']
+  ])assert.deepEqual(enter(text,keys,{rules:[{...READY_RULES[0],on:true}]}),{input:text,errors:[]},text)
+})
+test('regular expressions between slashes', () => {
+  const skip=(text,keys,...list)=>assert.deepEqual(enter(text,keys,{rules:list.map(text=>({text,on:true}))}),{input:text,errors:[]},text)
+  skip('Cured (in water) for 28 days here.','Cured for here.','/\\([^)]*\\)/','/\\d+ days?/')
+  skip('The MIX set.','The set.','/mix/i')
+  skip('A well-known mix.','A wellknown mix.','/\\-/')
+  skip('The β phase.','The phase.','/\\p{Script=Greek}/')
+  assert.deepEqual(skipEntries(' /a, b|(c)/i '),['/a, b|(c)/i'])
+  assert.deepEqual(skipEntries('/'),['/'])
+  // An error, an empty match or a match of everything leaves the sentence to type.
+  for(const bad of ['/(/','/x*/','/.*/'])assert.deepEqual(spans('One two.',{rules:[{text:bad,on:true}]}),[],bad)
+})
+test('the preview counts matches and explains a broken pattern', () => {
+  const text=['Cured for 7 days.','Cured for 28 days, then 7 days.']
+  assert.deepEqual(skipPreview(['/\\d+ days/'],text),{count:3,examples:['7 days','28 days']})
+  assert.equal(skipPreview(['MPa'],text).count,0)
+  assert.match(skipPreview(['/(/'],text).error,/^\S.*group$/i)
+})
+
+test('an apostrophe inside a word is not a quote', () => {
+  const text="The 'dry' mix's mass."
+  assert.deepEqual(enter(text,"The dry mix's mass.",{quotes:true}),{input:text,errors:[]})
 })

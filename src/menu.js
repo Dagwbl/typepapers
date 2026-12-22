@@ -21,6 +21,7 @@ export function onContextMenu(e,row,actions){
       if(end)phrase=row.text.slice(Number(words[0].dataset.start),end.offset+end.text.length)
     }
   }
+  const skip=stripWord(phrase||word),skipLabel=skip.length>25?skip.slice(0,24)+'…':skip
   const label=word.length>25?word.slice(0,24)+'…':word
   const items=[
     ...(word?[
@@ -41,6 +42,7 @@ export function onContextMenu(e,row,actions){
       {label:'Add to word notebook',onClick:()=>actions.add(word,'active')},
       {label:'Ignore word',onClick:()=>actions.add(word,'ignored')}
     ]}]:[]),
+    ...(skip&&skip.length<=60?[{label:(actions.skips(skip)?'Type “':'Don’t type “')+skipLabel+(actions.skips(skip)?'” again':'”'),onClick:()=>actions.toggleSkip(skip)}]:[]),
     {label:'Create cloze',divided:true,onClick:()=>actions.cloze(phrase||word||row.text)},
     {label:'Copy',children:[
       ...(phrase?[{label:'Copy selection',onClick:()=>actions.copy(phrase)}]:[]),

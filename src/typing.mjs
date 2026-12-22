@@ -2,36 +2,32 @@ import {advance,spans} from './academic.mjs'
 // Adapted from TypeWords TypingArticle.vue onTyping / next, GPL-3.0, 2026-12-20.
 // A PDF sentence is a flat string. Keep the accepted prefix separate from errors.
 export function onTyping(sentence, input, letter, settings, ranges=spans(sentence,settings)) {
-  const symbol = c => settings.ignoreSymbol && c && /\p{P}/u.test(c)
   let stringIndex = advance(ranges,input.length)
-  // Skip opening quotes, punctuation after a space, and similar symbols.
-  while (symbol(sentence[stringIndex]) && stringIndex+1 < sentence.length &&
-         sentence[stringIndex] !== letter) stringIndex=advance(ranges,stringIndex+1)
   let key = sentence[stringIndex]
   if (key === ' ' && letter !== ' ' && settings.skipSpace) {
     stringIndex=advance(ranges,stringIndex+1)
-    while (symbol(sentence[stringIndex]) && stringIndex+1 < sentence.length &&
-           sentence[stringIndex] !== letter) stringIndex=advance(ranges,stringIndex+1)
     key = sentence[stringIndex]
   }
   const isRight = settings.ignoreCase
     ? key?.toLowerCase() === letter.toLowerCase()
     : key === letter
-  if (!isRight) return {input, offset:stringIndex, wrong:letter, expected:key}
-  stringIndex=advance(ranges,stringIndex+1)
-  while (symbol(sentence[stringIndex])) stringIndex=advance(ranges,stringIndex+1)
-  return {input:sentence.slice(0,stringIndex), wrong:''}
+  if (!isRight) {
+    // Typing a symbol that was just filled in is a habit, not a mistake.
+    if (filledBefore(sentence, input.length, letter, ranges)) return {input, wrong:'', ignored:true}
+    return {input, offset:stringIndex, wrong:letter, expected:key}
+  }
+  return {input:sentence.slice(0,advance(ranges,stringIndex+1)), wrong:''}
 }
 
-export function del(input, ignoreSymbol,ranges=[]) {
-  let end=input.length
-  while(end){
-    const range=ranges.find(([a,b])=>end>a&&end<=b)
-    if(range)end=range[0]
-    else if(ignoreSymbol&&/\p{P}/u.test(input[end-1]))end--
-    else break
-  }
-  return input.slice(0,Math.max(0,end-1))
+// Whether the text filled in right before offset end holds this symbol.
+export function filledBefore(sentence, end, letter, ranges) {
+  const range=ranges.find(([a,b])=>a<end&&end<=b)
+  return !!range && !/[\p{L}\p{N}\s]/u.test(letter) && sentence.slice(range[0],end).includes(letter)
+}
+
+export function del(input, ranges=[]) {
+  const range=ranges.find(([a,b])=>input.length>a&&input.length<=b)
+  return input.slice(0,Math.max(0,(range?range[0]:input.length)-1))
 }
 
 // Split a piece of a sentence that starts at offset start, putting the wrong keys (offset -> key typed)
@@ -48,7 +44,5 @@ export function withMisses(text, start, misses) {
 
 // Accept a wrong key in place: move past the expected character at offset, as a right key would.
 export function passWrong(sentence, offset, settings, ranges=spans(sentence,settings)) {
-  let stringIndex=advance(ranges,offset+1)
-  while (settings.ignoreSymbol && /\p{P}/u.test(sentence[stringIndex]??'')) stringIndex=advance(ranges,stringIndex+1)
-  return sentence.slice(0,stringIndex)
+  return sentence.slice(0,advance(ranges,offset+1))
 }
