@@ -16,6 +16,8 @@ export const NATURAL_VOICES = [
 export const isNatural = voice => typeof voice === 'string' && voice.startsWith(NATURAL_PREFIX)
 
 const status = ref(''), percent = ref(0)
+// Downloading means the model is not on this computer yet. Loading it from disk takes only seconds.
+const downloading = ref(false), ready = ref(false)
 let waiting = []  // Callers of loadNatural, until the voice is ready.
 function settle(error) {
   const calls = waiting
@@ -47,10 +49,11 @@ function addWorker() {
       return
     }
     if (data.type === 'loaded') return settle()
-    if (data.type === 'load-failed') { if (!slot.ready) status.value = ''; return settle(new Error(data.message)) }
-    if (data.type === 'ready') { slot.ready = true; status.value = ''; grow(); return }
+    if (data.type === 'load-failed') { if (!slot.ready) { status.value = ''; downloading.value = false } return settle(new Error(data.message)) }
+    if (data.type === 'ready') { slot.ready = ready.value = true; downloading.value = false; status.value = ''; grow(); return }
     if (slot.job?.id !== data.id) return
     slot.job = null
+    if (data.type === 'error' && !slot.ready) downloading.value = false
     const request = requests.get(data.id)
     requests.delete(data.id)
     if (data.type === 'audio') request?.resolve({audio: trimSilence(data.audio, data.rate), rate: data.rate})
@@ -72,6 +75,7 @@ function addWorker() {
     requests.clear()
     queue = []
     status.value = ''
+    downloading.value = ready.value = false
     settle(reason)
   }
 }
@@ -126,6 +130,10 @@ async function answerCache(worker, {op, id, key, data}) {
   } catch (err) {
     console.warn('Type Papers natural voice cache', err)
     reply = null
+  }
+  if (op === 'get' && !reply && key.endsWith('.onnx')) {
+    downloading.value = true
+    status.value = 'Downloading natural voice (one time)'
   }
   worker.postMessage({type: 'cache-reply', id, data: reply}, reply ? [reply] : [])
 }
@@ -283,4 +291,4 @@ export function playClip({audio, rate}, volume, onended) {
   return () => { source.onended = null; try { source.stop() } catch { /* Already stopped. */ } }
 }
 
-export const naturalStatus = status, naturalPercent = percent
+export const naturalStatus = status, naturalPercent = percent, naturalDownloading = downloading, naturalReady = ready

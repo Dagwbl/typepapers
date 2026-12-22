@@ -6,6 +6,20 @@ export const PAUSES = {clause: .1, sentence: .35, paragraph: .7, section: 1}
 // because a short sentence gives little time to make the next one.
 export const AHEAD = {seconds: 30, sentences: 2, most: 10}
 
+// Decides when a system voice should read instead of a natural voice that is not there yet:
+// at once during its download, or after a long silence on a computer that is too slow for it.
+// Loading the voice from disk does not count. Call it regularly with the seconds since the last call.
+export const PATIENCE = 8
+export function patience(limit = PATIENCE) {
+  let silence = 0
+  return (seconds, {waiting, downloading, ready}) => {
+    if (!waiting) { silence = 0; return '' }
+    if (downloading) return 'download'
+    if (ready) silence += seconds
+    return silence >= limit ? 'slow' : ''
+  }
+}
+
 // The sentences after a given one that should be ready. text(i) is null past the end.
 export function upcoming(text, from, speed = 1) {
   const out = []
@@ -117,6 +131,11 @@ export function createPassage({output, parts, prepare, pause, speed, onsentence,
       marks = heard
       endAt = last.end
       fill(last.i + 1)
+    },
+    // Where another voice should go on: after the last sentence if it was heard to its end.
+    next() {
+      const last = marks.at(-1)
+      return last?.heard && last.complete && output.now() >= last.end ? last.i + 1 : current
     },
     stop() {
       token++
