@@ -8,6 +8,7 @@ import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {LINKS,PAY_CODES} from './about.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX,naturalDownloading} from './natural.js'
+import {WORD_VOICES} from './youdao.mjs'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,about:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
 const pages=[['typing','Typing',Keyboard],['skip','Filter',Filter],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw],['about','About',Info]]
@@ -151,6 +152,12 @@ defineExpose({open})
             </select>
             <button class="secondary" :disabled="!canListen" title="Hear the current sentence" @click="speaking?emit('stop'):emit('listen')"><Square v-if="speaking"/><Volume2 v-else/>{{speaking?'Stop':'Listen'}}</button>
           </SettingRow>
+          <SettingRow title="Voice for words and phrases" :hint="options.wordVoice?'Youdao receives each word or short phrase you play, never sentences. If it has no recording, the voice above is used.':'Youdao plays dictionary pronunciations online.'">
+            <select aria-label="Voice for words and phrases" v-model="options.wordVoice">
+              <option value="">Same as sentences</option>
+              <option v-for="[id,name] in WORD_VOICES" :key="id" :value="id">{{name}}</option>
+            </select>
+          </SettingRow>
           <SettingRow title="Speed"><input type="range" aria-label="Speed" min="0.5" max="2" step="0.1" v-model.number="options.articleSoundSpeed"><output>{{options.articleSoundSpeed}}×</output></SettingRow>
           <SettingRow title="Volume"><input type="range" aria-label="Volume" min="0" max="100" v-model.number="options.articleSoundVolume"><output>{{options.articleSoundVolume}}%</output></SettingRow>
         </div>
@@ -161,7 +168,7 @@ defineExpose({open})
           </SettingRow>
           <SettingRow title="Times to read each sentence"><span class="stepper"><button aria-label="Fewer times" :disabled="options.repeats<=1" @click="step('repeats',-1,1,5)"><Minus/></button><output>{{options.repeats}}</output><button aria-label="More times" :disabled="options.repeats>=5" @click="step('repeats',1,1,5)"><Plus/></button></span></SettingRow>
           <SettingRow v-if="options.repeats>1" title="Pause between readings"><input type="range" aria-label="Pause between readings" min="0" max="5" step=".25" v-model.number="options.delay"><output>{{options.delay}} s</output></SettingRow>
-          <SettingRow toggle title="Pronounce words I look up" v-model="options.wordSound"/>
+          <SettingRow toggle title="Pronounce words when I open them" hint="In a paper, the word notebook and the Zotero sidebar." v-model="options.wordSound"/>
         </div>
       </template>
 

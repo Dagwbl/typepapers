@@ -5,6 +5,7 @@ import {buildNotebook,isDue,view,GREY,THRESHOLD} from './notebook.mjs'
 import {aggregate} from './academic.mjs'
 import {week,dayKey,speedOf,accuracyOf} from './study.mjs'
 import {streak} from './learning.mjs'
+import {wordUrl,playWord} from './youdao.mjs'
 
 const LIMIT=100 // the rest is in the word notebook
 const many=(n,word)=>n+' '+word+(n===1?'':'s')
@@ -58,6 +59,19 @@ export function speak(win,text,settings={}){
   speech.volume=(settings.articleSoundVolume??80)/100
   synth.cancel()
   synth.speak(speech)
+  return true
+}
+
+// Uses a Youdao recording when that is chosen, and the installed voice when there is none.
+let stopWord
+export function pronounce(win,text,settings={}){
+  stopWord?.()
+  stopWord=null
+  const url=wordUrl(text,settings.wordVoice)
+  if(!url)return speak(win,text,settings)
+  win.speechSynthesis?.cancel()
+  stopWord=playWord(url,{volume:(settings.articleSoundVolume??80)/100,speed:settings.articleSoundSpeed??1,
+    create:()=>new win.Audio(),failed:()=>speak(win,text,settings)})
   return true
 }
 
@@ -151,7 +165,7 @@ const ICONS={
 }
 
 // panel keeps {open}, the word whose full entry is shown, between repaints. meanings: Map of word to dictionary entry.
-// act: {practice, report, review, notebook, open(word), known(word,done), listen(word)}; listen returns false without a voice.
+// act: {practice, report, review, notebook, open(word), opened(word), known(word,done), listen(word)}; opened runs when an entry unfolds; listen returns false without a voice.
 export function draw(doc,body,data,meanings,panel,act){
   const el=(tag,props={},...children)=>{
     const node=doc.createElementNS('http://www.w3.org/1999/xhtml',tag)
@@ -200,6 +214,7 @@ export function draw(doc,body,data,meanings,panel,act){
     const before=panel.open
     panel.open=before===w.key?null:w.key
     for(const key of [before,panel.open])items.get(key)?.()
+    if(panel.open)act.opened?.(w)
   }
   const row=w=>{
     const entry=meanings.get(w.key),meaning=w.comment||(w.kind==='word'?shortMeaning(entry):'')
