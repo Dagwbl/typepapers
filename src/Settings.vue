@@ -8,6 +8,7 @@ import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {LINKS,PAY_CODES} from './about.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
+import {WORD_VOICES} from './youdao.mjs'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,about:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
 const pages=[['typing','Typing',Keyboard],['skip','Filter',Filter],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw],['about','About',Info]]
@@ -150,6 +151,12 @@ defineExpose({open})
               </optgroup>
             </select>
             <button class="secondary" :disabled="!canListen" title="Hear the current sentence" @click="speaking?emit('stop'):emit('listen')"><Square v-if="speaking"/><Volume2 v-else/>{{speaking?'Stop':'Listen'}}</button>
+          </SettingRow>
+          <SettingRow title="Voice for single words" :hint="options.wordVoice?'Youdao receives each word you play. Phrases and sentences are never sent. Offline, the voice above is used.':'Youdao plays dictionary pronunciations online.'">
+            <select aria-label="Voice for single words" v-model="options.wordVoice">
+              <option value="">Same as sentences</option>
+              <option v-for="[id,name] in WORD_VOICES" :key="id" :value="id">{{name}}</option>
+            </select>
           </SettingRow>
           <SettingRow title="Speed"><input type="range" aria-label="Speed" min="0.5" max="2" step="0.1" v-model.number="options.articleSoundSpeed"><output>{{options.articleSoundSpeed}}×</output></SettingRow>
           <SettingRow title="Volume"><input type="range" aria-label="Volume" min="0" max="100" v-model.number="options.articleSoundVolume"><output>{{options.articleSoundVolume}}%</output></SettingRow>

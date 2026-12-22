@@ -2,6 +2,7 @@ import {ref, shallowRef, watch} from 'vue'
 import {isNatural, synthesize, prepare, playClip, naturalStatus, boost, passageOutput} from './natural.js'
 import {createPassage, PAUSES, upcoming} from './passage.mjs'
 import {speakable} from './academic.mjs'
+import {wordUrl, playWord} from './youdao.mjs'
 
 // TypeWords sentence/handle contract, with local voices instead of recording URLs.
 export function usePlaySentenceAudio(settings) {
@@ -88,6 +89,18 @@ export function usePlaySentenceAudio(settings) {
         })
       }
       play(0)
+    }
+    // Single words can use a recording. Without one, the usual voice reads them.
+    const url = event.word && !event.local && wordUrl(event.sentence, settings.wordVoice)
+    if (url) {
+      stopClip = playWord(url, {volume:volume(), speed:speed(),
+        ended:()=>{ if(id===generation){stopClip=null;finish(1)} },
+        failed:()=>{
+          if(id!==generation)return
+          playSentenceAudio({...event, local:true})
+          audioError.value='No Youdao recording could be played, so your usual voice is reading.'
+        }})
+      return
     }
     if (isNatural(settings.voice)) return speakNatural(1)
     if (!voices.value.length) {
