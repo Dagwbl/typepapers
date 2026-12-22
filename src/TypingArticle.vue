@@ -11,14 +11,14 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Timer, Gauge, Crosshair, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import Mistakes from './Mistakes.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
 import {resumeWithCitations,sourceKey,wrongWord,recordWrong,fingerprint,isRow} from './session.mjs'
 import WritingStudio from './WritingStudio.vue'
-import {dayKey} from './study.mjs'
+import {dayKey,glance} from './study.mjs'
 import PaperTools from './PaperTools.vue'
 import WordLookupPopover from './WordLookupPopover.vue'
 import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
@@ -109,6 +109,7 @@ function dictatePassage(){
 function resetRun(){
   run.value=newRun()
   attempts.value=hits.value=elapsed.value=0
+  refreshLive()
   go(0,false)
   save(0)
   queueSave()
@@ -224,8 +225,13 @@ function inNotebook(word){
   return local?.status==='active'&&(!!local.saved||local.errors>=options.notebookThreshold)
 }
 const speed=computed(()=>elapsed.value>1000?Math.round(hits.value*12000/elapsed.value):0)
-const accuracy=computed(()=>attempts.value?Math.round(1000*hits.value/attempts.value)/10:100)
-const time=computed(()=>[Math.floor(elapsed.value/60000),Math.floor(elapsed.value/1000)%60].map(x=>String(x).padStart(2,'0')).join(':'))
+// The numbers in the bottom bar rest between updates, so they do not flicker beside the text on every key.
+const REST=5000,live=ref(glance(0,0,0))
+let liveAt=0
+function refreshLive(){
+  live.value=glance(attempts.value,hits.value,elapsed.value)
+  liveAt=elapsed.value
+}
 // Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
 const shownWords=text=>options.hideCitations?visibleWords(text,citations(text),raisedCitations(text)):visibleWords(text)
 function contextWords(text,missed){return shownWords(text).map(w=>({start:w.start,raised:w.raised,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
@@ -572,6 +578,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
     attempts.value=hits.value=elapsed.value=0
     if(saved&&!run.value.finished.length)flash('Source changed. Starting a fresh sentence.')
   }
+  refreshLive()
   const resumeAt=run.value.finished.length&&!restored?sentences.value.findIndex((_,n)=>!run.value.finished.includes(n)):-1
   go(restored?.index??(resumeAt>=0?resumeAt:full?Math.min(paperPosition,items.length-1):0),false)
   if(restored){
@@ -782,6 +789,7 @@ function type(e){
     }
     keepMisses()
     if(done.value){
+      refreshLive()
       recordCompletion()
       if(stats.value.complete||final.value){
         if(stats.value.complete&&!run.value.saved&&info.value.kind!=='custom'){
@@ -797,6 +805,7 @@ function type(e){
       return
     }
   }
+  if(elapsed.value-liveAt>=REST)refreshLive()
   nextTick(followCaret)
 }
 function followCaret(){
@@ -936,11 +945,6 @@ function apply(){
 <template #header>
 <header class="toolbar">
   <div class="brand"><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Type Papers"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--fill)"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="#fff" fill="none"/><path stroke="#fff" stroke-opacity=".65" d="M17.5 12v6"/></svg><div class="where"><b :title="title">{{title}}</b><small v-if="target">{{sourceName}}</small></div></div>
-  <button id="stats" class="stats" v-if="target" title="Open the practice report (Alt + B)" @click="showReport">
-    <span title="Active typing time"><Timer/><b>{{time}}</b></span>
-    <span title="Words per minute"><Gauge/><b>{{speed}}</b><small>wpm</small></span>
-    <span title="Accuracy"><Crosshair/><b>{{accuracy}}%</b></span>
-  </button>
   <nav aria-label="Tools">
     <div class="tool-group" role="group" aria-label="Text">
       <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
@@ -1067,6 +1071,11 @@ function apply(){
     </template>
   </div>
   <div class="footer-right">
+    <button id="stats" class="stats" title="Active typing time, words per minute and accuracy. Click for the practice report (Alt + B)" @click="showReport">
+      <span class="stat-time"><b>{{live.minutes}}</b> min</span>
+      <span class="stat-speed"><b>{{live.speed}}</b> wpm</span>
+      <span class="stat-accuracy"><b>{{live.accuracy}}</b>% <i>accuracy</i></span>
+    </button>
     <button v-if="!concise" id="notes-toggle" :class="{selected:panels.notes}" :aria-pressed="!!panels.notes" title="Sentence notes (Alt + X)" @click="togglePanel('notes')"><PanelRight/></button>
   </div>
 </footer>
