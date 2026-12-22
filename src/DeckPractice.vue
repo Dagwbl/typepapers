@@ -7,7 +7,9 @@ import {resolveWordLookup} from './dictionary.mjs'
 import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
 import {Mic} from 'lucide-vue-next'
-const props=defineProps({bridge:Object,example:Function})
+const props=defineProps({bridge:Object,example:Function,options:Object})
+// Reading a word on its own follows "Pronounce words"; cards whose question is the sound always speak.
+const sound=()=>props.options?.wordSound!==false
 const emit=defineEmits(['finish','speak','stop','refresh'])
 const {session,currentItem:card,isComplete,init,applyCache,markWrong,completeCurrent,snapshot}=usePracticeSentenceSession()
 const guess=ref(''),checked=ref(false),correct=ref(false),data=ref(null),context=ref(''),field=ref(),error=ref(''),busy=ref(false)
@@ -67,7 +69,7 @@ async function prepare(){
       // A blank needs a sentence; without one the word is recalled from its meaning or its sound.
       if(c.step==='cloze'&&!gap.value.before&&!gap.value.after)c.step=entry?.[1]?'reverse':'dictation'
     }
-    if(!checked.value&&(flips.value||c.step==='say'||c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
+    if(!checked.value&&(flips.value&&sound()||c.step==='say'||c.step==='dictation'||c.step==='spell'&&!data.value?.[2]||c.step==='reverse'&&!data.value?.[1]))emit('speak',c.answer)
   }finally{
     if(id===token){busy.value=false;nextTick(()=>(flips.value?root.value:field.value)?.focus())}
   }
@@ -95,7 +97,7 @@ function check(reveal=false){
   checked.value=true
   if(!correct.value)markWrong()
   // A word you had to produce is read once you see the answer; the others are read when the card loads.
-  if(card.value.kind==='word'&&['cloze','reverse','spell'].includes(card.value.step))emit('speak',answer.value)
+  if(sound()&&card.value.kind==='word'&&['cloze','reverse','spell'].includes(card.value.step))emit('speak',answer.value)
   nextTick(()=>root.value?.focus());save()
 }
 function advance(grade){

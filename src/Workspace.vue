@@ -319,7 +319,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <button v-for="v in filteredWords.slice(0,100)" :key="v.word" class="paper-item" @click="startWords([v])"><span>{{v.word}}</span><small>{{[v.marks&&'highlighted',v.errors&&'mistyped '+v.errors+'×',v.missed&&'misspoken '+v.missed+'×',v.saved&&!v.marks&&!v.errors&&!v.missed&&'added'].filter(Boolean).join(' · ')}} · {{v.papers}} {{v.papers===1?'paper':'papers'}}</small>Practice →</button>
     </template>
     <p v-if="page==='Session'&&audioError" class="error">{{audioError}}</p>
-    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Review')"/>
+    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" :options="options" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Review')"/>
   </div>
 </dialog>
 </template>
