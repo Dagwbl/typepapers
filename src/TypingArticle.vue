@@ -28,13 +28,14 @@ import {onTyping, del, passWrong} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import Settings from './Settings.vue'
-import {DEFAULTS} from './settings.mjs'
+import {DEFAULTS,readingLayout} from './settings.mjs'
 import Space from './Space.vue'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({...DEFAULTS})
-const {ignoreCase,mask,size,serif}=toRefs(options)
+const {ignoreCase,mask}=toRefs(options)
+const pageLayout=computed(()=>readingLayout(options))
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 const reader=useReadAloud({sentences:()=>sentences.value,play:playSentenceAudio,stop})
 const {cursor:readingAt,active:reading,spoken}=reader
@@ -840,12 +841,12 @@ function apply(){
     </li>
   </ol>
 </aside>
-<main @scroll="closeWordLookup" @click="focus" :style="{'--size':size+'px'}">
+<main @scroll="closeWordLookup" @click="focus" :class="pageLayout.class" :style="pageLayout.style">
   <div class="typing-article">
     <div class="eyebrow">{{sourceName}}</div>
     <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>
-    <div v-else class="article-content" :class="{dictation:mask,serif,'reading-mode':reading}">
+    <div v-else class="article-content" :class="{dictation:mask,'reading-mode':reading}">
       <input ref="input" class="mobile-input" id="input" aria-label="Type the current sentence"
         @beforeinput="e=>{if(e.inputType==='deleteContentBackward'){e.preventDefault();backspace()}}" autocomplete="off" spellcheck="false" autocapitalize="off"
         @input="type" @focus="focused=true" @blur="focused=false;last=0"/>
@@ -870,7 +871,7 @@ function apply(){
                 <button v-else class="provider" title="Translation options" @click.stop="consent.showModal()">MyMemory · {{auto?'Automatic':'Once'}} ▾</button>
               </span>
             </div>
-            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>
+            <div v-else-if="!mask" v-memo="[id===index-1,typedLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations]" role="button" class="line context" :class="{prior:id===index-1,typed:typedLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'')" :key="w.start" :data-start="w.start">{{w.text}}</span></div>{{' '}}
           </template>
           </div>
           </template>
