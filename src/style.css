@@ -273,9 +273,7 @@ header.toolbar nav button span{white-space:nowrap}
 .sentence .ln:before{color:var(--accent);font-weight:700;opacity:1}
 .invalid .ln:before{color:var(--red)}
 /* The line being typed sits on a strip of paper. */
-.sentence:before{content:"";position:absolute;z-index:-1;inset:-.3em -.7em -.3em calc(-1 * clamp(14px,1.6vw,26px) - 2.1em);background:var(--paper);border-radius:10px;box-shadow:inset 3px 0 var(--accent),0 1px 2px #14295408,0 8px 24px #1a2b5a0c;transition:box-shadow .15s}
-.sentence.reading:before{box-shadow:inset 3px 0 var(--spoken),0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
-.invalid.sentence:before{box-shadow:inset 3px 0 var(--red),0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
+.sentence:before{content:"";position:absolute;z-index:-1;inset:-.3em -.7em -.3em calc(-1 * clamp(14px,1.6vw,26px) - 2.1em);background:var(--paper);border-radius:10px;box-shadow:0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
 .sentence .ln{font-size:inherit}
 .sentence .word-end{color:var(--next)}
 .sentence.reading .word :is(.word-end,.word-complete,.input-right){color:var(--spoken)}
