@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {DEFAULTS,SAMPLE,FILLS,SYMBOL_FILLS,loadSettings,autoRead,typingSounds,resetSettings,sampleParts,readingLayout,READING_PRESETS,applyPreset,readingPreset,sidePanels} from '../src/settings.mjs'
+import {DEFAULTS,SAMPLE,FILLS,TYPING_LEVELS,typingLevel,bracketMode,loadSettings,autoRead,typingSounds,resetSettings,sampleParts,readingLayout,READING_PRESETS,applyPreset,readingPreset,sidePanels} from '../src/settings.mjs'
+import {SYMBOLS} from '../src/academic.mjs'
 
 test('one automatic reading choice maps to the two stored switches',()=>{
   const o={...DEFAULTS}
@@ -20,9 +21,9 @@ test('reset restores defaults but keeps dictation and the side panels',()=>{
 })
 test('every fill option changes the sample sentence',()=>{
   const none={...DEFAULTS,hideCitations:false}
-  for(const [key] of [...FILLS,...SYMBOL_FILLS])none[key]=false
+  typingLevel.set(none,'all')
   assert.deepEqual(sampleParts(none),[{text:SAMPLE,filled:false}])
-  for(const [key] of [...FILLS,...SYMBOL_FILLS])assert.ok(sampleParts({...none,[key]:true}).some(p=>p.filled),key)
+  for(const key of [...FILLS.map(f=>f[0]),'brackets','bracketed'])assert.ok(sampleParts({...none,[key]:true}).some(p=>p.filled),key)
 })
 test('hidden citations disappear from the sample',()=>{
   assert.ok(!sampleParts(DEFAULTS).map(p=>p.text).join('').includes('[12]'))
@@ -61,6 +62,21 @@ test('saved settings load safely, and the old Punctuation choice becomes every s
   assert.deepEqual(load({}),{...DEFAULTS})
   assert.deepEqual(load({size:'big',skipAlso:'x'}),{...DEFAULTS})
   assert.deepEqual(load({skipAlso:['%',3,null,'']}).skipAlso,['%'])
-  assert.ok(SYMBOL_FILLS.every(([key])=>load({ignoreSymbol:true})[key]))
-  assert.ok(SYMBOL_FILLS.every(([key])=>!load({ignoreSymbol:false})[key]))
+  assert.ok(SYMBOLS.every(key=>load({ignoreSymbol:true})[key]))
+  assert.ok(SYMBOLS.every(key=>!load({ignoreSymbol:false})[key]))
+})
+
+test('typing levels set every fill, and the default is Skip data',()=>{
+  const o={...DEFAULTS,skipAlso:['MPa']}
+  assert.equal(typingLevel.get(o),'text')
+  for(const {id} of TYPING_LEVELS){typingLevel.set(o,id);assert.equal(typingLevel.get(o),id)}
+  assert.equal(sampleParts(o).filter(p=>!p.filled).map(p=>p.text).join('|'),'Tested to |methods| the |oven-dry| mortar |type A| lost |of its XRD peak in |at')
+  assert.deepEqual(o.skipAlso,['MPa'])
+  o.stops=false
+  assert.equal(typingLevel.get(o),'')
+})
+test('brackets are one choice over two stored switches',()=>{
+  const o={brackets:true,bracketed:true}
+  assert.equal(bracketMode.get(o),'text')
+  for(const v of ['type','marks','text']){bracketMode.set(o,v);assert.equal(bracketMode.get(o),v)}
 })

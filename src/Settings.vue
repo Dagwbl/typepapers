@@ -1,19 +1,24 @@
 <script setup>
 import {ref,computed,nextTick} from 'vue'
-import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,Square,Minus,Plus,Check,ChevronRight,Download,Upload} from 'lucide-vue-next'
+import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,TextCursorInput,Square,Minus,Plus,Check,ChevronRight,Download,Upload} from 'lucide-vue-next'
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
-import {skipEntries,skipPreview} from './academic.mjs'
-import {FILLS,SYMBOL_FILLS,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
+import {skipEntries,skipPreview,entryKind} from './academic.mjs'
+import {FILLS,TYPING_LEVELS,typingLevel,bracketMode,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
-const pages=[['typing','Typing',Keyboard],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw]]
+const pages=[['typing','Typing',Keyboard],['skip','What you type',TextCursorInput],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw]]
 const panel=ref(),body=ref(),page=ref('typing')
 const pageName=computed(()=>pages.find(p=>p[0]===page.value)[1])
 const reading=computed({get:()=>autoRead.get(props.options),set:v=>autoRead.set(props.options,v)})
 const sounds=computed({get:()=>typingSounds.get(props.options),set:v=>typingSounds.set(props.options,v)})
+const level=computed({get:()=>typingLevel.get(props.options),set:v=>typingLevel.set(props.options,v)})
+const levelHint=computed(()=>TYPING_LEVELS.find(l=>l.id===level.value)?.hint||'Your own mix, chosen below.')
+const brackets=computed({get:()=>bracketMode.get(props.options),set:v=>bracketMode.set(props.options,v)})
+const rules=computed(()=>props.options.skipAlso.map(text=>({text,kind:entryKind(text),count:skipPreview([text],props.sentences||[]).count})))
+const places=n=>n+(n===1?' place':' places')
 const sample=computed(()=>sampleParts(props.options))
 const entry=ref('')
 const preview=computed(()=>entry.value.trim()?skipPreview(skipEntries(entry.value),props.sentences||[]):null)
@@ -85,39 +90,45 @@ defineExpose({open})
           <SettingRow toggle title="Ignore capital letters" v-model="options.ignoreCase"/>
           <SettingRow toggle title="Allow missing spaces" v-model="options.skipSpace"/>
         </div>
-        <h4>Text you don’t type</h4>
-        <div class="pref-group">
-          <div class="pref pref-stack">
-            <span class="pref-text"><span id="fills-label" class="pref-name">Fill in for me</span></span>
-            <div class="chips" role="group" aria-labelledby="fills-label">
-              <button v-for="[key,name,sampleText] in FILLS" :key="key" :aria-pressed="options[key]" @click="options[key]=!options[key]"><Check v-if="options[key]"/><Plus v-else/>{{name}}<small>{{sampleText}}</small></button>
-            </div>
-          </div>
-          <div class="pref pref-stack">
-            <span class="pref-text"><span id="symbols-label" class="pref-name">Symbols</span></span>
-            <div class="chips" role="group" aria-labelledby="symbols-label">
-              <button v-for="[key,name,sampleText] in SYMBOL_FILLS" :key="key" :aria-pressed="options[key]" @click="options[key]=!options[key]"><Check v-if="options[key]"/><Plus v-else/>{{name}}<small>{{sampleText}}</small></button>
-            </div>
-          </div>
-          <div class="pref pref-stack">
-            <span class="pref-text"><label for="skip-entry" class="pref-name">Your own list</label><small id="skip-hint">Add symbols like %, or whole words and phrases like MPa. Capitals must match. For a pattern, write a regular expression between slashes, such as <code>/\d+ days?/</code>. You can also right-click a word in the paper.</small></span>
-            <div class="chips">
-              <button v-for="text in options.skipAlso" :key="text" class="own" aria-pressed="true" :title="'Remove '+text" :aria-label="'Remove '+text" @click="removeSkip(text)">{{text}}<X/></button>
-              <form class="skip-add" @submit.prevent="addSkips"><input id="skip-entry" v-model="entry" maxlength="300" :aria-invalid="!!preview?.error" placeholder="%, MPa or /regex/" aria-describedby="skip-hint" autocomplete="off" spellcheck="false"><button class="secondary" :disabled="!preview||!!preview.error">Add</button></form>
-            </div>
-            <small v-if="preview" class="skip-preview" role="status">
-              <span v-if="preview.error" class="error">This pattern does not work: {{preview.error}}.</span>
-              <template v-else-if="preview.count">Fills in {{preview.count}} {{preview.count===1?'place':'places'}} in this text: <span v-for="(text,i) in preview.examples" :key="i"><q>{{shorten(text)}}</q>{{i<preview.examples.length-1?', ':''}}</span></template>
-              <template v-else>Nothing in this text matches yet.</template>
-            </small>
-          </div>
-          <div class="pref-sample"><p><span v-for="(p,i) in sample" :key="i" :class="{filled:p.filled}">{{p.text}}</span></p><small>Example. Grey text is filled in for you.</small></div>
-          <SettingRow toggle title="Hide citation markers" hint="Removes [12] and (Smith et al., 2020). A citation the sentence needs, as in “shown in [4]”, becomes a small superscript you do not type." v-model="options.hideCitations"/>
-        </div>
         <h4>Sounds</h4>
         <div class="pref-group">
           <SettingRow title="Typing sounds"><SegmentedControl label="Typing sounds" v-model="sounds" :choices="[['off','Off'],['mistakes','Mistakes'],['keys','Keys'],['both','Both']]"/></SettingRow>
           <SettingRow v-if="sounds!=='off'" title="Sound volume"><input type="range" aria-label="Sound volume" min="0" max="100" v-model.number="options.effectVolume"><output>{{options.effectVolume}}%</output></SettingRow>
+        </div>
+      </template>
+
+      <template v-else-if="page==='skip'">
+        <div class="pref-sample"><p><span v-for="(p,i) in sample" :key="i" :class="{filled:p.filled}">{{p.text}}</span></p><small>Example. Grey text is filled in for you.</small></div>
+        <div class="pref-group">
+          <SettingRow title="How much you type" :hint="levelHint"><SegmentedControl label="How much you type" v-model="level" :choices="TYPING_LEVELS.map(l=>[l.id,l.name])"/></SettingRow>
+        </div>
+        <h4 id="fills-label">Filled in for you</h4>
+        <div class="pref-group">
+          <div class="pref pref-stack">
+            <div class="chips" role="group" aria-labelledby="fills-label">
+              <button v-for="[key,name,sampleText] in FILLS" :key="key" :aria-pressed="options[key]" @click="options[key]=!options[key]"><Check v-if="options[key]"/><Plus v-else/>{{name}}<small>{{sampleText}}</small></button>
+            </div>
+          </div>
+          <SettingRow title="Brackets" :hint="{type:'You type (type A) in full.',marks:'You type the text inside, without ( ) or [ ].',text:'All of (type A) is filled in.'}[brackets]"><SegmentedControl label="Brackets" v-model="brackets" :choices="[['type','Type'],['marks','Skip marks'],['text','Skip with text']]"/></SettingRow>
+          <SettingRow toggle title="Hide citation markers" hint="Removes [12] and (Smith et al., 2020). In “shown in [4]” it stays as a small superscript." v-model="options.hideCitations"/>
+        </div>
+        <h4>Your own rules</h4>
+        <div class="pref-group">
+          <div class="pref pref-stack">
+            <form class="skip-add" @submit.prevent="addSkips"><input id="skip-entry" v-model="entry" maxlength="300" :aria-invalid="!!preview?.error" placeholder="MPa, et al." aria-label="Never type" aria-describedby="skip-hint" autocomplete="off" spellcheck="false"><button class="secondary" :disabled="!preview||!!preview.error">Add rule</button></form>
+            <small id="skip-hint" class="skip-preview" role="status">
+              <template v-if="!preview">A word, a symbol, or a regex between slashes, such as <code>/\d+ days?/</code>. You can also right-click a word in the paper.</template>
+              <span v-else-if="preview.error" class="error">This pattern does not work: {{preview.error}}.</span>
+              <template v-else-if="preview.count">Fills in {{places(preview.count)}} here: <span v-for="(text,i) in preview.examples" :key="i"><q>{{shorten(text)}}</q>{{i<preview.examples.length-1?', ':''}}</span></template>
+              <template v-else>Nothing in this text matches yet.</template>
+            </small>
+          </div>
+          <div v-for="rule in rules" :key="rule.text" class="pref skip-rule">
+            <span class="skip-text">{{rule.text}}</span>
+            <small>{{rule.kind}}</small>
+            <small>{{rule.count?places(rule.count):'No match here'}}</small>
+            <button :title="'Remove '+rule.text" :aria-label="'Remove '+rule.text" @click="removeSkip(rule.text)"><X/></button>
+          </div>
         </div>
       </template>
 

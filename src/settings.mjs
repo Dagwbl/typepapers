@@ -61,20 +61,37 @@ export function readingLayout(o){
 // What Type Papers can type for the reader, each with an example of what it covers.
 export const FILLS=[
   ['numbers','Numbers','18.5%'],
-  ['references','References','Fig. 3, [12]'],
-  ['bracketed','Text in brackets','(by volume)'],
-  ['links','Links','DOIs, URLs'],
+  ['references','Figures and tables','Fig. 3'],
   ['math','Equations','w = 0.4'],
-  ['abbreviations','Abbreviations','XRD']
-]
-export const SYMBOL_FILLS=[
-  ['brackets','Brackets','( ) [ ]'],
-  ['signs','Signs','% ° ± = /'],
+  ['links','Links','DOIs, URLs'],
+  ['abbreviations','Abbreviations','XRD'],
   ['stops','Punctuation','. , ; :'],
-  ['quotes','Quotes','" \''],
+  ['signs','Signs','% ° ± = /'],
+  ['quotes','Quotes','" "'],
   ['hyphens','Hyphens','-']
 ]
-export const SAMPLE='Tested to www.astm.org methods, the "main" XRD peaks (Fig. 3) of oven-dry mortar fell by 18.5% at w = 0.4 [12].'
+// Brackets have one choice: type them, skip the marks, or skip them with the text inside.
+export const bracketMode={
+  get:o=>o.bracketed?'text':o.brackets?'marks':'type',
+  set(o,value){
+    o.bracketed=value==='text'
+    o.brackets=value==='marks'
+  }
+}
+// How much of a sentence is left to type. Each level sets every fill; the reader's own rules stay as they are.
+const FILL_KEYS=[...FILLS.map(([key])=>key),'bracketed','brackets']
+const level=(id,name,hint,...on)=>({id,name,hint,values:Object.fromEntries(FILL_KEYS.map(key=>[key,on.includes(key)]))})
+const data=['numbers','references','math','links']
+export const TYPING_LEVELS=[
+  level('all','Everything','You type every character you see.'),
+  level('text','Skip data','You type words and punctuation. Numbers, figures, equations and links are filled in.',...data),
+  level('words','Words only','You type only words. Data and symbols are filled in.',...data,'stops','signs','quotes','brackets')
+]
+export const typingLevel={
+  get:o=>TYPING_LEVELS.find(l=>FILL_KEYS.every(k=>o[k]===l.values[k]))?.id||'',
+  set(o,id){Object.assign(o,TYPING_LEVELS.find(l=>l.id===id)?.values)}
+}
+export const SAMPLE='Tested to www.astm.org methods, the "oven-dry" mortar (type A) lost 18.5% of its XRD peak in Fig. 3 at w = 0.4 [12].'
 
 // The sample split into typed and filled parts by the same rules as practice.
 export function sampleParts(options,text=SAMPLE){

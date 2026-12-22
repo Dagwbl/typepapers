@@ -10,11 +10,11 @@ const rules=[
  ['abbreviations',/\b[A-Z]{2,}(?:-\d+)?\b/g]
 ]
 // Symbols by group, one character at a time. Signs are every symbol the other groups leave out.
-// A point or comma inside a number, as in 18.5, belongs to the number.
+// A point or comma inside a number belongs to it, as in 18.5, and an apostrophe inside a word is no quote.
 const symbols=[
  ['brackets',/[\p{Ps}\p{Pe}]/gu],
  ['signs',/(?![\p{Ps}\p{Pe}\p{Pi}\p{Pf}\p{Pd}"'′″−.,;:!?…])[\p{P}\p{S}]/gu],
- ['quotes',/[\p{Pi}\p{Pf}"'′″]/gu],
+ ['quotes',/["″]|[\p{Pi}\p{Pf}'′](?!(?<=\p{L}.)\p{L})/gu],
  ['stops',/[;:!?…]|[.,](?!(?<=\d.)\d)/gu],
  ['hyphens',/[\p{Pd}−]/gu]
 ]
@@ -45,7 +45,9 @@ function entryRanges(entry,text){
   try{return Array.from(text.matchAll(entryRule(entry))).filter(m=>m[0]).map(m=>[m.index,m.index+m[0].length])}
   catch{return []}
 }
-// What new entries would fill in: how many places in these sentences, with a few examples.
+// What a rule is called in Settings.
+export const entryKind=entry=>pattern.test(entry)?'Regex':!/[\p{L}\p{N}]/u.test(entry)?'Symbol':entry.includes(' ')?'Phrase':'Word'
+// What entries fill in: how many places in these sentences, with a few examples.
 export function skipPreview(entries,sentences){
   try{entries.forEach(entryRule)}catch(e){return {error:e.message.replace(/^.*\/[a-z]*: /s,''),count:0,examples:[]}}
   const found=new Set(),start=Date.now()

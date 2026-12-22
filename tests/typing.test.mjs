@@ -107,3 +107,8 @@ test('the preview counts matches and explains a broken pattern', () => {
   assert.equal(skipPreview(['MPa'],text).count,0)
   assert.match(skipPreview(['/(/'],text).error,/^\S.*group$/i)
 })
+
+test('an apostrophe inside a word is not a quote', () => {
+  const text="The 'dry' mix's mass."
+  assert.deepEqual(enter(text,"The dry mix's mass.",{quotes:true}),{input:text,errors:[]})
+})

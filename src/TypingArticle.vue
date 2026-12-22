@@ -483,7 +483,7 @@ function suspendPractice(){
 function toggleSkip(text){
   const on=options.skipAlso.includes(text)
   options.skipAlso=on?options.skipAlso.filter(v=>v!==text):[...options.skipAlso,text]
-  flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings.')
+  flash(on?'You type “'+text+'” again':'“'+text+'” is filled in from now on. Change it in Settings, What you type.')
 }
 function contextMenu(e,i){
   pausePractice()
