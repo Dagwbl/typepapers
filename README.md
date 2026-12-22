@@ -18,8 +18,8 @@ A free plugin for Zotero 10 and 11 that turns any PDF into sentence-by-sentence 
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/typing-dark.gif">
-  <img src="docs/images/typing-light.gif" width="860" alt="Typing a paper in Type Papers: typed letters turn green, a wrong letter stays red, and the next sentence starts when one is finished. The outline is on the left and the sentence's words are on the right">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/typing-dark.webp">
+  <img src="docs/images/typing-light.webp" width="860" alt="Typing a paper in Type Papers: typed letters turn green, a wrong letter stays red, and the next sentence starts when one is finished. The outline is on the left and the sentence's words are on the right">
 </picture>
 
 </div>
@@ -28,64 +28,16 @@ Reading a good paper shows you what strong academic writing looks like. Typing i
 
 ## Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/type-dark.webp">
-  <img src="docs/images/features/type-light.webp" alt="Typed sentences in green, two wrong letters in red, and the cursor in the current sentence">
-</picture>
-<h3>⌨️ Type real papers</h3>
-<p>The whole PDF, one sentence at a time, under its own headings. Correct letters turn green. Mistakes stay red without stopping you.</p>
-</td>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/patterns-dark.webp">
-  <img src="docs/images/features/patterns-light.webp" alt="Two writing patterns found in the paper: a research gap and an implication">
-</picture>
-<h3>✍️ Learn how papers are written</h3>
-<p>Find the phrases authors use to state a gap, describe a method or report a result. Then write your own version.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/notebook-dark.webp">
-  <img src="docs/images/features/notebook-light.webp" alt="The word notebook entry for mitigate, with pronunciation, meanings and a note">
-</picture>
-<h3>📒 Build your own vocabulary</h3>
-<p>Words you mistype and words you highlight in Zotero go into one notebook. Review them in the sentences where you met them.</p>
-</td>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/listen-dark.webp">
-  <img src="docs/images/features/listen-light.webp" alt="Read aloud: the sentence being spoken is orange, with player controls below">
-</picture>
-<h3>🎧 Hear every sentence</h3>
-<p>Follow along with natural voices that work offline, or hide the text and type what you hear.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/speak-dark.webp">
-  <img src="docs/images/features/speak-light.webp" alt="A spoken sentence in green, with the words heard so far and one missed word">
-</picture>
-<h3>🎙️ Practice speaking</h3>
-<p>Read aloud with the dictation built into macOS or Windows. Words you missed turn red, so you can say them again.</p>
-</td>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/features/sidebar-dark.webp">
-  <img src="docs/images/features/sidebar-light.webp" alt="The Zotero sidebar with 35% typed, a Continue button, the last seven days and the words of the paper">
-</picture>
-<h3>📈 See your progress</h3>
-<p>Open any paper in Zotero and continue where you stopped. Your place syncs between your computers.</p>
-</td>
-</tr>
-</table>
+<p align="center">
+<a href="docs/guide.md#type-the-paper"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/type-dark.webp"><img src="docs/images/features/type-light.webp" width="400" alt="Type real papers. Copy a paper sentence by sentence. Correct letters turn green, and mistakes stay red without stopping you."></picture></a>
+<a href="docs/guide.md#learn-writing-patterns"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/patterns-dark.webp"><img src="docs/images/features/patterns-light.webp" width="400" alt="Learn how papers are written. Find the phrases authors use to state a gap, describe a method or report a result, then write your own."></picture></a>
+<a href="docs/guide.md#word-notebook"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/notebook-dark.webp"><img src="docs/images/features/notebook-light.webp" width="400" alt="Build your own vocabulary. Words you mistype and words you highlight in Zotero become one notebook, with review cards."></picture></a>
+<a href="docs/guide.md#listen-and-take-dictation"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/listen-dark.webp"><img src="docs/images/features/listen-light.webp" width="400" alt="Hear every sentence. Follow along with natural voices that work offline, or hide the text and type what you hear."></picture></a>
+<a href="docs/guide.md#speak-instead-of-typing"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/speak-dark.webp"><img src="docs/images/features/speak-light.webp" width="400" alt="Practice speaking. Read aloud with the dictation built into macOS or Windows. Words you miss turn red, so you can say them again."></picture></a>
+<a href="docs/guide.md#open-a-paper"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/sidebar-dark.webp"><img src="docs/images/features/sidebar-light.webp" width="400" alt="See your progress. Continue any paper from Zotero’s sidebar. Your place syncs between your computers."></picture></a>
+</p>
 
-**Also included**
+Click a card to read more. Also included:
 
 - 🎯 **Skip what you choose.** Citations, numbers, equations and links are filled in for you. Add your own rules for anything else.
 - 📖 **Offline dictionary.** Click any word for its pronunciation and its English and Chinese meanings.
@@ -107,7 +59,7 @@ Zotero offers later versions as updates.
 
 Select or open a paper, click the **T** icon in Zotero's right sidebar, and press **Start**.
 
-<img src="docs/images/start-in-zotero.gif" width="860" alt="In Zotero, a click on Start in the Type Papers section of the right sidebar opens the paper for practice, and the first words are typed">
+<img src="docs/images/start-in-zotero.webp" width="860" alt="In Zotero, a click on Start in the Type Papers section of the right sidebar opens the paper for practice, and the first words are typed">
 
 You can also click the keyboard button in the PDF reader's toolbar, or right-click a paper in your library and choose **Type Papers**.
 
