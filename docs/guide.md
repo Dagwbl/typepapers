@@ -7,7 +7,7 @@ Every feature and setting. For installation and a quick tour, see the [README](.
 - [Listen and take dictation](#listen-and-take-dictation)
 - [Speak instead of typing](#speak-instead-of-typing)
 - [Look up and learn words](#look-up-and-learn-words)
-- [Word notebook](#word-notebook-生词本)
+- [Word notebook](#word-notebook)
 - [Learn writing patterns](#learn-writing-patterns)
 - [Track progress across papers](#track-progress-across-papers)
 - [Translate](#translate-optional-online)
@@ -72,7 +72,9 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 - The **Words** tab (Alt + U) offers copying, spelling from English definitions, dictation, Chinese cues, cloze, self-test, and mixed practice in groups of seven.
 - Right-click a word or sentence to add a word to your notebook or ignore it, translate, analyze the sentence, or start a cloze.
 
-## Word notebook (生词本)
+## Word notebook
+
+<img src="images/word-notebook.gif" width="860" alt="The word notebook with meanings and source sentences, then a review card that asks for a missing word">
 
 The notebook button in the toolbar (**Alt + P**) opens one list of the words worth learning across your Zotero library. It has two sources.
 
