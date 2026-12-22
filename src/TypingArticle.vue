@@ -721,7 +721,7 @@ function type(e){
     }
   }
   nextTick(()=>{
-    const caret=document.querySelector('.current .word-end, .current .wait:not(.opacity-0)')
+    const caret=document.querySelector('.current .caret')
     const main=document.querySelector('main')
     if(!caret) return
     const bounds=main.getBoundingClientRect()
@@ -926,7 +926,7 @@ function apply(){
                   <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                   <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
                 </span>
-                <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space" :dictation="mask"/>
+                <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space"/>
               </span>
               <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
                 <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}

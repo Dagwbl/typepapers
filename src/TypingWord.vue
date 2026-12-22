@@ -30,7 +30,7 @@ const parts = computed(() => {
     else t.push({ type, val })
   }
   if (props.wrong) t.push({ type: 'input-wrong', val: props.wrong })
-  // word-end positions the caret: it sits before the first untyped letter.
+  // word-end holds the caret, which sits before the first untyped letter.
   if (input.length < word.length) t.push({ type: 'word-end', val: word.slice(input.length) })
   return t
 })
@@ -39,6 +39,9 @@ const parts = computed(() => {
   <template v-for="(item, i) in parts" :key="item.type === 'input-wrong' ? 'wrong' + attempt : item.type + i">
     <span v-if="item.type === 'input-missed'" class="input-missed">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
     <span v-else-if="item.type === 'input-wrong'" class="input-wrong" :class="{blank: item.val === ' '}">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
-    <span v-else :class="[item.type, item.type === 'word-end' && classNames]">{{ item.val }}</span>
+    <!-- The key makes a new caret for every keystroke, so its blink starts over. In dictation the
+         letters are hidden, so the caret is a bar beside them. -->
+    <span v-else-if="item.type === 'word-end'" class="word-end"><span v-if="isTyping && dictation" :key="item.val.length" class="caret caret-bar" aria-hidden="true"></span><span :class="classNames"><span :key="item.val.length" :class="{caret: isTyping && !dictation}">{{ item.val[0] }}</span>{{ item.val.slice(1) }}</span></span>
+    <span v-else :class="item.type">{{ item.val }}</span>
   </template>
 </template>
