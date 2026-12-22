@@ -4,12 +4,12 @@ import {spans} from './academic.mjs'
 
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,notes:true,syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
+  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
 
 // Dictation, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
 export function resetSettings(options){
-  const {mask,outline,notes}=options
-  Object.assign(options,DEFAULTS,{mask,outline,notes})
+  const {mask,outline,notes,side}=options
+  Object.assign(options,DEFAULTS,{mask,outline,notes,side})
 }
 
 // Automatic reading: 'off', 'typing' (once typing starts) or 'open' (as soon as a paper opens).
@@ -70,4 +70,14 @@ export function sampleParts(options,text=SAMPLE){
     else parts.push({text:c,filled})
   })
   return parts
+}
+
+// Which side panels show. A wide page has room for both; a medium one for the one chosen last;
+// on a slim page a panel opens over the text only when asked for. The reading layout panel takes the right side.
+export function sidePanels(size,{outline,notes,side},drawer,reading,hasOutline){
+  if(size==='wide')return {outline:outline&&hasOutline,notes:notes&&!reading}
+  if(reading)return {outline:false,notes:false}
+  const wanted=side==='auto'?(outline&&hasOutline?'outline':notes?'notes':'none'):side
+  const open=size==='slim'?drawer:wanted==='outline'&&!hasOutline?'notes':wanted
+  return {outline:open==='outline'&&hasOutline,notes:open==='notes'}
 }

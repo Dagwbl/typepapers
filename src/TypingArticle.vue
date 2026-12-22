@@ -30,7 +30,7 @@ import {prepare,warmUp} from './natural.js'
 import {pauseBefore} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
-import {DEFAULTS,readingLayout} from './settings.mjs'
+import {DEFAULTS,readingLayout,sidePanels} from './settings.mjs'
 import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
@@ -265,7 +265,27 @@ const allRows=computed(()=>sections.value.flatMap(s=>s.rows))
 // and can sync between computers through a Zotero note.
 const doneIds=shallowRef(new Set())
 let progressUpdated=0,noteTimer,noteDirty=false
-const outlineOpen=computed(()=>options.outline&&!concise.value&&sections.value.length>1)
+// Zotero's own sidebar makes this page narrower, so the panels follow the width of the page.
+const size=ref('wide'),drawer=ref('')
+const queries=['(max-width:820px)','(max-width:1059px)'].map(q=>matchMedia(q))
+function fit(){
+  size.value=queries[0].matches?'slim':queries[1].matches?'medium':'wide'
+  drawer.value=''
+  nextTick(()=>positionSentence())
+}
+fit()
+onMounted(()=>queries.forEach(q=>q.addEventListener('change',fit)))
+onUnmounted(()=>queries.forEach(q=>q.removeEventListener('change',fit)))
+const panels=computed(()=>concise.value?{}:sidePanels(size.value,options,drawer.value,readingPanel.value,sections.value.length>1))
+function togglePanel(name){
+  const open=!panels.value[name]
+  if(size.value==='slim')drawer.value=open?name:''
+  else if(size.value==='medium')options.side=open?name:'none'
+  else options[name]=open
+  if(name==='notes'||size.value!=='wide')readingPanel.value=false
+  focus()
+  nextTick(()=>positionSentence())
+}
 const outlineItems=computed(()=>{
   const secs=sections.value,done=doneIds.value
   if(!secs.length)return []
@@ -811,17 +831,12 @@ function showWord(){
 }
 // The reading panel takes the place of the notes while it is open.
 function toggleReadingPanel(open=!readingPanel.value){
+  drawer.value=''
   readingPanel.value=open
   focus()
   nextTick(()=>positionSentence())
 }
 watch(pageLayout,()=>nextTick(()=>positionSentence()))
-function toggleNotes(){
-  options.notes=readingPanel.value||!options.notes
-  readingPanel.value=false
-  focus()
-  nextTick(()=>positionSentence())
-}
 function findSentence(){
   query.value=''
   picker.value.showModal()
@@ -850,13 +865,13 @@ const shortcuts=[
   ['Alt+V','Review phrases',()=>study('Review')],
   ['Alt+G','Learning statistics',()=>study('Statistics')],
   ['Alt+S','Choose a section or highlights',()=>chooseSource()],
-  ['Alt+O','Show or hide the outline',()=>{options.outline=!options.outline;nextTick(()=>positionSentence())}],
-  ['Alt+X','Show or hide sentence notes',toggleNotes],
+  ['Alt+O','Show or hide the outline',()=>togglePanel('outline')],
+  ['Alt+X','Show or hide sentence notes',()=>togglePanel('notes')],
   ['Alt+P','Word notebook',openNotebook],
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
-  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
+  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
 ]
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
@@ -938,7 +953,7 @@ function apply(){
 </template>
 <template #practice>
 <div class="practice-body">
-<aside v-if="outlineOpen" class="outline" aria-label="Contents">
+<aside v-if="panels.outline" class="outline" aria-label="Contents">
   <div class="outline-head">
     <div><span>Contents</span><small>{{outlineView.percent}}%</small></div>
     <div class="outline-meter" role="progressbar" aria-label="Sentences typed in this paper" :aria-valuenow="outlineView.typed" :aria-valuemax="outlineView.total"><div :style="{width:outlineView.percent+'%'}"></div></div>
@@ -946,7 +961,7 @@ function apply(){
   </div>
   <ol>
     <li v-for="h in outlineView.rows" :key="h.key" :class="['depth'+h.depth,{chapter:h.parent,active:h.key===activeHeading,complete:h.typed===h.total,started:h.typed>0,current:h.current&&h.parent}]">
-      <button class="outline-link" :aria-current="h.key===activeHeading?'location':null" :title="h.label+' · '+h.typed+' of '+h.total+' sentences typed'" @click="jumpOutline(h);focus()">
+      <button class="outline-link" :aria-current="h.key===activeHeading?'location':null" :title="h.label+' · '+h.typed+' of '+h.total+' sentences typed'" @click="drawer='';jumpOutline(h);focus()">
         <span class="num">{{h.number}}</span><span class="name">{{h.name}}</span>
         <Check v-if="h.typed===h.total" class="done"/><small v-else-if="h.parent">{{h.typed}}/{{h.total}}</small>
       </button>
@@ -955,7 +970,7 @@ function apply(){
     </li>
   </ol>
 </aside>
-<main @scroll="closeWordLookup" @wheel.passive="letGo" @pointerdown="letGo" @click="focus" :class="pageLayout.class" :style="pageLayout.style">
+<main @scroll="closeWordLookup" @wheel.passive="letGo" @pointerdown="letGo" @click="drawer='';focus()" :class="pageLayout.class" :style="pageLayout.style">
   <div class="typing-article">
     <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>
@@ -994,7 +1009,7 @@ function apply(){
   </div>
 </main>
 <ReadingPanel v-if="readingPanel&&!concise" :options="options" @focus="focus" @close="toggleReadingPanel(false)"/>
-<SentenceNotes v-else-if="options.notes&&!concise&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
+<SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Imitate',currentRow)"/>
 </div>
@@ -1002,7 +1017,7 @@ function apply(){
 <template #footer>
 <footer v-if="target">
   <div class="footer-left">
-    <button v-if="!concise" id="outline-toggle" :class="{selected:options.outline}" :aria-pressed="options.outline" title="Outline (Alt + O)" @click="options.outline=!options.outline;focus()"><PanelLeft/></button>
+    <button v-if="!concise" id="outline-toggle" :class="{selected:panels.outline}" :aria-pressed="!!panels.outline" title="Outline (Alt + O)" @click="togglePanel('outline')"><PanelLeft/></button>
   <div class="hint" role="status">
     <span v-if="reading&&audioError" class="error">{{audioError}}</span>
     <template v-else-if="reading"><span v-if="readingOn&&(naturalStatus||readingWaits)">{{naturalStatus||'Preparing audio…'}}</span></template>
@@ -1043,7 +1058,7 @@ function apply(){
     </template>
   </div>
   <div class="footer-right">
-    <button v-if="!concise" id="notes-toggle" :class="{selected:options.notes&&!readingPanel}" :aria-pressed="options.notes&&!readingPanel" title="Sentence notes (Alt + X)" @click="toggleNotes"><PanelRight/></button>
+    <button v-if="!concise" id="notes-toggle" :class="{selected:panels.notes}" :aria-pressed="!!panels.notes" title="Sentence notes (Alt + X)" @click="togglePanel('notes')"><PanelRight/></button>
   </div>
 </footer>
 </template>
