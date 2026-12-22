@@ -4,17 +4,16 @@
 import {ref,computed,watch,nextTick} from 'vue'
 import {X,Volume2,Check,Undo2,EyeOff,ExternalLink,Search,Keyboard,Highlighter,Settings2,Copy,GraduationCap,BookA,MessageSquareText,RefreshCw} from 'lucide-vue-next'
 import {resolveWordLookup} from './dictionary.mjs'
-import {buildNotebook,view,isDue,markTerm,toTSV,relativeDue,GREY} from './notebook.mjs'
+import {buildNotebook,view,isDue,markTerm,toTSV,relativeDue,GREY,HIGHLIGHT_COLORS} from './notebook.mjs'
 import {aggregate} from './academic.mjs'
 const props=defineProps({library:Object,options:Object,example:Function,copy:Function})
-const emit=defineEmits(['practice','speak','pause','focus','flash'])
-const COLORS=[['#aaaaaa','Grey'],['#ffd400','Yellow'],['#ff6666','Red'],['#5fb236','Green'],['#2ea8e5','Blue'],['#a28ae5','Purple'],['#e56eee','Magenta'],['#f19837','Orange']]
+const emit=defineEmits(['practice','speak','pause','focus','flash','settings'])
 const panel=ref(),listEl=ref(),entries=ref([]),loading=ref(false),problem=ref(''),now=ref(Date.now())
-const source=ref('all'),status=ref('active'),query=ref(''),sort=ref('recent'),paperOnly=ref(false),showSettings=ref(false)
+const source=ref('all'),status=ref('active'),query=ref(''),sort=ref('recent'),paperOnly=ref(false)
 const selectedKey=ref(''),defs=ref({}),contexts=ref({}),limit=ref(80)
 const threshold=computed(()=>props.options.notebookThreshold||3)
 const color=computed(()=>props.options.notebookColor||GREY)
-const colorName=computed(()=>(COLORS.find(c=>c[0]===color.value)?.[1]||'Highlight').toLowerCase())
+const colorName=computed(()=>(HIGHLIGHT_COLORS.find(c=>c[0]===color.value)?.[1]||'Highlight').toLowerCase())
 const list=computed(()=>view(entries.value,{source:source.value,status:status.value,query:query.value,sort:sort.value,paper:paperOnly.value?props.library?.key:''}))
 const shown=computed(()=>list.value.slice(0,limit.value))
 const selected=computed(()=>list.value.find(e=>e.key===selectedKey.value)||null)
@@ -47,7 +46,7 @@ async function load(){
 }
 function open(){
   emit('pause')
-  query.value='';showSettings.value=false;limit.value=80
+  query.value='';limit.value=80
   panel.value.showModal()
   load()
 }
@@ -142,17 +141,10 @@ defineExpose({open})
     <div class="nb-actions">
       <button class="primary" id="notebook-review" :disabled="!due.length" @click="practice(due,true)"><GraduationCap/>Review {{due.length}} due</button>
       <button title="Copy the list for Anki or a spreadsheet (tab-separated)" :disabled="!list.length" @click="exportList"><Copy/></button>
-      <button title="Notebook sources" :class="{selected:showSettings}" :aria-pressed="showSettings" @click="showSettings=!showSettings"><Settings2/></button>
+      <button title="Word settings" @click="emit('settings')"><Settings2/></button>
       <button title="Close notebook" @click="panel.close()"><X/></button>
     </div>
   </header>
-  <section v-if="showSettings" class="nb-settings" aria-label="Notebook sources">
-    <label><Keyboard/><span>Add a word after<input type="number" min="1" max="20" :value="threshold" @change="options.notebookThreshold=Math.max(1,Math.min(20,Math.round(+$event.target.value)||3))"> typing mistakes</span></label>
-    <div class="nb-colors"><Highlighter/><span>Collect Zotero highlights in</span>
-      <button v-for="[hex,name] in COLORS" :key="hex" class="swatch" :title="name" :aria-label="name" :aria-pressed="color===hex" :style="{backgroundColor:hex}" @click="options.notebookColor=hex"></button>
-    </div>
-    <small>Highlights and underlines of up to eight words count, so you can mark collocations as well as single words. Longer passages are skipped.</small>
-  </section>
   <div class="nb-filters">
     <div class="nb-seg" role="tablist" aria-label="Source">
       <button v-for="[k,label] in [['all','All'],['typing','Mistyped'],['highlight','Highlighted'],['phrase','Collocations']]" :key="k" role="tab" :aria-selected="source===k" :class="{selected:source===k}" @click="source=k">

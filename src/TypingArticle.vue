@@ -4,7 +4,7 @@
 import { shallowRef, reactive, watch, toRefs, ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import Workspace from './Workspace.vue'
 import {passageKey} from './learning.mjs'
-import {Sun,Moon,Download,Upload} from 'lucide-vue-next'
+import {Sun,Moon} from 'lucide-vue-next'
 import {useReadAloud} from './readAloud.mjs'
 import {useTheme} from './theme.mjs'
 import ArticleList from './ArticleList.vue'
@@ -26,14 +26,14 @@ import {useTranslation,languages} from './translation'
 import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
-import {NATURAL_VOICES,NATURAL_PREFIX,prepare,warmUp} from './natural.js'
+import {prepare,warmUp} from './natural.js'
+import Settings from './Settings.vue'
+import {DEFAULTS} from './settings.mjs'
 import Space from './Space.vue'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
-const options=reactive({language:"zh-CN",articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
-  autoPlayFirstSentence:false,wordSound:true,wordSoundSpeed:1,wordSoundVolume:80,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,ignoreSymbol:false,skipSpace:false,ignoreCase:false,mask:false,size:20,serif:false,theme:'system',layout:2})
+const options=reactive({...DEFAULTS})
 const {ignoreCase,mask,size,serif}=toRefs(options)
 const {playSentenceAudio,stop,speaking,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
 const reader=useReadAloud({sentences:()=>sentences.value,play:playSentenceAudio,stop})
@@ -70,7 +70,6 @@ function favorite(row){
   if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
   workspace.value?.saveEntry(row)
 }
-const settingTabs=['Typing','Audio','Auto-fill','Display','Data'],settingTab=ref('Typing'),backupStatus=ref(''),backupBusy=ref(false)
 const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref(''),request=ref('')
 const ranges=computed(()=>spans(target.value,options))
 const stats=computed(()=>summary(run.value,sentences.value.length,attempts.value,hits.value,elapsed.value))
@@ -86,21 +85,6 @@ function pickSection(name){
     practiceRows(allRows.value,'Paper',{kind:'paper'})
     if(name!=='Paper')flash('Section unavailable. Showing the whole paper.')
   }
-}
-// TypeWords exports and imports its local data as JSON. Zotero keeps ours in the profile.
-async function backupData(action){
-  if(!bridge.value.backup||backupBusy.value)return
-  backupBusy.value=true
-  backupStatus.value=''
-  try{
-    if(action==='save')savePracticeData()
-    const result=await bridge.value.backup[action]()
-    if(result?.cancelled)return
-    backupStatus.value=action==='save'
-      ?'Saved '+result.papers+' papers and '+result.settings+' settings to '+result.path
-      :'Backup restored.'
-  }catch(e){backupStatus.value=(action==='save'?'Could not export: ':'Could not restore: ')+(e?.message||e)}
-  finally{backupBusy.value=false}
 }
 function restart(){
   if(!stats.value.complete&&attempts.value&&!window.confirm('Reset this attempt and start over?'))return
@@ -831,7 +815,7 @@ function apply(){
     <div class="tool-group" role="group" aria-label="Help and settings">
       <button id="theme" :title="dark?'Switch to light theme':'Switch to dark theme'" @click="toggleTheme();focus()"><Sun v-if="dark"/><Moon v-else/></button>
       <button id="keys" title="Keyboard shortcuts (Alt + K)" @click="help.showModal()"><Keyboard/></button>
-      <button id="settings-button" title="Practice settings" @click="settings.showModal();stop()"><Settings2/></button>
+      <button id="settings-button" title="Settings" @click="settings.open()"><Settings2/></button>
     </div>
   </nav>
   <div class="track" role="progressbar" aria-label="Completed sentences" :aria-valuenow="stats.completed" :aria-valuemax="stats.total" :title="stats.completed+' of '+stats.total+' sentences completed'"><div :style="{width:progress+'%'}"></div></div>
@@ -939,7 +923,7 @@ function apply(){
   <p v-if="bridge.library">For grammar analysis, copy this sentence and open Enpuz. Paste it there only if you want to share it.</p>
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
-<WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash"/>
+<WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash" @settings="settings.open('words')"/>
 <Mistakes ref="book" :library="bridge.library" :example="example" :items="globalWords" :context="mistakeContext" @focus="focus" @pause="pausePractice" @practice="practiceMistakes" @change="saveGlobal" @speak="playWordAudio"/>
 <Workspace :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="vocabulary" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
@@ -972,87 +956,6 @@ function apply(){
     <p v-if="!results.length">No matches</p>
   </div>
 </dialog>
-<dialog ref="settings" class="settings" @close="focus();positionSentence()">
-  <h2>Practice settings<button title="Close" @click="settings.close()"><X/></button></h2>
-  <div class="settings-tabs" role="tablist"><button v-for="name in settingTabs" :key="name" role="tab" :aria-selected="settingTab===name" :class="{selected:settingTab===name}" @click="settingTab=name">{{name}}</button></div>
-  <div v-show="settingTab==='Typing'" role="tabpanel">
-  <h3>Input</h3>
-  <label>Advance automatically<input type="checkbox" v-model="options.autoAdvance"></label>
-  <label>Stop at a wrong key until it is fixed<input type="checkbox" v-model="options.stopOnError"></label>
-  <label>Fill punctuation<input type="checkbox" v-model="options.ignoreSymbol"></label>
-  <label>Allow skipped spaces<input type="checkbox" v-model="options.skipSpace"></label>
-  <label>Ignore capitalization<input type="checkbox" v-model="ignoreCase"></label>
-  <h3>Sounds and mistakes</h3>
-  <label>Keyboard sound<input type="checkbox" v-model="options.keyboardSound"></label>
-  <label>Incorrect letter sound<input type="checkbox" v-model="options.effectSound"></label>
-  <label>Effect volume · {{options.effectVolume}}%<input type="range" min="0" max="100" v-model.number="options.effectVolume"></label>
-  <label>Collect mistyped words on this device<input type="checkbox" v-model="options.collectWrong"></label>
-  <label>Keep mistake sentences in the local notebook<input type="checkbox" v-model="options.sentenceErrors"></label>
-  <label>Exclude common words from mistakes<input type="checkbox" v-model="options.ignoreSimple"></label>
-  </div>
-  <div v-show="settingTab==='Audio'" role="tabpanel">
-  <label>Read aloud in copy mode<input type="checkbox" v-model="options.articleSound"></label>
-  <label>Voice<select v-model="options.voice">
-    <optgroup label="System voices">
-      <option value="">Automatic · English</option>
-      <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{v.name}}</option>
-    </optgroup>
-    <optgroup label="Natural voices · Kokoro, about 90 MB download once">
-      <option v-for="[id,name] in NATURAL_VOICES" :key="id" :value="NATURAL_PREFIX+id">{{name}}</option>
-    </optgroup>
-  </select></label>
-  <p v-if="naturalStatus" role="status">{{naturalStatus}}</p>
-  <label>Speed · {{options.articleSoundSpeed}}×<input type="range" min="0.5" max="2" step="0.1" v-model.number="options.articleSoundSpeed"></label>
-  <label>Volume · {{options.articleSoundVolume}}%<input type="range" min="0" max="100" v-model.number="options.articleSoundVolume"></label>
-  <button @click="speaking?stop():play()" :disabled="!target"><Volume2/>{{speaking?'Stop reading':'Preview current sentence'}}</button>
-  <p v-if="audioError" role="status">{{audioError}}</p>
-  <h3>Listening</h3>
-  <label>Read immediately on opening<input type="checkbox" v-model="options.autoPlayFirstSentence"></label>
-  <label>Plays per sentence<select v-model.number="options.repeats"><option v-for="n in 5" :key="n" :value="n">{{n}}</option></select></label>
-  <label>Gap · {{options.delay}}s<input type="range" min="0" max="5" step=".25" v-model.number="options.delay"></label>
-  <label>Pronounce words on lookup<input type="checkbox" v-model="options.wordSound"></label>
-  <label>Word speed · {{options.wordSoundSpeed}}×<input type="range" min=".5" max="2" step=".1" v-model.number="options.wordSoundSpeed"></label>
-  <label>Word volume · {{options.wordSoundVolume}}%<input type="range" min="0" max="100" v-model.number="options.wordSoundVolume"></label>
-  </div>
-  <div v-show="settingTab==='Auto-fill'" role="tabpanel">
-  <p>Filled text stays in the sentence. You skip typing it.</p>
-  <label>Citations and figure references<input type="checkbox" v-model="options.references"></label>
-  <label>Numbers and percentages<input type="checkbox" v-model="options.numbers"></label>
-  <label>URLs and DOIs<input type="checkbox" v-model="options.links"></label>
-  <label>Simple equations<input type="checkbox" v-model="options.math"></label>
-  <label>Uppercase abbreviations<input type="checkbox" v-model="options.abbreviations"></label>
-  </div>
-  <div v-show="settingTab==='Display'" role="tabpanel">
-  <label>Theme<select v-model="options.theme"><option value="system">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-  <label>Text size · {{size}} px<input type="range" min="16" max="32" v-model.number="size"></label>
-  <label>Serif typeface<input type="checkbox" v-model="serif"></label>
-  <label>Outline beside the text<input type="checkbox" v-model="options.outline"></label>
-  <label>Hide citation markers<input type="checkbox" v-model="options.hideCitations"></label>
-  <p>Hides markers such as [12] or (Smith et al., 2020) in the text and skips them while you type. Citations used as part of the sentence, as in "shown in [12]", stay. Read aloud never reads markers.</p>
-  <label>Translation language<select v-model="options.language"><option v-for="(name,id) in languages" :value="id" :key="id">{{name}}</option></select></label>
-  <label>Dictation<input type="checkbox" v-model="mask"></label>
-  <p>Dictation plays each sentence aloud. Press Alt + H to reveal the current word.</p>
-  <p>Type Papers uses TypeWords article components under GPLv3.</p>
-  </div>
-  <div v-show="settingTab==='Data'" role="tabpanel">
-  <h3>Sync</h3>
-  <label>Save progress in a Zotero note<input type="checkbox" v-model="options.syncNote"></label>
-  <p>Type Papers keeps one note per paper, tagged Type Papers Progress, with which sentences you have typed and where you stopped. Zotero sync carries it to your other computers, and the plugin merges it when you open the paper. The note holds sentence fingerprints, not the text. It is written when you pause, finish or close the paper.</p>
-  <h3>Backup</h3>
-  <p>Type Papers keeps bookmarks, vocabulary, review schedules, history, drafts and settings on this computer only. Export a backup file to keep a copy or move your progress to another computer.</p>
-  <div class="buttons backup-buttons">
-    <button class="secondary" :disabled="!bridge.backup||backupBusy" @click="backupData('restore')"><Upload/>Restore from file…</button>
-    <button class="primary" :disabled="!bridge.backup||backupBusy" @click="backupData('save')"><Download/>Export backup…</button>
-  </div>
-  <p v-if="backupStatus" role="status" class="backup-status">{{backupStatus}}</p>
-  <p v-if="!bridge.backup">Backup is available when Type Papers runs inside Zotero.</p>
-  <p>Restoring replaces all Type Papers data on this computer and closes open Type Papers tabs. Your current data is saved in the Zotero profile first. Zotero notes are not part of the backup because Zotero already syncs them. The file can include sentences from your papers, so store it carefully.</p>
-  </div>
-</dialog>
+<Settings ref="settings" :options="options" :voices="voices" :voice-status="naturalStatus" :audio-error="audioError" :speaking="speaking" :can-listen="!!target"
+  :backup="bridge.backup" :before-backup="savePracticeData" @open="stop()" @listen="play()" @stop="stop()" @close="focus();positionSentence()"/>
 </template>
-
-
-
-
-
-

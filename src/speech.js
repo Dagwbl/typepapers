@@ -37,8 +37,8 @@ export function usePlaySentenceAudio(settings) {
       audioError.value=message
       event.failed?.()
     }
-    const speed = () => event.word?settings.wordSoundSpeed:settings.articleSoundSpeed
-    const volume = () => (event.word?settings.wordSoundVolume:settings.articleSoundVolume)/100
+    const speed = () => settings.articleSoundSpeed
+    const volume = () => settings.articleSoundVolume/100
     // After a sentence plays: repeat it, report the end or go idle.
     function finish(pass, again){
       const repeat=!event.word && pass<(event.repeats??settings.repeats)

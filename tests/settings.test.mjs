@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {DEFAULTS,SAMPLE,FILLS,autoRead,typingSounds,resetSettings,sampleParts} from '../src/settings.mjs'
+
+test('one automatic reading choice maps to the two stored switches',()=>{
+  const o={...DEFAULTS}
+  assert.equal(autoRead.get(o),'typing')
+  for(const v of ['open','off','typing']){autoRead.set(o,v);assert.equal(autoRead.get(o),v)}
+  autoRead.set(o,'open');autoRead.set(o,'off')
+  o.articleSound=true  // the Auto button in the practice view
+  assert.equal(autoRead.get(o),'open')
+})
+test('typing sounds cover every stored combination',()=>{
+  for(const v of ['off','mistakes','keys','both']){const o={};typingSounds.set(o,v);assert.equal(typingSounds.get(o),v)}
+})
+test('reset restores defaults but keeps dictation and the outline',()=>{
+  const o={...DEFAULTS,size:30,theme:'dark',mask:true,outline:false}
+  resetSettings(o)
+  assert.deepEqual(o,{...DEFAULTS,mask:true,outline:false})
+})
+test('every fill option changes the sample sentence',()=>{
+  const none={...DEFAULTS,hideCitations:false}
+  for(const [key] of FILLS)none[key]=false
+  assert.deepEqual(sampleParts(none),[{text:SAMPLE,filled:false}])
+  for(const [key] of FILLS)assert.ok(sampleParts({...none,[key]:true}).some(p=>p.filled),key)
+})
+test('hidden citations disappear from the sample',()=>{
+  assert.ok(!sampleParts(DEFAULTS).map(p=>p.text).join('').includes('[12]'))
+})
