@@ -1,4 +1,4 @@
-Type Papers 1.0.0
+Type Papers
 Licensed under the GNU General Public License version 3. See licenses/TypeWords.txt.
 
 Includes modified components from TypeWords by zyronon and contributors.
