@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals} from '../src/study.mjs'
+import {extractPattern,makeCloze,matchesAnswer,schedule,dayKey,recentDays,totals,week} from '../src/study.mjs'
 
 test('patterns preserve connectors and separate contrasting clauses',()=>{
   const contrast=extractPattern('Although outcomes varied, most participants improved.')
@@ -45,4 +45,18 @@ test('weekly totals use local dates and count empty days',()=>{
   assert.equal(dates[6],'2027-01-02')
   const result=totals([{sentences:1,ms:30},{},{sentences:2,hits:7,attempts:8,cloze:2,correct:1}])
   assert.deepEqual(result,{sentences:3,ms:30,hits:7,attempts:8,cloze:2,correct:1,reviews:0})
+})
+test('the report week keeps empty days and leaves today out of the usual speed',()=>{
+  const now=new Date(2027,0,2,9),data={
+    '2026-12-31':{sentences:4,attempts:500,hits:480,ms:120000},
+    '2027-01-02':{sentences:2,attempts:300,hits:300,ms:36000,cards:5}
+  }
+  const {days,sentences,ms,usual}=week(k=>data[k],now)
+  assert.equal(days.length,7)
+  assert.deepEqual([days[4].date,days[4].speed,days[4].accuracy],['2026-12-31',48,96])
+  assert.deepEqual([days[5].sentences,days[5].speed,days[5].accuracy],[0,null,null])
+  assert.deepEqual([days[6].sentences,days[6].speed],[2,100])
+  assert.deepEqual([sentences,ms],[6,156000])
+  assert.deepEqual(usual,{speed:48,accuracy:96})
+  assert.deepEqual(week(()=>({}),now).usual,{speed:null,accuracy:null})
 })

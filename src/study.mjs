@@ -75,6 +75,19 @@ export function recentDays(now=new Date()){
     return dayKey(date)
   })
 }
+// A word is five characters. Without enough typing there is no speed or accuracy to show.
+export const speedOf=(hits,ms)=>hits&&ms>1000?Math.round(hits*12000/ms):null
+export const accuracyOf=(hits,attempts)=>attempts?Math.round(1000*hits/attempts)/10:null
+// The last seven days for the practice report, oldest first. "usual" is the six days before today,
+// so that a comparison with today's typing does not include that typing.
+export function week(read,now=new Date()){
+  const days=recentDays(now).map(date=>{
+    const {sentences=0,attempts=0,hits=0,ms=0}=read(date)||{}
+    return {date,sentences,attempts,hits,ms,speed:speedOf(hits,ms),accuracy:accuracyOf(hits,attempts)}
+  })
+  const before=totals(days.slice(0,-1)),all=totals(days)
+  return {days,sentences:all.sentences,ms:all.ms,usual:{speed:speedOf(before.hits,before.ms),accuracy:accuracyOf(before.hits,before.attempts)}}
+}
 export function totals(records){
   const result={sentences:0,attempts:0,hits:0,ms:0,cloze:0,correct:0,reviews:0}
   for(const record of records)for(const key of Object.keys(result))result[key]+=record?.[key]||0

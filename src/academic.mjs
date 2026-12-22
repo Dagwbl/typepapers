@@ -1,4 +1,5 @@
 // TypeWords TypingArticle.next skips token types. Keep original offsets for PDFs.
+import {speedOf,accuracyOf} from './study.mjs'
 const rules=[
  ['references',/\[(?:\d+[\s,;–-]*)+\]|\b(?:fig(?:ure)?s?|tables?|eq(?:uation)?s?)\.?\s*\d+[a-z]?(?:\([a-z]\))?(?:\s*[-–—]\s*(?:\d+[a-z]?|[a-z]|\([a-z]\)))?|\((?:[\p{L}.'’& -]+,\s*)?\d{4}[a-z]?(?:;\s*[\p{L}.'’& -]+,\s*\d{4}[a-z]?)*\)/giu],
  ['links',/(?:https?:\/\/|www\.|(?:doi:\s*)?10\.\d{4,9}\/)\S*?[\w/](?=[.,;:!?)]*(?:\s|$))/gi],
@@ -84,8 +85,8 @@ export function summary(ledger,total,attempts,hits,ms){
   const completed=ledger.finished.length
   return {completed,total,skipped:ledger.skipped.length,attempts,hits,ms:Math.round(ms),
     complete:total>0&&completed===total,
-    accuracy:attempts?Math.round(1000*hits/attempts)/10:0,
-    speed:ms>1000?Math.round(hits*12000/ms):0}
+    accuracy:accuracyOf(hits,attempts)||0,
+    speed:speedOf(hits,ms)||0}
 }
 export function newRun(){
   return {finished:[],skipped:[],errors:Object.create(null),difficult:{},misses:{},partial:false,saved:false}

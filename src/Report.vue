@@ -1,23 +1,23 @@
 <!-- TypeWords TypingArticle end options and currentPractice learning record, GPL-3.0 -->
 <script setup>
 import {ref,computed} from 'vue'
-import {X,EarOff,SpellCheck,RotateCcw,Flame,CalendarCheck} from 'lucide-vue-next'
-import {dayKey,recentDays} from './study.mjs'
+import {X,EarOff,SpellCheck,RotateCcw,Flame,CalendarCheck,Target} from 'lucide-vue-next'
+import {dayKey,week} from './study.mjs'
+import DayChart from './DayChart.vue'
 import {streak} from './learning.mjs'
 const props=defineProps({passage:String,nextSection:String,stats:Object,library:Object,scope:String,run:Object,dictation:Boolean,sentences:Array,title:String,bridge:Object})
 const emit=defineEmits(['dictate','section','focus','pause','restart','resume','vocab','next','go','review'])
-const panel=ref(),history=ref([])
-// Today's progress across all papers (formerly the Today page of the workspace).
-const today=ref(null),goals=ref({}),days=ref([]),chain=ref(0)
+const panel=ref(),heading=ref(),history=ref([])
+// Today's progress and the last week, across all papers (formerly the Today page of the workspace).
+const today=ref(null),goals=ref({}),recent=ref(null),chain=ref(0),editing=ref(false),picked=ref(null),allHistory=ref(false)
 const journal=computed(()=>props.library?.journal)
-const count=d=>(d.sentences||0)+(d.cards||0)+(d.imitation||0)+(d.cloze||0)-(d.cardCloze||0)
-const goalTiles=computed(()=>today.value&&[['Active minutes',Math.floor((today.value.ms||0)/60000),'minutes'],['Exercises',today.value.cards||0,'cards'],['Imitations',today.value.imitation||0,'imitation']])
+const goalTiles=computed(()=>today.value&&[['Minutes typing',Math.floor((today.value.ms||0)/60000),'minutes'],['Exercises',today.value.cards||0,'cards'],['Imitations',today.value.imitation||0,'imitation']])
 function readToday(){
   const read=props.bridge?.study?.read
   if(!read){today.value=null;return}
   const day=k=>read('day.'+k)||{}
   today.value=day(dayKey())
-  days.value=recentDays().map(k=>({date:k,n:count(day(k))}))
+  recent.value=week(day)
   chain.value=streak(day)
   goals.value=journal.value?.read('goals')||{}
 }
@@ -25,59 +25,108 @@ function setGoal(key,value){
   journal.value.put('goals',key,Math.max(1,Math.min(180,Math.round(+value)||1)))
   readToday()
 }
+const many=(n,word)=>n+' '+word+(n===1?'':'s')
+const dayText=(d,i)=>{
+  const [y,m,day]=d.date.split('-').map(Number)
+  const name=i===6?'Today':new Date(y,m-1,day).toLocaleDateString('en',{weekday:'long',month:'short',day:'numeric'})
+  return d.sentences?[name,many(d.sentences,'sentence'),Math.round(d.ms/60000)+' min',d.speed&&d.speed+' WPM',d.accuracy&&d.accuracy+'%'].filter(Boolean).join(' · '):name+' · no typing'
+}
+const chart=key=>recent.value.days.map((d,i)=>{
+  const [y,m,day]=d.date.split('-').map(Number)
+  return {date:d.date,value:d[key],text:dayText(d,i),name:i===6?'Today':new Date(y,m-1,day).toLocaleDateString('en',{weekday:'short'})}
+})
+const weekText=computed(()=>{
+  const i=recent.value.days.findIndex(d=>d.date===picked.value)
+  return i<0?many(recent.value.sentences,'sentence')+' · '+Math.round(recent.value.ms/60000)+' min in total':dayText(recent.value.days[i],i)
+})
 const ranked=data=>Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,5)
 const minutes=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')
 const previous=computed(()=>history.value.find(r=>r.passage===props.passage&&!!r.dictation===props.dictation&&r.id!==props.run.id&&r.complete))
+// Each number is set against the last attempt at this passage, or else against the days before today.
+const against=key=>{
+  const unit=key==='accuracy'?'%':''
+  if(previous.value)return 'last time '+previous.value[key]+unit
+  const usual=recent.value?.usual[key]
+  return usual?'usually '+usual+unit:''
+}
+const tiles=computed(()=>{
+  const s=props.stats,left=s.total-s.completed
+  return [
+    [s.completed,'/ '+s.total,'Sentences',[left&&left+' left',s.skipped&&s.skipped+' skipped'].filter(Boolean).join(', ')||'all typed'],
+    [minutes(s.ms),'','Active time',previous.value?'last time '+minutes(previous.value.ms):''],
+    [s.speed||'–','','Words per minute',s.speed?against('speed'):''],
+    [s.attempts?s.accuracy+'%':'–','','Accuracy',s.attempts?[s.attempts-s.hits+' wrong',against('accuracy')].filter(Boolean).join(' · '):'']
+  ]
+})
+const when=date=>new Date(date).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 function open(){
   emit('pause')
+  editing.value=allHistory.value=false
+  picked.value=null
   history.value=props.library?.history()||[]
   try{readToday()}catch{today.value=null}
   panel.value.showModal()
+  heading.value.focus()
+  panel.value.scrollTop=0
 }
 function act(name,value){panel.value.close();emit(name,value)}
 defineExpose({open})
 </script>
 <template>
-<dialog class="study-dialog report" ref="panel" @close="emit('focus')">
-  <h2>{{stats.complete?'Practice complete':'Practice report'}}<button title="Close report" @click="panel.close()"><X/></button></h2>
-  <p>{{title}} · {{scope}}</p>
-  <div class="metrics">
-    <div><b>{{stats.completed}} / {{stats.total}}</b>Completed</div>
-    <div><b>{{minutes(stats.ms)}}</b>Active time</div>
-    <div><b>{{stats.speed}}</b>WPM</div>
-    <div><b>{{stats.accuracy}}%</b>Accuracy</div>
+<dialog class="study-dialog report" ref="panel" aria-labelledby="report-title" @close="emit('focus')">
+  <!-- The title takes the focus on opening, so keys still being typed do not press a button. -->
+  <div class="report-head">
+    <div><h2 id="report-title" ref="heading" tabindex="-1">{{stats.complete?'Practice complete':'Practice report'}}</h2><p>{{title}} · {{scope}}</p></div>
+    <button title="Close report (Esc)" @click="panel.close()"><X/></button>
   </div>
-  <p>{{stats.skipped}} skipped · {{stats.total-stats.completed-stats.skipped}} unattempted or unfinished · {{stats.attempts-stats.hits}} incorrect keys</p>
-  <p v-if="previous">Previous {{dictation?'dictation':'completion'}} · {{previous.speed}} WPM · {{previous.accuracy}}% · {{minutes(previous.ms)}}</p>
+  <div class="report-tiles">
+    <div v-for="[value,unit,label,note] in tiles" :key="label"><small>{{label}}</small><b>{{value}} <span v-if="unit">{{unit}}</span></b><small>{{note}}</small></div>
+  </div>
   <div class="report-actions">
     <div>
-      <button v-if="!stats.complete" class="primary" @click="act('resume')">First unfinished</button>
+      <button v-if="!stats.complete" class="primary" @click="act('resume')">Go to first unfinished</button>
       <button v-if="stats.complete" :class="library?'secondary':'primary'" title="Hide the text and type this passage again from listening" @click="act('dictate')"><EarOff/>Dictate this passage</button>
       <button v-if="nextSection" class="secondary" @click="act('section')">Next section</button>
       <button v-if="library" :class="stats.complete?'primary':'secondary'" @click="act('next')">Next paper</button>
-      <button class="secondary" @click="act('vocab')"><SpellCheck/>Vocabulary</button>
     </div>
-    <button class="secondary reset" :title="stats.complete?'Practice this passage again from the start':'Discard this attempt and start over'" @click="act('restart')"><RotateCcw/>{{stats.complete?'Practice again':'Start new attempt'}}</button>
+    <button class="reset" :title="stats.complete?'Practice this passage again from the start':'Discard this attempt and start over'" @click="act('restart')"><RotateCcw/>{{stats.complete?'Practice again':'Start new attempt'}}</button>
   </div>
   <template v-if="today">
-    <div class="line9 today-head"><h3>Today</h3><small><Flame/>{{chain}} day streak · {{today.sentences||0}} sentences typed</small></div>
-    <div v-if="journal" class="tiles9">
-      <div v-for="[label,n,key] in goalTiles" :key="key"><small>{{label}}</small><b>{{n}} <small>/ {{goals[key]}}</small></b><progress :max="goals[key]" :value="n"/></div>
-    </div>
-    <div class="days9" aria-label="This week"><div v-for="d in days" :key="d.date" :class="{selected:d.n}">{{d.date.slice(5)}}<b>{{d.n}}</b></div></div>
-    <div v-if="journal" class="line9">
-      <details><summary>Daily goals</summary><div class="line9"><label v-for="[label,n,key] in goalTiles" :key="key">{{label}} <input type="number" min="1" max="180" :value="goals[key]" @change="setGoal(key,$event.target.value)"></label></div></details>
-      <button class="secondary" title="Due reviews, notebook and saved sessions (Alt + Y)" @click="act('review')"><CalendarCheck/>Review and notebook</button>
-    </div>
+    <section v-if="journal">
+      <div class="report-title"><h3>Today</h3><small v-if="chain"><Flame/>{{many(chain,'day')}} in a row</small>
+        <button :aria-pressed="editing" @click="editing=!editing"><Target/>{{editing?'Done':'Change goals'}}</button>
+        <button title="Due reviews, notebook and saved sessions (Alt + Y)" @click="act('review')"><CalendarCheck/>Review and notebook</button></div>
+      <div class="report-goals">
+        <div v-for="[label,n,key] in goalTiles" :key="key">
+          <div><span>{{label}}</span><label v-if="editing">Goal <input type="number" min="1" max="180" :aria-label="'Daily goal: '+label" :value="goals[key]" @change="setGoal(key,$event.target.value)"></label><span v-else><b>{{n}}</b> / {{goals[key]}}</span></div>
+          <div class="goal-bar" role="progressbar" :aria-label="label" :aria-valuenow="n" :aria-valuemax="goals[key]"><div :style="{width:Math.min(100,100*n/goals[key])+'%'}"></div></div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="report-title"><h3>Last 7 days</h3><small>{{weekText}}</small></div>
+      <div v-if="recent.sentences" class="report-charts">
+        <DayChart title="Sentences typed" :days="chart('sentences')" :active="picked" @pick="picked=$event"/>
+        <DayChart title="Words per minute" line :days="chart('speed')" :active="picked" @pick="picked=$event"/>
+      </div>
+      <p v-else>Sentences you finish will show up here, from all your papers.</p>
+    </section>
   </template>
-  <h3 v-if="Object.keys(run.errors).length">Frequently missed</h3>
-  <div class="study-line"><small v-for="[word,n] in ranked(run.errors)" :key="word">{{word}} × {{n}}</small></div>
-  <h3 v-if="Object.keys(run.difficult).length">Sentences to revisit</h3>
-  <button v-for="[i,n] in ranked(run.difficult)" :key="i" class="paper-item" @click="act('go',Number(i))"><small>× {{n}}</small><span>{{sentences[i]}}</span></button>
-  <h3>Practice history</h3>
-  <p v-if="!history.length">Completed attempts on this PDF will appear here.</p>
-  <div class="study-list"><div class="example" v-for="r in history" :key="r.id">
-    <b>{{r.scope}}</b><template v-if="r.dictation"> · dictation</template> · {{new Date(r.date).toLocaleString()}} · {{r.completed}}/{{r.total}} · {{r.speed}} WPM · {{r.accuracy}}% · {{minutes(r.ms)}}
-  </div></div>
+  <section v-if="Object.keys(run.errors).length">
+    <div class="report-title"><h3>Words you missed</h3><button @click="act('vocab')"><SpellCheck/>Vocabulary</button></div>
+    <div class="report-words"><span v-for="[word,n] in ranked(run.errors)" :key="word">{{word}}<small v-if="n>1">× {{n}}</small></span></div>
+  </section>
+  <section v-if="Object.keys(run.difficult).length">
+    <div class="report-title"><h3>Sentences to revisit</h3></div>
+    <button v-for="[i,n] in ranked(run.difficult)" :key="i" class="report-sentence" title="Go to this sentence" @click="act('go',Number(i))"><small>{{Number(i)+1}}</small><span>{{sentences[i]}}</span><small>{{n===1?'1 miss':n+' misses'}}</small></button>
+  </section>
+  <section>
+    <div class="report-title"><h3>Finished attempts</h3><button v-if="history.length>5" @click="allHistory=!allHistory">{{allHistory?'Show fewer':'Show all '+history.length}}</button></div>
+    <p v-if="!history.length">When you finish a section or the whole paper, the result is kept here.</p>
+    <table v-else>
+      <thead><tr><th>Passage</th><th>Date</th><th>Sentences</th><th>WPM</th><th>Accuracy</th><th>Time</th></tr></thead>
+      <tbody><tr v-for="r in allHistory?history:history.slice(0,5)" :key="r.id"><td>{{r.scope}}<small v-if="r.dictation"> dictation</small></td><td>{{when(r.date)}}</td><td>{{r.completed}}</td><td>{{r.speed}}</td><td>{{r.accuracy}}%</td><td>{{minutes(r.ms)}}</td></tr></tbody>
+    </table>
+  </section>
 </dialog>
 </template>

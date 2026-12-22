@@ -111,10 +111,10 @@ Review due words as context cloze cards built from your own papers.
 
 - The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn green with a check. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
 - The **More** menu (the three dots) lists the tools you need less often, with their names and shortcuts.
-- The buttons in the bottom corners show or hide the outline and the sentence notes.
+- The buttons in the bottom corners show or hide the outline and the sentence notes. In the middle, **‹ 12 / 386 ›** moves between sentences, and the forward arrow lights up when a finished sentence is waiting for you. Next to it are the buttons to hear the sentence, read every sentence aloud as you start it, retry, translate, and take dictation.
 - **Sentence notes** on the right (Alt + X) show the progress and time left in the section, the sentence's writing pattern, and its less common words with pronunciation and meaning from the offline dictionary. Click a word for its full entry, or the plus sign to add it to your word notebook. The notes appear in windows at least 1180 px wide.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
-- Move between sentences with **Alt + ←/→**, click a nearby sentence, or search with the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
+- Move between sentences with **Alt + ←/→**, click a nearby sentence, or search by clicking the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
 - **Settings** has four pages: Typing, Speech, Words, and Sync and backup. On the Typing page you can ignore capital letters, accept missing spaces, or press Enter between sentences instead of advancing automatically. **Fill in for me** can type numbers, citations and figure references, links and DOIs, simple equations, abbreviations, and punctuation so you can focus on the prose, and an example sentence shows what is left to type.
 - **Citation markers** such as [12], [3, 5–7] or (Smith et al., 2020) are hidden by default and skipped while you type, so they do not break your concentration. A citation that is part of the sentence, as in "shown in [12]", stays. Turn **Hide citation markers** off in **Settings → Typing** to see them again. Speech never reads citation markers, whatever this setting.
 - **Color theme**: choose Slate, Graphite, Ivory, Sage or Plum in the **Reading layout** panel (the Aa button).
@@ -154,7 +154,7 @@ Each entry shows the pronunciation and meanings from the offline dictionary, the
 
 Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**. The workspace has five tabs.
 
-- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (in the **More** menu, **Alt + B**).
+- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy box at the top, or press **Alt + B**).
 - **Patterns** (Alt + A) finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
 - **Notebook** (Alt + N) keeps saved sentences, mistakes, and imitations, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
 - **Imitate** (Alt + I) gives you a template from a real sentence. Write your own version and compare the fixed expressions. Text in brackets is a placeholder. The comparison checks wording only, not grammar, meaning, or originality. Save it locally or as a Zotero note tagged *Type Papers Imitation*.
@@ -169,7 +169,7 @@ Other writing tools:
 
 #### Track progress across papers
 
-- **Alt + B** opens the practice report: progress, active time, accuracy, speed, frequent errors, and sentences to revisit. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
+- Click the time, speed and accuracy box at the top, or press **Alt + B**, to open the practice report. It compares your speed and accuracy with your last attempt at the passage, or with your previous six days. Below are today's goals, charts of the last seven days (point at a day for its details), the words you missed, sentences to revisit, and your finished attempts. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
 - **Alt + Q** builds a reading queue from selected items or a collection. You can ask for the same section in every paper. Papers without a matching heading fall back to the whole text. Use **Next paper** in the report to move on.
 
 #### Translate (optional, online)
