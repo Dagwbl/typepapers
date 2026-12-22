@@ -69,13 +69,13 @@ In the reader, the plugin uses the PDF that is open. In the library, it uses the
 
 ### Your paper at a glance in Zotero's sidebar
 
-<img src="docs/images/sidebar.png" width="330" align="right" alt="The Type Papers section in Zotero's right sidebar with typing progress, the paper's marked words with their meanings, and today's practice">
+<img src="docs/images/sidebar.png" width="308" align="right" alt="The Type Papers section in Zotero's right sidebar with typing progress and today's practice on top, then the paper's words with their meanings, one of them open with its full entry">
 
 The **T** icon in Zotero's right sidebar opens a section for the selected or open paper.
 
-- **Progress**: how much of the paper you have typed, with a button to continue where you stopped.
-- **Words in this paper**: highlight a word in grey while you read, and it appears here with its meaning from the offline dictionary. For a phrase, add a comment to the highlight and the comment is shown. Words you keep mistyping join the list with a red ring. Click a word to go to it in the PDF, choose **Known** to take it off the list, or **Review** to practice the due ones.
-- **Today**: your minutes, the last seven days, and a link to the practice report.
+- **Progress and today**: how much of the paper you have typed, a button to continue where you stopped, today's minutes, the last seven days, and the practice report. Progress synced from another computer appears as soon as Zotero receives it. The minutes and days are counted on each computer.
+- **Words in this paper**: highlight a word in grey while you read, and it appears here with its meaning from the offline dictionary. For a phrase, add a comment to the highlight and the comment is shown. Words you often mistype are listed below them. Click a word to open its full entry.
+- **Icons on a word**: point at it to listen to it, show it in the PDF, or mark it as known. **Review** practices the due words, and the notebook icon opens the word notebook.
 
 <br clear="right">
 
