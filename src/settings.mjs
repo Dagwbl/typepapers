@@ -1,6 +1,6 @@
 // Practice settings: defaults, and the few places where one control stands for two stored values.
 // Stored names stay as they were, so settings saved by earlier versions keep working.
-import {spans} from './academic.mjs'
+import {spans,citations} from './academic.mjs'
 
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
@@ -60,7 +60,7 @@ export const SAMPLE='Tested to www.astm.org methods, the XRD peaks in Fig. 3 fel
 
 // The sample split into typed and filled parts by the same rules as practice.
 export function sampleParts(options,text=SAMPLE){
-  const ranges=spans(text,options),hidden=options.hideCitations?spans(text,{hideCitations:true}):[]
+  const ranges=spans(text,options),hidden=options.hideCitations?citations(text):[]
   const within=(list,i)=>list.some(([a,b])=>a<=i&&i<b)
   const parts=[]
   Array.from(text).forEach((c,i)=>{

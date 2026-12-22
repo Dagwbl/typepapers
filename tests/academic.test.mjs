@@ -81,6 +81,10 @@ test('citation markers are hidden but citations used as nouns stay',async()=>{
     '[3] and [5] reported gains.':'[3] and [5] reported gains.',
     'This agrees with Refs. [2,3].':'This agrees with Refs. [2,3].',
     'Smith et al. (2020) found more.':'Smith et al. (2020) found more.',
+    'The previous study [11] has proven it.':'The previous study has proven it.',
+    'Following previous studies [11,12], the ratio is fixed.':'Following previous studies, the ratio is fixed.',
+    'Values reported in [59,82-85] are lower.':'Values reported in [59,82-85] are lower.',
+    'Students argue (Driver, Newton, & Osborne, 2000; van Eemeren et al., 1996).':'Students argue.',
     'The mix (Table 2) differs at 25%.':'The mix (Table 2) differs at 25%.',
   }
   for(const [text,spoken] of Object.entries(cases))assert.equal(uncited(text),spoken)
@@ -101,4 +105,13 @@ test('speech writes out abbreviations whose period would sound like a stop',asyn
     'There was no. It ended.':'There was no. It ended.',
   }
   for(const [text,said] of Object.entries(cases))assert.equal(speakable(text),said)
+})
+test('a citation the sentence needs is raised and never typed',async()=>{
+  const {visibleWords,citations,raisedCitations}=await import('../src/academic.mjs')
+  const text='As shown in [2, 5–7], steel [8] helps.'
+  const words=visibleWords(text,citations(text),raisedCitations(text))
+  assert.deepEqual(words.map(w=>w.word),['As','shown','in','[2, 5–7]',',','steel','helps.'])
+  assert.deepEqual(words.filter(w=>w.raised).map(w=>[w.word,w.nextSpace]),[['[2, 5–7]',false]])
+  for(const w of words)assert.equal(text.slice(w.start,w.end),w.word)
+  assert.equal(enter(text,'As shown in, steel helps.',{hideCitations:true}),text)
 })

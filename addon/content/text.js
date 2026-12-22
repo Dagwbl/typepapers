@@ -71,15 +71,41 @@ function isProseLine(text){
   const numeric=tokens.filter(t=>/\d/.test(t)).length
   return tokens.length>=8 && numeric/tokens.length<0.3 && /\b(?:the|was|were|is|are|this|that|which|has|have|been|can|with|by)\b/i.test(text)
 }
-// PDF extraction drops the hyphen of compounds broken across lines ("cementbased").
-// Restore it when the same paper spells the compound with a hyphen elsewhere.
-function compoundRepair(text){
-  const map=new Map()
-  for(const m of text.matchAll(/\b(\p{L}{2,})-(\p{L}{2,})\b/gu))map.set((m[1]+m[2]).toLowerCase(),m[1].length)
-  return s=>map.size?s.replace(/\b\p{L}{4,}\b/gu,w=>{
-    const cut=map.get(w.toLowerCase())
+// PDF extraction drops the hyphen of compounds broken across lines ("cementbased"), and
+// sometimes keeps the hyphen of a word broken across lines ("model-ling"). The running text of
+// the paper decides which spelling is right. Table cells do not count: narrow columns break
+// words anywhere ("superpl-asticizer").
+function compoundRepair(lines){
+  const running=lines.filter(l=>!/^(?:table|figure|image|formula|equation|math)$/i.test(l.type))
+  const pairs=text=>text.matchAll(/\b(\p{L}{2,})-(\p{L}{2,})\b/gu)
+  const text=running.map(l=>l.text).join("\n")
+  const found=new Map()  // joined spelling -> length of the first half, and how often each spelling occurs
+  for(const m of pairs(text)){
+    const key=(m[1]+m[2]).toLowerCase(),entry=found.get(key)||{cut:0,split:0,joined:0}
+    entry.cut=m[1].length;entry.split++
+    found.set(key,entry)
+  }
+  for(const m of text.matchAll(/(?<![\p{L}-])\p{L}{4,}(?![\p{L}-])/gu)){
+    const entry=found.get(m[0].toLowerCase())
+    if(entry)entry.joined++
+  }
+  const isWord=entry=>entry.joined>=3*entry.split
+  const hyphenate=(s,cutOf)=>s.replace(/\b\p{L}{4,}\b/gu,w=>{
+    const cut=cutOf(w.toLowerCase())
     return cut?w.slice(0,cut)+"-"+w.slice(cut):w
-  }):s
+  })
+  // Up to 1.0.3 any hyphenated spelling won, table cells included. Saved progress may identify
+  // a sentence by that text.
+  const old=new Map()
+  for(const m of pairs(lines.map(l=>l.text).join("\n")))old.set((m[1]+m[2]).toLowerCase(),m[1].length)
+  return {
+    repair:s=>found.size?hyphenate(s,key=>{const e=found.get(key);return e&&!isWord(e)?e.cut:0})
+      .replace(/(?<![\p{L}-])(\p{L}{2,})-(\p{L}{2,})(?![\p{L}-])/gu,(w,a,b)=>{
+        const e=found.get((a+b).toLowerCase())
+        return e&&isWord(e)?a+b:w
+      }):s,
+    former:s=>old.size?hyphenate(s,key=>old.get(key)):s
+  }
 }
 const headKey=text=>text.toLowerCase().replace(/[^a-z]+/g,"")
 // outline: [{title,level,index}] from the PDF's bookmarks, where index is the heading's block.
@@ -100,7 +126,7 @@ function parsePaper(raw,blocks=[],keepCitations=false,outline=[]){
     }
     lines=pages.flatMap((p,i)=>p.split("\n").filter(t=>t.trim()).map(text=>({text:text.trim(),pageHint:pages.length>1?i:null})))
   }
-  const repair=compoundRepair(lines.map(l=>l.text).join("\n"))
+  const {repair,former}=compoundRepair(lines)
   // Running heads and footers repeat on many pages, with a changing page number or year.
   const repeated=new Map()
   for(const {text,type,page:blockPage,pageHint} of lines){
@@ -122,7 +148,13 @@ function parsePaper(raw,blocks=[],keepCitations=false,outline=[]){
       // Inline list markers ("are: 1. The grouts") would otherwise become sentences of their own.
       const text=cleanProse(repair(part.text),keepCitations).replace(/(^|[a-z][.:;]|[.:;]\s+)(?<!\b(?:[Ff]igs?|[Ee]qs?|[Nn]os?|[Rr]efs?|[Ss]ec|[Tt]ab|[Vv]ol|pp?|ch|al)\.\s*)\(?\d{1,2}[.)]\s+(?=[A-Z])/g,"$1 ").replace(/\s+/g," ").trim()
       para++
-      for(const sentence of splitPaper(text))rows.push({text:sentence,page:part.page,label:part.label,section:name,sec:sections.length,para})
+      for(const sentence of splitPaper(text)){
+        // A citation left on its own ("[18].") is not a sentence.
+        if(/^[\s\d[\],;.-]+$/.test(sentence))continue
+        const row={text:sentence,page:part.page,label:part.label,section:name,sec:sections.length,para},was=former(sentence)
+        if(was!==sentence)row.was=was
+        rows.push(row)
+      }
     }
     if(rows.length){
       if(heading0.section==null){heading0.section=sections.length;if(!headings.includes(heading0))headings.push(heading0)}
