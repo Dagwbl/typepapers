@@ -27,7 +27,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
-import {pauseBefore} from './passage.mjs'
+import {pauseBefore,upcoming} from './passage.mjs'
 import Settings from './Settings.vue'
 import ReadingPanel from './ReadingPanel.vue'
 import {DEFAULTS,loadSettings,addRules,removeRule,readingLayout,sidePanels} from './settings.mjs'
@@ -544,12 +544,12 @@ function queueSave(){
   timer=setTimeout(savePracticeData,250)
 }
 watch([typed,index,attempts,mask,concise,info],queueSave,{flush:'post'})
-// Natural voices take a few seconds per sentence. Prepare the current and next
-// sentence while the reader types, so playback starts at once.
+// Natural voices take a few seconds per sentence. Prepare the current one and
+// the next half minute of speech while the reader types, so playback starts at once.
 watch(()=>options.voice,voice=>warmUp(voice),{immediate:true})
 watch([index,sentences,()=>options.voice,()=>options.articleSoundSpeed,()=>options.articleSound,reading],()=>{
   // Read-aloud prepares its own sentences.
-  if(options.articleSound&&!reading.value)prepare([target.value,sentences.value[index.value+1]].map(t=>t&&speakable(t)),options.voice,options.articleSoundSpeed,true)
+  if(options.articleSound&&!reading.value)prepare([target.value,...nextSentences()].map(t=>t&&speakable(t)),options.voice,options.articleSoundSpeed,true)
 })
 window.addEventListener('pagehide',()=>{savePracticeData();syncNote()})
 function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
@@ -665,9 +665,11 @@ defineExpose({pickSection,suspendPractice,configure,stopAudio,setTitle,showError
 function focus(){
   if(!document.querySelector('dialog[open]')) input.value?.focus({preventScroll:true})
 }
+// Sentences to have ready while this one is typed: about half a minute of speech, at least two.
+function nextSentences(){return upcoming(i=>sentences.value[i],index.value+1,options.articleSoundSpeed)}
 function play(handle=true){
   announced=true
-  playSentenceAudio({sentence:target.value,handle,next:sentences.value[index.value+1]})
+  playSentenceAudio({sentence:target.value,handle,next:nextSentences()})
 }
 function replay(){play();focus()}
 function stopAudio(){reader.end();stop();announced=false;last=0}
