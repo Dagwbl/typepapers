@@ -6,12 +6,12 @@
 
 **Learn academic writing by typing out the papers you already read.**
 
-A Zotero 10 plugin that turns any PDF into a sentence-by-sentence typing exercise,<br>
+A plugin for Zotero 10 and 11 that turns any PDF into a sentence-by-sentence typing exercise,<br>
 then helps you keep the words, phrases, and sentence patterns you meet along the way.
 
 [![Latest release](https://img.shields.io/github/v/release/Dagwbl/typepapers?label=release&color=4166de)](https://github.com/Dagwbl/typepapers/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/Dagwbl/typepapers/build.yml?branch=main&label=build)](https://github.com/Dagwbl/typepapers/actions/workflows/build.yml)
-[![Zotero 10](https://img.shields.io/badge/Zotero-10-cc2936)](https://www.zotero.org/)
+[![Zotero 10 and 11](https://img.shields.io/badge/Zotero-10%20%7C%2011-cc2936)](https://www.zotero.org/)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 [Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Shortcuts](#keyboard-shortcuts) · [Privacy](#your-data-and-privacy)
@@ -229,7 +229,7 @@ Your operating system's own shortcuts may take priority.
 - PDF text extraction is heuristic. Reading order, headings, equations, tables, captions, and citations can confuse it, and some real text may be dropped. Use **Edit text** to correct a passage.
 - Scanned PDFs need OCR first, or you can paste the text into the editor.
 - Pattern detection and sentence analysis use local rules and can miss or misclassify sentences.
-- Tested with Zotero 10.0.11 on Windows.
+- Tested with Zotero 10.0.11 on Windows and Linux, and with Zotero 11.0 on Linux.
 
 ## Development
 

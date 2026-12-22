@@ -8,7 +8,7 @@
     "id": "typepapers@typepapers.local",
     "update_url": "https://github.com/Dagwbl/typepapers/releases/latest/download/updates.json",
     "strict_min_version": "10.0",
-    "strict_max_version": "10.*"
+    "strict_max_version": "11.*"
   }}
 }
 

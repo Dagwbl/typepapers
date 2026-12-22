@@ -2,7 +2,8 @@
 // TypeWords offers JSON export and import of its local data; Type Papers keeps
 // data in Zotero preferences and per-library journal files, so a backup holds both.
 const BACKUP_FORMAT = 1;
-const PREF_ROOT = "extensions.zotero.typepapers.";
+// Used by bootstrap.js: loadSubScript shares only var and function declarations.
+var PREF_ROOT = "extensions.zotero.typepapers.";
 const JOURNAL_GROUPS = ["entries", "history", "goals", "sessions", "drafts"];
 const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 
