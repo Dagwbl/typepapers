@@ -1136,6 +1136,6 @@ function apply(){
     <p v-if="!results.length">No matches</p>
   </div>
 </dialog>
-<Settings ref="settings" :options="options" :voices="voices" :voice-status="naturalStatus" :audio-error="audioError" :speaking="speaking" :can-listen="!!target"
+<Settings ref="settings" :options="options" :voices="voices" :voice-status="naturalStatus" :audio-error="audioError" :speaking="speaking" :can-listen="!!target" :sentences="sentences"
   :backup="bridge.backup" :before-backup="savePracticeData" @open="stop()" @reading="toggleReadingPanel(true)" @listen="play()" @stop="stop()" @close="focus();positionSentence()"/>
 </template>

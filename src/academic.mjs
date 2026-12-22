@@ -2,6 +2,8 @@
 import {speedOf,accuracyOf} from './study.mjs'
 const rules=[
  ['references',/\[(?:\d+[\s,;–-]*)+\]|\b(?:fig(?:ure)?s?|tables?|eq(?:uation)?s?)\.?\s*\d+[a-z]?(?:\([a-z]\))?(?:\s*[-–—]\s*(?:\d+[a-z]?|[a-z]|\([a-z]\)))?|\((?:[\p{L}.'’& -]+,\s*)?\d{4}[a-z]?(?:;\s*[\p{L}.'’& -]+,\s*\d{4}[a-z]?)*\)/giu],
+ // Not brackets attached to a word, as in Al(OH)3.
+ ['bracketed',/(?<![\p{L}\p{N}])(?:\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\])/gu],
  ['links',/(?:https?:\/\/|www\.|(?:doi:\s*)?10\.\d{4,9}\/)\S*?[\w/](?=[.,;:!?)]*(?:\s|$))/gi],
  ['math',/\$[^$\n]+\$|\b[a-zα-ω]\s*(?:[<>=≤≥≈±]+)\s*[-+]?(?:\d*\.?\d+|[a-zα-ω])(?:\s*[+*/−-]\s*[\w.]+)*/gi],
  ['numbers',/(?<![\p{L}\d-])[-+−]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?(?:\s*(?:±|[-–—])\s*[-+]?\d+(?:[.,]\d+)*(?:[%°]|[eE][+-]?\d+)?)?(?![\p{L}\d])/gu],
@@ -19,16 +21,40 @@ const symbols=[
 export const SYMBOLS=symbols.map(([name])=>name)
 // Text as a keyboard types it, the way extraction stores a paper's sentences.
 export const plain=text=>text.normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—−]/g,'-')
-// The reader's own list: a run of symbols such as "()%" adds each symbol, and text adds whole words or phrases.
+// The reader's own list: a run of symbols such as "()%" adds each symbol, text adds whole words or phrases,
+// and /…/ is one regular expression.
+const pattern=/^\/(.+)\/([imsu]*)$/s
 export function skipEntries(text){
-  const clean=plain(text).trim().replace(/\s+/g,' ')
-  return /[\p{L}\p{N}]/u.test(clean)?clean.split(/,(?:\s|$)/).map(s=>s.trim()).filter(Boolean):Array.from(clean.replace(/ /g,''))
+  const clean=plain(text).trim()
+  if(pattern.test(clean))return [clean]
+  return /[\p{L}\p{N}]/u.test(clean)?clean.replace(/\s+/g,' ').split(/,(?:\s|$)/).map(s=>s.trim()).filter(Boolean):Array.from(clean.replace(/\s/g,''))
 }
-// "MPa" also matches in "40MPa", but never inside a longer word.
-function entryRule(entry){
+// "MPa" also matches in "40MPa", but never inside a longer word. Throws on a regular expression with an error.
+export function entryRule(entry){
+  const own=entry.match(pattern)
+  if(own){
+    const flags='g'+own[2].replace('u','')
+    // Unicode rules allow \p{L}, but reject harmless escapes such as \-.
+    try{return new RegExp(own[1],flags+'u')}catch{return new RegExp(own[1],flags)}
+  }
   const before=/^\p{L}/u.test(entry)?'(?<!\\p{L})':/^\p{N}/u.test(entry)?'(?<![\\p{L}\\p{N}])':''
   const after=/[\p{L}\p{N}]$/u.test(entry)?'(?![\\p{L}\\p{N}])':''
   return new RegExp(before+entry.replace(/[\\^$.*+?()[\]{}|\/]/g,'\\$&')+after,'gu')
+}
+function entryRanges(entry,text){
+  try{return Array.from(text.matchAll(entryRule(entry))).filter(m=>m[0]).map(m=>[m.index,m.index+m[0].length])}
+  catch{return []}
+}
+// What new entries would fill in: how many places in these sentences, with a few examples.
+export function skipPreview(entries,sentences){
+  try{entries.forEach(entryRule)}catch(e){return {error:e.message.replace(/^.*\/[a-z]*: /s,''),count:0,examples:[]}}
+  const found=new Set(),start=Date.now()
+  let count=0
+  for(const text of sentences){
+    for(const entry of entries)for(const [a,b] of entryRanges(entry,text)){count++;if(found.size<4)found.add(text.slice(a,b))}
+    if(Date.now()-start>500)return {error:'it is too slow',count:0,examples:[]}
+  }
+  return {count,examples:[...found]}
 }
 // Widen a match so removing it leaves one space: "steel [4]." -> "steel." and "steel [4] and" -> "steel and".
 function widen(text,index,length){
@@ -107,7 +133,7 @@ export function spans(text,settings){
     for(const m of text.matchAll(re))ranges.push(widen(text,m.index,m[0].length))
   }
   for(const [name,re] of symbols)if(settings[name])for(const m of text.matchAll(re))ranges.push([m.index,m.index+m[0].length])
-  for(const entry of settings.skipAlso||[])if(entry)for(const m of text.matchAll(entryRule(entry)))ranges.push([m.index,m.index+m[0].length])
+  for(const entry of settings.skipAlso||[])ranges.push(...entryRanges(entry,text))
   // Neighbours join first, so "(Fig. 3) shows" leaves one space to type, not two.
   const result=merge(merge(ranges).map(([a,b])=>text[b-1]===' '||a&&text[a-1]!==' '?[a,b]:
     text[b]===' '?[a,b+1]:a&&/^(?:$|[.,;:!?)\]]+(?:\s|$))/.test(text.slice(b))?[a-1,b]:[a,b]))

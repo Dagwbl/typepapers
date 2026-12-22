@@ -3,11 +3,11 @@ import {ref,computed,nextTick} from 'vue'
 import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,Square,Minus,Plus,Check,ChevronRight,Download,Upload} from 'lucide-vue-next'
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
-import {skipEntries} from './academic.mjs'
+import {skipEntries,skipPreview} from './academic.mjs'
 import {FILLS,SYMBOL_FILLS,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
-const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,backup:Object,beforeBackup:Function})
+const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
 const pages=[['typing','Typing',Keyboard],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw]]
 const panel=ref(),body=ref(),page=ref('typing')
@@ -16,7 +16,10 @@ const reading=computed({get:()=>autoRead.get(props.options),set:v=>autoRead.set(
 const sounds=computed({get:()=>typingSounds.get(props.options),set:v=>typingSounds.set(props.options,v)})
 const sample=computed(()=>sampleParts(props.options))
 const entry=ref('')
+const preview=computed(()=>entry.value.trim()?skipPreview(skipEntries(entry.value),props.sentences||[]):null)
+const shorten=s=>s.length>40?s.slice(0,39)+'…':s
 function addSkips(){
+  if(!preview.value||preview.value.error)return
   const list=props.options.skipAlso
   props.options.skipAlso=[...new Set([...list,...skipEntries(entry.value)])]
   entry.value=''
@@ -97,11 +100,16 @@ defineExpose({open})
             </div>
           </div>
           <div class="pref pref-stack">
-            <span class="pref-text"><label for="skip-entry" class="pref-name">Your own list</label><small id="skip-hint">Add symbols like %, or whole words and phrases like MPa. Capitals must match. You can also right-click a word in the paper.</small></span>
+            <span class="pref-text"><label for="skip-entry" class="pref-name">Your own list</label><small id="skip-hint">Add symbols like %, or whole words and phrases like MPa. Capitals must match. For a pattern, write a regular expression between slashes, such as <code>/\d+ days?/</code>. You can also right-click a word in the paper.</small></span>
             <div class="chips">
               <button v-for="text in options.skipAlso" :key="text" class="own" aria-pressed="true" :title="'Remove '+text" :aria-label="'Remove '+text" @click="removeSkip(text)">{{text}}<X/></button>
-              <form class="skip-add" @submit.prevent="addSkips"><input id="skip-entry" v-model="entry" maxlength="60" placeholder="%, MPa, et al." aria-describedby="skip-hint" autocomplete="off" spellcheck="false"><button class="secondary" :disabled="!entry.trim()">Add</button></form>
+              <form class="skip-add" @submit.prevent="addSkips"><input id="skip-entry" v-model="entry" maxlength="300" :aria-invalid="!!preview?.error" placeholder="%, MPa or /regex/" aria-describedby="skip-hint" autocomplete="off" spellcheck="false"><button class="secondary" :disabled="!preview||!!preview.error">Add</button></form>
             </div>
+            <small v-if="preview" class="skip-preview" role="status">
+              <span v-if="preview.error" class="error">This pattern does not work: {{preview.error}}.</span>
+              <template v-else-if="preview.count">Fills in {{preview.count}} {{preview.count===1?'place':'places'}} in this text: <span v-for="(text,i) in preview.examples" :key="i"><q>{{shorten(text)}}</q>{{i<preview.examples.length-1?', ':''}}</span></template>
+              <template v-else>Nothing in this text matches yet.</template>
+            </small>
           </div>
           <div class="pref-sample"><p><span v-for="(p,i) in sample" :key="i" :class="{filled:p.filled}">{{p.text}}</span></p><small>Example. Grey text is filled in for you.</small></div>
           <SettingRow toggle title="Hide citation markers" hint="Removes [12] and (Smith et al., 2020). A citation the sentence needs, as in “shown in [4]”, becomes a small superscript you do not type." v-model="options.hideCitations"/>

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {onTyping,del} from '../src/typing.mjs'
-import {SYMBOLS,spans,skipEntries} from '../src/academic.mjs'
+import {SYMBOLS,spans,skipEntries,skipPreview} from '../src/academic.mjs'
 
 const all=Object.fromEntries(SYMBOLS.map(name=>[name,true]))
 
@@ -82,4 +82,28 @@ test('typing a filled symbol out of habit is not a mistake', () => {
   assert.deepEqual(enter('mix (type A) lost 25% of','mix (type A) lost 25% of',{brackets:true,signs:true}),{input:'mix (type A) lost 25% of',errors:[]})
   assert.equal(onTyping('mix (type','mix (','%',{brackets:true}).wrong,'%')
   assert.equal(onTyping('mix type','mix ','(',{brackets:true}).wrong,'(')
+})
+
+test('text in brackets is skipped whole, but not inside a word', () => {
+  for(const [text,keys] of [
+    ['Perlite (EP) fell (by volume), and rose.','Perlite fell, and rose.'],['It grew (see (a) and b) fast.','It grew fast.'],
+    ['Mix [type A] with Al(OH)3 now.','Mix with Al(OH)3 now.'],['It rose (twice).','It rose.'],['An (open one.','An (open one.']
+  ])assert.deepEqual(enter(text,keys,{bracketed:true}),{input:text,errors:[]},text)
+})
+test('regular expressions between slashes', () => {
+  const skip=(text,keys,...skipAlso)=>assert.deepEqual(enter(text,keys,{skipAlso}),{input:text,errors:[]},text)
+  skip('Cured (in water) for 28 days here.','Cured for here.','/\\([^)]*\\)/','/\\d+ days?/')
+  skip('The MIX set.','The set.','/mix/i')
+  skip('A well-known mix.','A wellknown mix.','/\\-/')
+  skip('The β phase.','The phase.','/\\p{Script=Greek}/')
+  assert.deepEqual(skipEntries(' /a, b|(c)/i '),['/a, b|(c)/i'])
+  assert.deepEqual(skipEntries('/'),['/'])
+  // An error, an empty match or a match of everything leaves the sentence to type.
+  for(const bad of ['/(/','/x*/','/.*/'])assert.deepEqual(spans('One two.',{skipAlso:[bad]}),[],bad)
+})
+test('the preview counts matches and explains a broken pattern', () => {
+  const text=['Cured for 7 days.','Cured for 28 days, then 7 days.']
+  assert.deepEqual(skipPreview(['/\\d+ days/'],text),{count:3,examples:['7 days','28 days']})
+  assert.equal(skipPreview(['MPa'],text).count,0)
+  assert.match(skipPreview(['/(/'],text).error,/^\S.*group$/i)
 })

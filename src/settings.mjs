@@ -4,7 +4,7 @@ import {spans,citations,SYMBOLS} from './academic.mjs'
 
 export const DEFAULTS=Object.freeze({language:'zh-CN',articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',
-  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,skipAlso:Object.freeze([]),skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
+  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,stopOnError:false,bracketed:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,skipAlso:Object.freeze([]),skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'slate',layout:3})
 
 // Saved choices from the profile, keeping only values of the expected type.
 export function loadSettings(options,values){
@@ -62,6 +62,7 @@ export function readingLayout(o){
 export const FILLS=[
   ['numbers','Numbers','18.5%'],
   ['references','References','Fig. 3, [12]'],
+  ['bracketed','Text in brackets','(by volume)'],
   ['links','Links','DOIs, URLs'],
   ['math','Equations','w = 0.4'],
   ['abbreviations','Abbreviations','XRD']
