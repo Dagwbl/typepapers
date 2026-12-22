@@ -17,8 +17,8 @@ const isMoveBottom = computed(() => {
 </script>
 
 <template>
-  <span class="word-space wrong" v-if="isWrong"></span>
-  <span v-bind="$attrs" v-else>
+  <span class="gap" v-if="isWrong"><span class="word-space wrong"></span></span>
+  <span class="gap" v-else>
     <span class="word-space wait"
           :class="[
            isWait ? 'opacity-100':' opacity-0',

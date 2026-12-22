@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {DEFAULTS,SAMPLE,FILLS,autoRead,typingSounds,resetSettings,sampleParts} from '../src/settings.mjs'
+import {DEFAULTS,SAMPLE,FILLS,autoRead,typingSounds,resetSettings,sampleParts,readingLayout} from '../src/settings.mjs'
 
 test('one automatic reading choice maps to the two stored switches',()=>{
   const o={...DEFAULTS}
@@ -26,4 +26,10 @@ test('every fill option changes the sample sentence',()=>{
 })
 test('hidden citations disappear from the sample',()=>{
   assert.ok(!sampleParts(DEFAULTS).map(p=>p.text).join('').includes('[12]'))
+})
+test('reading layout turns stored choices into page classes and variables',()=>{
+  const l=readingLayout({...DEFAULTS,align:'justify',sentenceFlow:true,lineSpacing:1.8,textWidth:900})
+  assert.deepEqual(l.class,{serif:false,justify:true,flow:true})
+  assert.equal(l.style['--leading'],1.8)
+  assert.equal(l.style['--measure'],'900px')
 })

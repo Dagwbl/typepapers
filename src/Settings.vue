@@ -3,7 +3,7 @@ import {ref,computed,nextTick} from 'vue'
 import {X,Keyboard,Type,Volume2,BookA,RefreshCw,Square,Minus,Plus,Check,Download,Upload} from 'lucide-vue-next'
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
-import {FILLS,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
+import {FILLS,autoRead,typingSounds,readingLayout,resetSettings,sampleParts} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,backup:Object,beforeBackup:Function})
@@ -13,6 +13,13 @@ const panel=ref(),body=ref(),page=ref('typing')
 const pageName=computed(()=>pages.find(p=>p[0]===page.value)[1])
 const reading=computed({get:()=>autoRead.get(props.options),set:v=>autoRead.set(props.options,v)})
 const sounds=computed({get:()=>typingSounds.get(props.options),set:v=>typingSounds.set(props.options,v)})
+const layout=computed(()=>readingLayout(props.options))
+// The page is wider than this window, so the preview shows text width in proportion.
+const previewStyle=computed(()=>({...layout.value.style,'--preview-measure':Math.round(props.options.textWidth/10)+'%'}))
+const PREVIEW=[
+  ['Deep mines are hot.','Heat flows from the rock into the airway, so cooling the air uses a lot of energy.'],
+  ['An insulating mortar slows this flow.','Expanded perlite makes the mortar lighter, and it conducts less heat.']
+]
 const sample=computed(()=>sampleParts(props.options))
 function show(name){page.value=name;nextTick(()=>{if(body.value)body.value.scrollTop=0})}
 function open(name){
@@ -61,6 +68,13 @@ defineExpose({open})
   </nav>
   <section class="prefs-main">
     <header><h3>{{pageName}}</h3><button title="Close settings" aria-label="Close settings" @click="panel.close()"><X/></button></header>
+    <div v-if="page==='appearance'" class="prefs-preview" :class="layout.class" :style="previewStyle" role="img" aria-label="Preview of the practice page">
+      <article><div class="section">
+        <div v-for="(para,p) in PREVIEW" :key="p" class="para">
+          <template v-for="(text,i) in para" :key="i"><div class="line" :class="!p&&i===1?'sentence':['context',{typed:!p&&!i}]"><span class="ln" :data-n="p*2+i+1"></span><template v-if="!p&&i===1"><span class="input-right">{{text.slice(0,16)}}</span>{{text.slice(16)}}</template><template v-else>{{text}}</template></div>{{' '}}</template>
+        </div>
+      </div></article>
+    </div>
     <div ref="body" id="prefs-page" class="prefs-body" role="tabpanel" :aria-labelledby="'prefs-tab-'+page">
 
       <template v-if="page==='typing'">
@@ -90,10 +104,22 @@ defineExpose({open})
 
       <template v-else-if="page==='appearance'">
         <div class="pref-group">
-          <div class="pref-sample pref-page" :class="{serif:options.serif}"><p :style="{fontSize:options.size+'px'}">Calcined clay lowers the clinker content of cement without reducing its strength.</p></div>
           <SettingRow title="Text size"><input type="range" aria-label="Text size" min="16" max="32" v-model.number="options.size"><output>{{options.size}} px</output></SettingRow>
           <SettingRow title="Typeface"><SegmentedControl label="Typeface" v-model="options.serif" :choices="[[false,'Sans serif'],[true,'Serif']]"/></SettingRow>
         </div>
+        <h4>Spacing</h4>
+        <div class="pref-group">
+          <SettingRow title="Line spacing"><input type="range" aria-label="Line spacing" min="1.2" max="2.4" step=".1" v-model.number="options.lineSpacing"><output>{{options.lineSpacing}}</output></SettingRow>
+          <SettingRow title="Paragraph spacing"><input type="range" aria-label="Paragraph spacing" min="0" max="3" step=".25" v-model.number="options.paragraphGap"><output>{{Math.round(options.paragraphGap*options.size)}} px</output></SettingRow>
+          <SettingRow v-if="!options.sentenceFlow" title="Sentence spacing"><input type="range" aria-label="Sentence spacing" min="0" max="1.5" step=".06" v-model.number="options.sentenceGap"><output>{{Math.round(options.sentenceGap*options.size)}} px</output></SettingRow>
+        </div>
+        <h4>Layout</h4>
+        <div class="pref-group">
+          <SettingRow title="Sentences" :hint="options.sentenceFlow?'Sentences run on, as in the paper.':'Each sentence starts on a new line, with its number.'"><SegmentedControl label="Sentences" v-model="options.sentenceFlow" :choices="[[false,'One per line'],[true,'Paragraph']]"/></SettingRow>
+          <SettingRow title="Alignment"><SegmentedControl label="Alignment" v-model="options.align" :choices="[['left','Left'],['justify','Justified']]"/></SettingRow>
+          <SettingRow title="Text width" hint="Sets where lines wrap."><input type="range" aria-label="Text width" min="560" max="1100" step="10" v-model.number="options.textWidth"><output>{{options.textWidth}} px</output></SettingRow>
+        </div>
+        <h4>Color</h4>
         <div class="pref-group">
           <SettingRow title="Theme"><SegmentedControl label="Theme" v-model="options.theme" :choices="[['system','System'],['light','Light'],['dark','Dark']]"/></SettingRow>
         </div>
