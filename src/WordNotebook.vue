@@ -27,7 +27,8 @@ const counts=computed(()=>({
   phrase:entries.value.filter(e=>e.status===status.value&&e.kind==='phrase').length,
   active:active.value.length,
   mastered:entries.value.filter(e=>e.status==='mastered').length,
-  ignored:entries.value.filter(e=>e.status==='ignored').length
+  ignored:entries.value.filter(e=>e.status==='ignored').length,
+  pending:entries.value.filter(e=>e.status==='pending').length
 }))
 let generation=0
 async function load(){
@@ -98,11 +99,13 @@ const sourceCards=computed(()=>{
   return [...seen.values()]
 })
 function setStatus(e,next){
-  const lib=props.library
-  lib.rate(e.key,next,next==='active'?{...e.state,due:Date.now()}:e.state)
+  const lib=props.library,adding=e.status==='pending'&&next==='active'
+  // A word added by hand stays in the notebook whatever its counts (saved).
+  lib.rate(e.key,next,next==='active'?{...e.state,due:Date.now()}:e.state,adding?{saved:true}:undefined)
   e.status=next
+  if(adding)e.saved=e.qualifies=true
   if(next==='active')e.state={...e.state,due:Date.now()}
-  emit('flash',next==='mastered'?'Marked as mastered':next==='ignored'?'Hidden from the notebook':'Moved back to learning')
+  emit('flash',adding?'Added to the notebook':next==='mastered'?'Marked as mastered':next==='ignored'?'Hidden from the notebook':'Moved back to learning')
 }
 function practice(items,scheduled=false){
   if(!items.length)return
@@ -157,10 +160,11 @@ defineExpose({open})
     </div>
     <label class="nb-search"><Search/><input type="search" v-model="query" placeholder="Search words" aria-label="Search words"></label>
     <select v-model="sort" aria-label="Sort"><option value="recent">Newest first</option><option value="due">Due first</option><option value="errors">Most mistakes</option><option value="alpha">A to Z</option></select>
-    <select v-model="status" aria-label="Status"><option value="active">Learning · {{counts.active}}</option><option value="mastered">Mastered · {{counts.mastered}}</option><option value="ignored">Hidden · {{counts.ignored}}</option></select>
+    <select v-model="status" aria-label="Status"><option value="active">Learning · {{counts.active}}</option><option value="mastered">Mastered · {{counts.mastered}}</option><option value="ignored">Hidden · {{counts.ignored}}</option><option value="pending">Not added yet · {{counts.pending}}</option></select>
     <label class="nb-check"><input type="checkbox" v-model="paperOnly">This paper</label>
   </div>
   <p v-if="problem" class="error nb-problem" role="alert">{{problem}}</p>
+  <p v-if="status==='pending'" class="nb-hint">Words with fewer than {{threshold}} separate mistakes. They join by themselves when they reach {{threshold}}, or add one now.</p>
   <div class="nb-body">
     <div ref="listEl" class="nb-list" role="listbox" aria-label="Words" tabindex="0">
       <button v-for="e in shown" :key="e.key" role="option" :aria-selected="e.key===selectedKey" class="nb-row" @click="selectedKey=e.key">
@@ -194,6 +198,7 @@ defineExpose({open})
         <span v-if="defs[selected.key]?.lemma">from <b>{{defs[selected.key].lemma}}</b></span>
         <span v-if="selected.kind==='phrase'" class="nb-chip">Collocation</span>
         <span v-if="selected.errors" class="nb-chip warn"><Keyboard/>Mistyped {{plural(selected.errors,'time')}}</span>
+        <span v-else-if="selected.status==='pending'&&selected.keys&&!selected.missed" class="nb-chip">{{plural(selected.keys,'wrong key')}}, counted the old way</span>
         <span v-if="selected.missed" class="nb-chip spoken"><Mic/>Not heard {{plural(selected.missed,'time')}} when spoken</span>
         <span v-if="selected.saved&&!selected.errors&&!selected.missed&&!selected.marks" class="nb-chip">Added by you</span>
         <span v-if="selected.marks" class="nb-chip"><i class="nb-dot" :style="{backgroundColor:color}"></i>Highlighted{{selected.papers>1?' in '+selected.papers+' papers':''}}</span>
@@ -222,10 +227,11 @@ defineExpose({open})
         </footer>
       </div>
       <footer class="nb-foot">
-        <small><RefreshCw/>{{selected.status==='active'?relativeDue(selected.state?.due,now):selected.status==='mastered'?'Mastered':'Hidden'}} · {{plural(selected.state?.reviews||0,'review')}}</small>
+        <small><RefreshCw/>{{selected.status==='active'?relativeDue(selected.state?.due,now):selected.status==='mastered'?'Mastered':selected.status==='pending'?'Not in the notebook yet':'Hidden'}} · {{plural(selected.state?.reviews||0,'review')}}</small>
         <span>
           <button @click="practice([selected])">Practice</button>
           <button v-if="selected.status==='active'" @click="setStatus(selected,'mastered')"><Check/>Mastered</button>
+          <button v-else-if="selected.status==='pending'" class="primary" @click="setStatus(selected,'active')"><BookA/>Add to notebook</button>
           <button v-else @click="setStatus(selected,'active')"><Undo2/>Learn again</button>
           <button v-if="selected.status!=='ignored'" title="Hide this word. Zotero highlights stay unchanged." @click="setStatus(selected,'ignored')"><EyeOff/>Hide</button>
         </span>

@@ -24,8 +24,9 @@ test('the notebook keeps words mistyped often enough and merges grey highlights'
   ]
   const states={'shed light on':{status:'mastered',state:{reviews:2}}}
   const book=buildNotebook({typed,marks,threshold:3,state:k=>states[k]||null})
-  const by=Object.fromEntries(book.map(e=>[e.key,e]))
+  const by=Object.fromEntries(book.filter(e=>e.status!=='pending').map(e=>[e.key,e]))
   assert.deepEqual(Object.keys(by).sort(),['clinker','hydration','shed light on'])
+  assert.deepEqual(view(book,{status:'pending'}).map(e=>e.key),['the'])
   assert.equal(by.hydration.errors,4)
   assert.equal(by.hydration.marks,2)
   assert.equal(by.hydration.papers,3)
@@ -71,8 +72,12 @@ test('mistakes count by occasion, and misspoken words have their own reason',()=
     {word:'sorptivity',errors:4,slips:3,missed:1,last:4,status:'active',state:{},sources:[{pdf:'A',title:'A'}]}
   ]
   const book=buildNotebook({typed,threshold:3})
-  const by=Object.fromEntries(book.map(e=>[e.key,e]))
+  const by=Object.fromEntries(book.filter(e=>e.status!=='pending').map(e=>[e.key,e]))
   assert.deepEqual(Object.keys(by).sort(),['sorptivity','volumetric'])
+  // Words below the threshold wait outside the notebook; adding one by hand brings it in.
+  assert.deepEqual(view(book,{status:'pending',sort:'alpha'}).map(e=>e.key),['content','grout'])
+  const added=buildNotebook({typed,threshold:3,state:k=>k==='content'?{status:'active',state:{},saved:true}:null})
+  assert.equal(added.find(e=>e.key==='content').status,'active')
   assert.equal(by.volumetric.errors,0)
   assert.equal(by.volumetric.missed,3)
   assert.equal(by.sorptivity.errors,3)

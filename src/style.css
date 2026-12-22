@@ -149,8 +149,6 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .article-content .section .line.spoken,.article-content .section .line.spoken .ln::before{color:var(--spoken-done);opacity:1}
 .article-content .section .line.reading,.article-content .section .line.reading .ln::before{color:var(--spoken);opacity:1}
 .reading-mode .line.context{cursor:pointer}
-.mistakes .study-tabs button{text-transform:capitalize}
-.mistakes .study-line input{max-width:100%}
 .mx-context-menu{font:14px var(--ui);border-radius:12px}
 .mx-context-menu .mx-context-menu-item{padding:7px 12px}
 .paper-item{display:flex;align-items:center;width:100%;text-align:left;gap:14px;border-bottom:1px solid var(--line);padding:14px 8px}
@@ -657,3 +655,4 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .say-field9{display:flex;gap:8px;align-items:stretch}
 .say-field9 textarea{flex:1;resize:none;font-size:17px}
 .say-field9 .mic9{border:1px solid var(--line);color:var(--accent);padding:0 16px}
+.nb-hint{margin:10px 24px 0;font-size:13px}
