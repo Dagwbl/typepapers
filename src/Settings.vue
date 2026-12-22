@@ -7,7 +7,7 @@ import {skipEntries,skipPreview,entryKind} from './academic.mjs'
 import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {LINKS,PAY_CODES} from './about.mjs'
-import {NATURAL_VOICES,NATURAL_PREFIX} from './natural.js'
+import {NATURAL_VOICES,NATURAL_PREFIX,naturalDownloading} from './natural.js'
 import {WORD_VOICES} from './youdao.mjs'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,about:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
@@ -140,14 +140,14 @@ defineExpose({open})
       <template v-else-if="page==='speech'">
         <div class="pref-group">
           <SettingRow title="Voice" class="pref-voice">
-            <template #hint><span v-if="audioError" class="error" role="status">{{audioError}}</span><span v-else-if="voiceStatus" role="status">{{voiceStatus}}</span><template v-else>Natural voices download about 90 MB once, then work offline.</template></template>
+            <template #hint><span v-if="audioError" class="error" role="status">{{audioError}}</span><span v-else-if="voiceStatus" role="status">{{voiceStatus}}<template v-if="naturalDownloading&&voices.length">. The system voice reads until then.</template></span><template v-else>Natural voices download about 90 MB once, then work offline.</template></template>
             <select aria-label="Voice" v-model="options.voice">
+              <optgroup label="Natural voices (Kokoro)">
+                <option v-for="[id,name] in NATURAL_VOICES" :key="id" :value="NATURAL_PREFIX+id">{{name}}</option>
+              </optgroup>
               <optgroup label="System voices">
                 <option value="">Automatic English</option>
                 <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{v.name}}</option>
-              </optgroup>
-              <optgroup label="Natural voices (Kokoro)">
-                <option v-for="[id,name] in NATURAL_VOICES" :key="id" :value="NATURAL_PREFIX+id">{{name}}</option>
               </optgroup>
             </select>
             <button class="secondary" :disabled="!canListen" title="Hear the current sentence" @click="speaking?emit('stop'):emit('listen')"><Square v-if="speaking"/><Volume2 v-else/>{{speaking?'Stop':'Listen'}}</button>
