@@ -109,22 +109,35 @@ Each entry shows the pronunciation and meanings from the offline dictionary, the
 
 ## Learn writing patterns
 
-Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**. ### Practice one pattern
+Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**.
+
+### Practice one pattern
 
 Good papers reuse the same sentence frames: *While [A] improves [B], it comes at the cost of [C].* Press **Alt + I** when you like a sentence, also right after you have typed it, and make its frame your own in three short steps.
 
-1. **Pattern.** Type Papers suggests which words belong to the frame and turns the ideas into blanks. Click a word to change that. **Enter** saves the pattern, and **Save for later** saves it and takes you back to the paper.
-2. **Rebuild.** The sentence is gone and only its ideas are left. Fill in the words that connect them, or click **Say it** and say the whole sentence. **First letters** gives you a hint.
-3. **Your sentence.** Write one sentence about your own research with the same pattern, or say it and correct what was written down. Small labels show which pattern words you have used. Save it with the pattern or also as a Zotero note tagged *Type Papers Imitation*.
+1. **Pattern.** Type Papers suggests which words belong to the frame and turns the ideas into blanks. Click a word to change that. Below, the pattern is filled with playful ideas, such as *these sleepy penguins often come at the expense of free coffee*, and the dice give you other ones. **Enter** saves the pattern, and **Save for later** saves it and takes you back to the paper.
+2. **Rebuild.** Only the playful ideas are left. Fill in the words that connect them, or click **Say it** and say the whole sentence. **First letters** gives you a hint.
+3. **Your sentence.** Type your own ideas in the blanks. A blank you leave alone keeps its playful idea. **Edit the whole sentence** lets you change every word, and **Say it** writes down what you say; small labels then show which pattern words you have used. Save the sentence with the pattern or also as a Zotero note tagged *Type Papers Imitation*.
 
-Only the pattern words are checked, not grammar or meaning. Speaking uses the same microphone and speech model as [Speak](#speak-instead-of-typing), and **Alt + Enter** turns it on and off. All saved patterns, with the sentences you wrote, are under **Patterns** in the workspace, where **Practice** starts any of them again.
+Blanks that do not hold a thing, such as *was measured*, keep the paper's own words. Only the pattern words are checked, not grammar or meaning. Speaking uses the same microphone and speech model as [Speak](#speak-instead-of-typing), and **Alt + Enter** turns it on and off. All saved patterns, with the sentences you wrote, are under **Patterns** in the workspace, where **Practice** starts any of them again.
+
+### Practice a talk
+
+Choose **Practice a talk** in the **More** menu, or the **Talk** tab of the workspace. It prepares you for a group meeting or a conference in your own words.
+
+1. **Script.** Write what you want to say in short sentences. Each sentence becomes one point. Sentences you wrote with a pattern can be added with a click.
+2. **Cue words.** Two or three words of each point stay as reminders. Type Papers suggests them, and a click on a word changes them.
+3. **Talk.** Give the talk three times, in 3, 2 and 1 minutes, or in 6, 4 and 2 for a longer script. You see only the cue words and the clock. Afterwards you see your time, your words a minute, how often you paused for more than two seconds, and which points you mentioned.
+
+A point counts as mentioned when at least one of its cue words was heard, so you are free to use other words around it. Points that were not heard show the sentence from your script. The results of earlier rounds are listed below. Your talks are saved on this computer, and your voice is not recorded. With the dictation of Windows or macOS instead of the plugin's own listening, long pauses are not measured.
 
 ### The workspace
 
-The workspace has four tabs.
+The workspace has five tabs.
 
 - **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy in the bottom bar, or press **Alt + B**).
 - **Patterns** lists your own patterns with the sentences you wrote for them. Below, it finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
+- **Talk** is described above.
 - **Notebook** (Alt + N) keeps saved sentences and mistakes, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
 - **Words** (Alt + U) is described above.
 
