@@ -22,3 +22,4 @@ for i in $(seq 1 700); do
 cat run/log.txt; tail -1 "$PROF/user.js"; grep -i typepapers run/errors.txt | head -5
 sudo log show --last 100s --info --debug --predicate 'process=="DictationIM" or process=="assistantd" or process=="localspeechrecognition"' --style compact > d.txt 2>&1; wc -l d.txt; grep "DSRGeneral" d.txt | cut -c12-260 | head -40
 echo; grep " E \| F " d.txt | grep -i "speech\|asr\|asset\|model\|recogni" | cut -c12-330 | sort -u -k5 | head -14
+# 1798000771
