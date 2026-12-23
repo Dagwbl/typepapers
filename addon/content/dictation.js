@@ -25,20 +25,19 @@ async function startDictation({ctypes,platform,wait}) {
   if (platform === "mac") {
     const mine = ++macDictationRound;
     const active = () => macDictation(ctypes, "state");
-    // macOS skips a start while an earlier dictation still runs, so that one has to end first.
-    if (active() !== false) {
-      macDictation(ctypes, "stopDictation:");
-      for (let i = 0; i < 20 && active(); i++) await wait(100);
-      await wait(200);
-    }
-    const start = () => mine === macDictationRound && macDictation(ctypes, "startDictation:");
-    if (!start()) return false;
-    // The very first start may only launch macOS's dictation, without listening yet.
-    for (let i = 0; i < 25; i++) {
+    // macOS ignores a start while an earlier dictation still runs, so that one has to end first.
+    // It may also ignore the first start, which only launches its dictation. So this looks whether it listens.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      macDictation(ctypes, "stop");
+      for (let i = 0; i < 20 && active(); i++) await wait(50);
       await wait(100);
-      if (active() !== false) return true;
+      if (mine !== macDictationRound || !macDictation(ctypes, "start")) return false;
+      for (let i = 0; i < 25; i++) {
+        await wait(100);
+        if (mine !== macDictationRound) return false;
+        if (active() !== false) return true;
+      }
     }
-    return start();
   }
   return false;
 }
@@ -46,14 +45,16 @@ async function startDictation({ctypes,platform,wait}) {
 function stopDictation({ctypes,platform}) {
   if (platform !== "mac") return;
   macDictationRound++;
-  if (macDictation(ctypes, "state") !== false) macDictation(ctypes, "stopDictation:");
+  macDictation(ctypes, "stop");
 }
 // Whether the computer's dictation is listening: true, false, or null where it cannot be known.
 function dictationActive({ctypes,platform}) {
   return platform === "mac" ? macDictation(ctypes, "state") : null;
 }
 var macDictationRound = 0;
-// "startDictation:" and "stopDictation:" are the actions of the Edit menu. "state" reads what that menu goes by.
+// start: the action of Edit > Start Dictation. AppKit's stopDictation: is the same toggle and can start it instead.
+// stop: takes the text field away from macOS for a moment, as another window would. That ends dictation at once.
+// state: whether it listens, from what the Edit menu goes by. null if this macOS does not tell.
 function macDictation(ctypes, what) {
   const objc = ctypes.open("/usr/lib/libobjc.A.dylib");
   try {
@@ -72,8 +73,13 @@ function macDictation(ctypes, what) {
       const place = whole(ask(manager, selector("defaultManager"))) + BigInt(offset.toString());
       return String(ctypes.cast(ctypes.voidptr_t(ctypes.UInt64(String(place))), ctypes.int64_t.ptr).contents) !== "0";
     }
+    if (what === "stop") {
+      const field = ask(classNamed("NSTextInputContext"), selector("currentInputContext"));
+      if (!field.isNull()) for (const step of ["deactivate", "activate"]) ask(field, selector(step));
+      return true;
+    }
     const sendAction = objc.declare("objc_msgSend", abi, ctypes.bool, id, id, id, id, id);
     const app = ask(classNamed("NSApplication"), selector("sharedApplication"));
-    return !!sendAction(app, selector("sendAction:to:from:"), selector(what), null, app);
+    return !!sendAction(app, selector("sendAction:to:from:"), selector("startDictation:"), null, app);
   } finally { objc.close(); }
 }
