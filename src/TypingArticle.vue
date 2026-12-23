@@ -31,6 +31,7 @@ import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
+import ListenOptions from './ListenOptions.vue'
 import {speakPrompt} from './speak-prompt.mjs'
 import EarSetup from './EarSetup.vue'
 import {isTerm} from './youdao.mjs'
@@ -71,6 +72,8 @@ function configure(json,remember){
   if(json&&!/"layout":[3-9]/.test(json)&&options.size===20)options.size=DEFAULTS.size
   // Layout 4 (2026-12-22) made Zotero's own colors the default; move the old default, Slate, to them.
   if(json&&!/"layout":[4-9]/.test(json)&&options.palette==='slate')options.palette=DEFAULTS.palette
+  // Layout 5 (2026-12-22) made the Mac's own dictation the default there.
+  if(system==='mac'&&json&&!/"layout":[5-9]/.test(json))options.listenWith=DEFAULTS.listenWith
   options.palette=RENAMED[options.palette]||options.palette
   options.layout=DEFAULTS.layout
   saveOptions=remember
@@ -895,12 +898,13 @@ watch(speaking,on=>{
 })
 watch(reading,on=>muteEar(on||speaking.value))
 // Starts listening. The computer's dictation writes where the cursor is.
+const listenOptions=ref()
 const listening=ref(false)  // dictation could be turned on, so its shortcut need not be named
 const own=computed(()=>listensItself(options))
 watch(own,()=>{if(saying.value)toggleSpeak()})
-async function useSystemDictation(){
+async function listenBy(engine){
   toggleSpeak()
-  options.listenWith='system'
+  options.listenWith=engine
   await nextTick()
   toggleSpeak()
 }
@@ -1144,7 +1148,7 @@ const shortcuts=[
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
-  ['Escape','Close lookup or stop speech',()=>{if(note.open)closeNote();else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
+  ['Escape','Close lookup or stop speech',()=>{if(note.open)closeNote();else if(listenOptions.value?.close());else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
 ]
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
@@ -1279,8 +1283,9 @@ function apply(){
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
-  <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
-  <EarSetup v-if="earSetup" :bridge="bridge" @system="useSystemDictation"/>
+  <ListenOptions v-if="system" ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
+  <label class="speak-auto" title="On: follows you through the paper and never waits. Off: waits until you have said every word of the sentence.">Auto<input type="checkbox" class="switch" role="switch" v-model="options.speakThrough"></label>
+  <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
   <textarea v-show="!earSetup" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
   <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>

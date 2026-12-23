@@ -9,6 +9,7 @@ cat "$S/settings.js" >> prof/user.js
 for k in 'com.apple.HIToolbox AppleDictationAutoEnable -int 1' 'com.apple.assistant.support Dictation\ Enabled -bool true' 'com.apple.speech.recognition.AppleSpeechRecognition.prefs DictationIMIntroMessagePresented -bool true'; do eval defaults write $k; done; killall cfprefsd
 say -o say.aiff -f "$S/say.txt"; wait
 shot(){ screencapture -x $1.png; sips -Z 1000 -s format jpeg -s formatOptions 50 $1.png --out $1.jpg >/dev/null; echo "SHOTBEGIN $1"; base64 -i $1.jpg | fold -w 400; echo SHOTEND; }
+for m in methods watch; do clang -fobjc-arc -w -framework AppKit -o $m "$S/$m.m"; done; ./methods | grep -v "UI\[" | head -90; ./watch > watch.txt & 
 PROF="$HOME/Library/Application Support/Zotero/Profiles/abcd.default"; mkdir -p "$(dirname "$PROF")"; mv prof "$PROF"
 open -n -a /Applications/Zotero.app --args -profile "$PROF" -no-remote
 for i in $(seq 1 700); do
@@ -20,4 +21,6 @@ for i in $(seq 1 700); do
   [ -f run/done ] && break; sleep .2; done
 [ -f run/done ] || shot stuck
 cat run/log.txt; tail -1 "$PROF/user.js"; grep -i typepapers run/errors.txt | head -5
-sudo log show --last 2m --info --debug --predicate "process==\"DictationIM\"" --style compact > d.txt 2>&1; wc -l d.txt; head -c 600 d.txt
+cat watch.txt
+sudo log show --last 100s --info --debug --predicate 'process=="DictationIM" or process=="zotero" or process=="assistantd" or process=="localspeechrecognition"' --style compact > d.txt 2>&1; wc -l d.txt; grep -i dictation d.txt | grep -i "zotero\[\|start\|stop\|cancel\|end\|error\|fail" | grep -v "xpc:conn\|cfprefs" | cut -c12-300 | head -70
+echo; grep -i "error\|fail" d.txt | grep -v "xpc\|cfprefs" | cut -c12-300 | sort -u -k4 | head -25

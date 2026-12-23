@@ -37,12 +37,12 @@ async function run(){
   const t0=Date.now(),ev=[]
   for(const t of ["beforeinput","input","compositionstart","compositionupdate","compositionend","focus","blur"])w.addEventListener(t,e=>{if(e.target.id==="speak-input"||e.target===w)ev.push(((Date.now()-t0)/1000).toFixed(1)+" "+t+" "+(e.target.id||"window")+" "+(e.data??""))},true)
   const mic=async()=>{d.getElementById("speak").click();await wait(2500)},state=n=>step(n,()=>[!!field(),field()?.value,field()?.placeholder,d.activeElement.id,ev.splice(0)])
-  await mic();await IOUtils.writeUTF8(F+"play","1");await wait(7000);await state("1 on");await shot("1on")
-  await mic();await state("2 off");await shot("2off")
-  await mic();await state("3 on again");await shot("3again")
-  await IOUtils.writeUTF8(F+"away","1");await wait(4500);await state("4 back");await shot("4back")
-  await mic();await mic();await state("5 off and on");await shot("5offon")
-  await wait(1000)
+
+  const at=n=>say((Date.now()/1000%1000).toFixed(1),n,!!field(),field()?.value,ev.splice(0))
+  const click=async(n,ms)=>{d.getElementById("speak").click();await at(n);await wait(ms)}
+  await click("click on",3000);await IOUtils.writeUTF8(F+"play","1");await wait(9000);await at("spoken");await shot("spoken")
+  await click("click off",2500);await click("click on",4000);await click("click off",2500);await click("click on",4000)
+  await IOUtils.writeUTF8(F+"away","1");await wait(4500);await at("away and back");await click("click off",2500);await click("click on",4000);await at("end");await shot("end")
  }catch(e){await say("ERROR",String(e),e.stack||"")}
  try{await IOUtils.writeUTF8(F+"errors.txt",Zotero.getErrors(true).join("\n---\n"))}catch{}
  await IOUtils.writeUTF8(F+"done","1")

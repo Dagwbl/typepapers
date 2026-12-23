@@ -8,9 +8,11 @@ export const READY_RULES=Object.freeze([
   {name:'Text in brackets',text:'/\\B\\(([^()]|\\([^()]*\\))*\\)/',on:false}
 ].map(Object.freeze))
 const readyRule=text=>READY_RULES.find(r=>r.text===text)
-export const DEFAULTS=Object.freeze({language:'zh-CN',translateOnline:false,translateAll:false,articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',wordVoice:'',listenWith:'own',voiceInvite:true,
+// The dictation of the Mac hears better than the plugin's own model. On Windows it opens a window, so there the model listens.
+const onMac=/Mac/.test(globalThis.navigator?.platform)
+export const DEFAULTS=Object.freeze({language:'zh-CN',translateOnline:false,translateAll:false,articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',wordVoice:'',listenWith:onMac?'system':'own',voiceInvite:true,
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',cardFront:'word',cardAnswer:'type',cardSentence:'show',cardMeaning:'both',newWords:20,
-  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,speakThrough:false,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'zotero',mainColor:'',layout:4})
+  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,speakThrough:false,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'zotero',mainColor:'',layout:5})
 
 // Saved choices from the profile, keeping only values of the expected type.
 export function loadSettings(options,values){
@@ -40,6 +42,14 @@ export function removeRule(options,text){if(!readyRule(text))options.rules=optio
 export function resetSettings(options){
   const {language,translateOnline,translateAll,mask,speakThrough,outline,notes,side,voiceInvite}=options
   Object.assign(options,DEFAULTS,{language,translateOnline,translateAll,mask,speakThrough,outline,notes,side,voiceInvite})
+}
+
+// What listens when you speak: the plugin's own model or the dictation of the computer.
+export const ENGINES=[['own','AI model'],['system','System']]
+export function listenHint(engine,system){
+  if(engine!=='system')return 'No extra window. Downloads about 65 MB once, then works offline. Your voice stays on this computer.'+(system==='mac'?' Your Mac asks once to allow the microphone.':'')
+  return system==='mac'?"Uses your Mac's dictation, which shows its own microphone. No download. Apple's privacy terms apply."
+    :'Uses Windows voice typing, which shows its own window and sends your voice to Microsoft. No download, and light on slow computers.'
 }
 
 // Automatic reading: 'off', 'typing' (once typing starts) or 'open' (as soon as a paper opens).
