@@ -68,9 +68,9 @@ function macDictation(ctypes, what) {
       const known = objc.declare("class_getClassMethod", abi, id, id, id)(manager, selector("defaultManager"));
       if (field.isNull() || known.isNull()) return null;
       const offset = objc.declare("ivar_getOffset", abi, ctypes.intptr_t, id)(field);
-      const own = ctypes.cast(ask(manager, selector("defaultManager")), ctypes.intptr_t);
-      const at = ctypes.Int64.add(own.value, offset);
-      return String(ctypes.cast(ctypes.intptr_t(at), ctypes.int64_t.ptr).contents) !== "0";
+      const whole = value => BigInt(ctypes.cast(value, ctypes.intptr_t).value.toString());
+      const place = whole(ask(manager, selector("defaultManager"))) + BigInt(offset.toString());
+      return String(ctypes.cast(ctypes.voidptr_t(ctypes.UInt64(String(place))), ctypes.int64_t.ptr).contents) !== "0";
     }
     const sendAction = objc.declare("objc_msgSend", abi, ctypes.bool, id, id, id, id, id);
     const app = ask(classNamed("NSApplication"), selector("sharedApplication"));
