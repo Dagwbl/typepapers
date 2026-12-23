@@ -30,7 +30,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
-import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
+import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation} from './ear.js'
 import ListenOptions from './ListenOptions.vue'
 import {speakPrompt} from './speak-prompt.mjs'
 import EarSetup from './EarSetup.vue'
@@ -86,7 +86,7 @@ let save=()=>{}, raw='', last=0
 const target=computed(()=>sentences.value[index.value] || '')
 const done=computed(()=>!!target.value && typed.value===target.value)
 // Speak: what you say is written into a text field, and the words are compared with the sentence.
-// The plugin listens itself where it may (ear.js). On a Mac the computer's own dictation writes there.
+// The plugin listens itself, or the computer's own dictation writes there (ear.js).
 // The field is never cleared while dictation runs, because dictation may still rewrite it.
 // Instead spokenFrom remembers how many words in it belong to earlier sentences.
 const saying=ref(false),transcript=ref(''),spokenFrom=ref(0),saidIt=ref(false),voice=ref()
@@ -899,8 +899,8 @@ watch(speaking,on=>{
 watch(reading,on=>muteEar(on||speaking.value))
 // Starts listening. The computer's dictation writes where the cursor is.
 const listenOptions=ref()
-const listening=ref(false)  // dictation could be turned on, so its shortcut need not be named
 const own=computed(()=>listensItself(options))
+const resting=computed(()=>own.value?['off','failed'].includes(ear.state):dictation.state==='ended')  // Speak is open but nothing listens
 watch(own,()=>{if(saying.value)toggleSpeak()})
 async function listenBy(engine){
   toggleSpeak()
@@ -918,7 +918,7 @@ async function dictate(){
     return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
   }
   await nextTick()
-  listening.value=!!await bridge.value.dictate?.()
+  await startDictation(bridge.value)
 }
 // The words you may be saying now help the recognizer with technical terms.
 const nearby=computed(()=>saying.value?sentences.value.slice(Math.max(0,index.value-1),index.value+3).map(plain):[])
@@ -1020,7 +1020,7 @@ watch(mask,on=>{if(on&&saying.value)options.speakThrough=false})
 const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
 // The one microphone button: it starts Speak, starts listening again if that stopped, or goes back to typing.
 function pressMic(){
-  if(saying.value&&own.value&&['off','failed'].includes(ear.state))dictate()
+  if(saying.value&&resting.value)dictate()
   else toggleSpeak()
 }
 function toggleSpeak(){
@@ -1053,7 +1053,7 @@ function followCaret(){
     caret.scrollIntoView({block:'center',behavior:'smooth'})
 }
 const help=ref(), revealed=ref(false)
-const prompt=computed(()=>speakPrompt({system,own:own.value,ear,listening:listening.value,act:options.speakThrough?'read on without stopping':'say the sentence'}))
+const prompt=computed(()=>speakPrompt({system,own:own.value,ear,dictation,act:options.speakThrough?'read on without stopping':'say the sentence'}))
 const {visible,lineOf,note,toggle,choose,allow,retry,retryNote,translateAt,closeNote,scrolled}=useTranslation({sentences,index,options,onScreen:sentencesOnScreen,steady})
 // Sentences in view, and a little below, so their translations are ready while you scroll.
 function sentencesOnScreen(){
@@ -1338,7 +1338,7 @@ function apply(){
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(own&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':own&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
+    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':resting?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>

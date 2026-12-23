@@ -144,6 +144,7 @@ export async function startEar({text, expect = [], pauses}) {
   if (wish === mine) await open()
 }
 export function stopEar() {
+  stopDictation()
   wish = null
   close()
   // A download goes on, so that it is ready the next time.
@@ -171,6 +172,25 @@ export function downloadEar() {
   ear.state = 'downloading'
   connect()
   worker.postMessage({type: 'load'})
+}
+
+// The computer's own dictation writes into the field with the focus.
+// state: off, on, or ended when it stopped by itself, as the Mac's does after a silence.
+export const dictation = reactive({state: 'off'})
+let computer = null, watching
+export async function startDictation(bridge) {
+  stopDictation(true)
+  const mine = computer = bridge
+  const on = !!await bridge.dictate?.()
+  if (computer !== mine) return
+  dictation.state = on ? 'on' : 'off'
+  if (on) watching = setInterval(() => { if (bridge.dictating?.() === false) { clearInterval(watching); dictation.state = 'ended' } }, 500)
+}
+function stopDictation(again) {
+  clearInterval(watching)
+  if (computer && !again) computer.stopDictation?.()
+  computer = null
+  dictation.state = 'off'
 }
 export function retryEar() { return wish ? startEar(wish) : (ear.state = 'off') }
 export function expectEar(sentences) {

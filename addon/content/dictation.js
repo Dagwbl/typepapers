@@ -1,6 +1,5 @@
 // Turns on the dictation that belongs to the computer, as its own shortcut or menu item would.
-// Zotero for Mac may not use the microphone, but dictation can write into any text field.
-// On Windows it is a choice in Settings; otherwise the plugin listens itself (src/ear.js).
+// It is the default on the Mac and a choice on Windows; otherwise the plugin listens itself (src/ear.js).
 // Returns false when it could not be asked, so the page can name the shortcut instead.
 async function startDictation({ctypes,platform,wait}) {
   if (platform === "win") {
@@ -24,17 +23,57 @@ async function startDictation({ctypes,platform,wait}) {
     } finally { user32.close(); }
   }
   if (platform === "mac") {
-    const objc = ctypes.open("/usr/lib/libobjc.A.dylib");
-    try {
-      const id = ctypes.voidptr_t, text = ctypes.char.ptr, abi = ctypes.default_abi;
-      const classNamed = objc.declare("objc_getClass", abi, id, text);
-      const selector = objc.declare("sel_registerName", abi, id, text);
-      const ask = objc.declare("objc_msgSend", abi, id, id, id);
-      const sendAction = objc.declare("objc_msgSend", abi, ctypes.bool, id, id, id, id, id);
-      const app = ask(classNamed("NSApplication"), selector("sharedApplication"));
-      // The same action as Edit > Start Dictation.
-      return !!sendAction(app, selector("sendAction:to:from:"), selector("startDictation:"), null, app);
-    } finally { objc.close(); }
+    const mine = ++macDictationRound;
+    const active = () => macDictation(ctypes, "state");
+    // macOS skips a start while an earlier dictation still runs, so that one has to end first.
+    if (active() !== false) {
+      macDictation(ctypes, "stopDictation:");
+      for (let i = 0; i < 20 && active(); i++) await wait(100);
+      await wait(200);
+    }
+    const start = () => mine === macDictationRound && macDictation(ctypes, "startDictation:");
+    if (!start()) return false;
+    // The very first start may only launch macOS's dictation, without listening yet.
+    for (let i = 0; i < 25; i++) {
+      await wait(100);
+      if (active() !== false) return true;
+    }
+    return start();
   }
   return false;
+}
+// Only the Mac can be told to stop. Its dictation would otherwise go on, and write into the next field.
+function stopDictation({ctypes,platform}) {
+  if (platform !== "mac") return;
+  macDictationRound++;
+  if (macDictation(ctypes, "state") !== false) macDictation(ctypes, "stopDictation:");
+}
+// Whether the computer's dictation is listening: true, false, or null where it cannot be known.
+function dictationActive({ctypes,platform}) {
+  return platform === "mac" ? macDictation(ctypes, "state") : null;
+}
+var macDictationRound = 0;
+// "startDictation:" and "stopDictation:" are the actions of the Edit menu. "state" reads what that menu goes by.
+function macDictation(ctypes, what) {
+  const objc = ctypes.open("/usr/lib/libobjc.A.dylib");
+  try {
+    const id = ctypes.voidptr_t, text = ctypes.char.ptr, abi = ctypes.default_abi;
+    const classNamed = objc.declare("objc_getClass", abi, id, text);
+    const selector = objc.declare("sel_registerName", abi, id, text);
+    const ask = objc.declare("objc_msgSend", abi, id, id, id);
+    if (what === "state") {
+      const manager = classNamed("NSDictationManager");
+      if (manager.isNull()) return null;
+      const field = objc.declare("class_getInstanceVariable", abi, id, id, text)(manager, "_lastDictationState");
+      const known = objc.declare("class_getClassMethod", abi, id, id, id)(manager, selector("defaultManager"));
+      if (field.isNull() || known.isNull()) return null;
+      const offset = objc.declare("ivar_getOffset", abi, ctypes.intptr_t, id)(field);
+      const own = ctypes.cast(ask(manager, selector("defaultManager")), ctypes.intptr_t);
+      const at = ctypes.Int64.add(own.value, offset);
+      return String(ctypes.cast(ctypes.intptr_t(at), ctypes.int64_t.ptr).contents) !== "0";
+    }
+    const sendAction = objc.declare("objc_msgSend", abi, ctypes.bool, id, id, id, id, id);
+    const app = ask(classNamed("NSApplication"), selector("sharedApplication"));
+    return !!sendAction(app, selector("sendAction:to:from:"), selector(what), null, app);
+  } finally { objc.close(); }
 }

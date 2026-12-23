@@ -753,7 +753,9 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         writable:Zotero.Libraries.get(pdf.libraryID).editable,
         child:!!pdf.parentItem,
         shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
-        dictate:()=>systemDictation(win),
+        dictate:()=>systemDictation(win).catch(err=>{Zotero.logError(err);return false}),
+        dictating:()=>systemDictation(win,"dictationActive"),
+        stopDictation:()=>systemDictation(win,"stopDictation"),
         microphone:{access:microphoneAccess,open:Zotero.isWin?(...events)=>openWindowsMicrophone(win,...events):Zotero.isMac?(...events)=>openMacMicrophone(win,...events):null,
           settings:()=>Zotero.launchURL(Zotero.isMac?"x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone":"ms-settings:privacy-microphone")},
         backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)},
@@ -817,12 +819,10 @@ function microphoneAccess(){
   return all.includes("Deny")?"off":desktop==="Deny"?"desktop-off":all[1]==="Allow"?"on":"";
 }
 
-async function systemDictation(win){
-  try{
-    const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
-    return await dictation.startDictation({ctypes,platform:Zotero.isWin?"win":Zotero.isMac?"mac":"",
-      wait:ms=>new Promise(done=>win.setTimeout(done,ms))});
-  }catch(err){Zotero.logError(err);return false}
+function systemDictation(win,what="startDictation"){
+  const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+  return dictation[what]({ctypes,platform:Zotero.isWin?"win":Zotero.isMac?"mac":"",
+    wait:ms=>new Promise(done=>win.setTimeout(done,ms))});
 }
 
 // Backups hold every Type Papers preference and each library's learning journal.

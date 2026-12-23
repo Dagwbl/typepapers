@@ -38,11 +38,17 @@ async function run(){
   for(const t of ["beforeinput","input","compositionstart","compositionupdate","compositionend","focus","blur"])w.addEventListener(t,e=>{if(e.target.id==="speak-input"||e.target===w)ev.push(((Date.now()-t0)/1000).toFixed(1)+" "+t+" "+(e.target.id||"window")+" "+(e.data??""))},true)
   const mic=async()=>{d.getElementById("speak").click();await wait(2500)},state=n=>step(n,()=>[!!field(),field()?.value,field()?.placeholder,d.activeElement.id,ev.splice(0)])
 
-  const at=n=>say((Date.now()/1000%1000).toFixed(1),n,!!field(),field()?.value,ev.splice(0))
+
+  const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs"),own={}
+  Services.scriptloader.loadSubScript(ad.getResourceURI("content/dictation.js").spec,own)
+  const active=()=>{try{return own.dictationActive({ctypes,platform:"mac"})}catch(e){return String(e)}}
+  let was;const T0=Date.now(),timer=win.setInterval(()=>{const a=active()+" button:"+(d.querySelector("#speak").className);if(a!==was){was=a;say("   "+((Date.now()-T0)/1000).toFixed(1),"state",a)}},100)
+  const at=n=>say(((Date.now()-T0)/1000).toFixed(1)+" "+(Date.now()/1000%1000).toFixed(1),n,!!field(),field()?.value,ev.splice(0))
   const click=async(n,ms)=>{d.getElementById("speak").click();await at(n);await wait(ms)}
-  await click("click on",3000);await IOUtils.writeUTF8(F+"play","1");await wait(9000);await at("spoken");await shot("spoken")
-  await click("click off",2500);await click("click on",4000);await click("click off",2500);await click("click on",4000)
-  await IOUtils.writeUTF8(F+"away","1");await wait(4500);await at("away and back");await click("click off",2500);await click("click on",4000);await at("end");await shot("end")
+  await click("on",5000);await IOUtils.writeUTF8(F+"play","1");await wait(9000);await at("spoken");await shot("spoken")
+  await click("off",2500);await click("on",4000);await shot("second");await click("off",300);await click("on soon",4500);await shot("third")
+  await IOUtils.writeUTF8(F+"away","1");await wait(4500);await at("away and back");await click("one click",4500);await at("end");await shot("end")
+  await click("off",2000);win.clearInterval(timer)
  }catch(e){await say("ERROR",String(e),e.stack||"")}
  try{await IOUtils.writeUTF8(F+"errors.txt",Zotero.getErrors(true).join("\n---\n"))}catch{}
  await IOUtils.writeUTF8(F+"done","1")
