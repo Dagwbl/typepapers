@@ -109,15 +109,17 @@ Each entry shows the pronunciation and meanings from the offline dictionary, the
 
 ## Learn writing patterns
 
-Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**. ### Practice one pattern
+Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**.
+
+### Practice one pattern
 
 Good papers reuse the same sentence frames: *While [A] improves [B], it comes at the cost of [C].* Press **Alt + I** when you like a sentence, also right after you have typed it, and make its frame your own in three short steps.
 
-1. **Pattern.** Type Papers suggests which words belong to the frame and turns the ideas into blanks. Click a word to change that. **Enter** saves the pattern, and **Save for later** saves it and takes you back to the paper.
-2. **Rebuild.** The sentence is gone and only its ideas are left. Fill in the words that connect them, or click **Say it** and say the whole sentence. **First letters** gives you a hint.
-3. **Your sentence.** Write one sentence about your own research with the same pattern, or say it and correct what was written down. Small labels show which pattern words you have used. Save it with the pattern or also as a Zotero note tagged *Type Papers Imitation*.
+1. **Pattern.** Type Papers suggests which words belong to the frame and turns the ideas into blanks. Click a word to change that. Below, the pattern is filled with playful ideas, such as *these sleepy penguins often come at the expense of free coffee*, and the dice give you other ones. **Enter** saves the pattern, and **Save for later** saves it and takes you back to the paper.
+2. **Rebuild.** Only the playful ideas are left. Fill in the words that connect them, or click **Say it** and say the whole sentence. **First letters** gives you a hint.
+3. **Your sentence.** Type your own ideas in the blanks. A blank you leave alone keeps its playful idea. **Edit the whole sentence** lets you change every word, and **Say it** writes down what you say; small labels then show which pattern words you have used. Save the sentence with the pattern or also as a Zotero note tagged *Type Papers Imitation*.
 
-Only the pattern words are checked, not grammar or meaning. Speaking uses the same microphone and speech model as [Speak](#speak-instead-of-typing), and **Alt + Enter** turns it on and off. All saved patterns, with the sentences you wrote, are under **Patterns** in the workspace, where **Practice** starts any of them again.
+Blanks that do not hold a thing, such as *was measured*, keep the paper's own words. Only the pattern words are checked, not grammar or meaning. Speaking uses the same microphone and speech model as [Speak](#speak-instead-of-typing), and **Alt + Enter** turns it on and off. All saved patterns, with the sentences you wrote, are under **Patterns** in the workspace, where **Practice** starts any of them again.
 
 ### Practice a talk
 
