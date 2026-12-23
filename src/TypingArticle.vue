@@ -11,7 +11,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Languages, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
@@ -21,7 +21,10 @@ import {dayKey,glance,clock} from './study.mjs'
 import PaperTools from './PaperTools.vue'
 import WordLookupPopover from './WordLookupPopover.vue'
 import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
-import {useTranslation,languages} from './translation'
+import {useTranslation} from './translation'
+import TranslationText from './TranslationText.vue'
+import TranslateButton from './TranslateButton.vue'
+import TranslationNote from './TranslationNote.vue'
 import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
@@ -93,7 +96,7 @@ function favorite(row){
   if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
   workspace.value?.saveEntry(row)
 }
-const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref(''),request=ref('')
+const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref('')
 const ranges=computed(()=>spans(target.value,options))
 const stats=computed(()=>summary(run.value,sentences.value.length,attempts.value,hits.value,elapsed.value))
 const progress=computed(()=>100*stats.value.completed/(stats.value.total||1))
@@ -179,7 +182,11 @@ async function grammar(){
   try{await bridge.value.copy(sample.value);bridge.value.library.grammar()}
   catch{flash('Could not open grammar service')}
 }
-function menuTranslation(text){hide();request.value=text;consent.value.showModal()}
+// The sentence being typed has its own place for a translation. Anything else gets a note beside the pointer.
+function menuTranslation(text,at){
+  if(text!==target.value)return translateAt(text,at)
+  if(!visible.value)toggle()
+}
 
 
 // Show the sentences around the current one as the paper's paragraphs, with headings.
@@ -530,7 +537,7 @@ function contextMenu(e,i){
     say:playWordAudio,
     play:()=>playSentenceAudio({sentence:row.text,handle:true}),
     favorite:()=>favorite(row),imitate:()=>openWorkspace('Imitate',row),
-    add:(word,status)=>addWord(word,row,status),skips,toggleSkip,translate:menuTranslation,analyze:()=>analyze(row),
+    add:(word,status)=>addWord(word,row,status),skips,toggleSkip,translate:text=>menuTranslation(text,{x:e.clientX,y:e.clientY}),analyze:()=>analyze(row),
     jump:offset=>{
       go(i)
       run.value.partial=offset>advance(ranges.value,0)
@@ -592,7 +599,6 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
   if(!items.length)return
   if(!starting)savePracticeData()
   starting=true
-  hide()
   if(descriptor.part && !point)descriptor={...descriptor,part:fingerprint(descriptor.part)}
   const saved=point||bridge.value.storage?.point(sourceKey(descriptor))
   const restored=resumeWithCitations(items,saved)
@@ -1033,8 +1039,31 @@ function followCaret(){
 }
 const help=ref(), revealed=ref(false)
 const prompt=computed(()=>speakPrompt({system,own:own.value,ear,listening:listening.value,act:options.speakThrough?'read on without stopping':'say the sentence'}))
-const {requested,consent,translated,visible,auto,error,hide,toggle,translate}=useTranslation(target,options)
-watch([visible,translated],()=>nextTick(()=>positionSentence()))
+const {visible,lineOf,note,toggle,choose,allow,retry,retryNote,translateAt,closeNote,scrolled}=useTranslation({sentences,index,options,onScreen:sentencesOnScreen,steady})
+// Sentences in view, and a little below, so their translations are ready while you scroll.
+function sentencesOnScreen(){
+  const page=document.querySelector('main')?.getBoundingClientRect()
+  if(!page)return []
+  return [...document.querySelectorAll('main .line[data-id]')].filter(el=>{
+    const r=el.getBoundingClientRect()
+    return r.bottom>page.top&&r.top<page.bottom+page.height*.3
+  }).map(el=>Number(el.dataset.id))
+}
+// Translations change the height of the text. The sentence you are typing, or else the first one in view, keeps its place.
+function steady(change){
+  const main=document.querySelector('main'),page=main?.getBoundingClientRect()
+  const inView=el=>{const r=el?.getBoundingClientRect();return r&&r.bottom>page.top&&r.top<page.bottom}
+  const typing=document.getElementById('target')
+  const held=main&&(inView(typing)?typing:[...main.querySelectorAll('.line[data-id]')].find(inView))
+  const id=held?.dataset.id,before=held?.getBoundingClientRect().top
+  change()
+  if(held)nextTick(()=>{
+    const moved=main.querySelector('.line[data-id="'+id+'"]')?.getBoundingClientRect().top-before
+    if(!moved)return
+    if(glideTo!=null)holdLine()
+    else main.scrollTop+=moved
+  })
+}
 function playWordAudio(word){
   playSentenceAudio({sentence:word,handle:true,word:true})
   focus()
@@ -1092,7 +1121,7 @@ const shortcuts=[
   ['Alt+Enter','Speak instead of typing',pressMic],
   ['Alt+H','Reveal or hide current word',showWord],
   ['Alt+W','Look up current word',lookupCurrent],
-  ['Alt+T','Show or hide translation',toggle],
+  ['Alt+T','Show or hide translations',toggle],
   ['Alt+A','Writing patterns',()=>study('Patterns')],
   ['Alt+C','Cloze current sentence',()=>study('Cloze')],
   ['Alt+V','Review phrases',()=>study('Review')],
@@ -1104,7 +1133,7 @@ const shortcuts=[
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
-  ['Escape','Close lookup or stop speech',()=>{if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
+  ['Escape','Close lookup or stop speech',()=>{if(note.open)closeNote();else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
 ]
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
@@ -1197,7 +1226,7 @@ function apply(){
     </li>
   </ol>
 </aside>
-<main @scroll="closeWordLookup" @wheel.passive="letGo" @pointerdown="letGo" @mousedown="keepListening" @click="drawer='';focus()" :class="pageLayout.class" :style="pageLayout.style">
+<main @scroll="closeWordLookup();scrolled()" @wheel.passive="letGo" @pointerdown="letGo" @mousedown="keepListening" @click="drawer='';focus()" :class="pageLayout.class" :style="pageLayout.style">
   <div class="typing-article">
     <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>
@@ -1211,7 +1240,7 @@ function apply(){
           <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
           <div v-else class="para">
           <template v-for="id in item.ids" :key="id">
-            <div v-if="id===index" class="line sentence" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
+            <div v-if="id===index" class="line sentence" :data-id="id" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
@@ -1220,13 +1249,9 @@ function apply(){
                 </span>
                 <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space"/>
               </span>
-              <span v-if="visible" class="sentence-translate" role="status" :class="{error}">
-                <small v-if="requested!==target">{{requested}} · </small>{{translated||'Translating…'}}
-                <button v-if="error" @click="translate(false,requested)">Retry</button>
-                <button v-else class="provider" title="Translation options" aria-label="Translation options" @click.stop="consent.showModal()"><Settings2/></button>
-              </span>
+              <TranslationText v-if="lineOf(id)" v-bind="lineOf(id)" :language="options.language" @allow="allow();focus()" @retry="retry();focus()"/>
             </div>
-            <div v-else v-memo="[id===index-1,pastLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,missesOf(id)]" role="button" class="line context" :class="{prior:id===index-1,typed:pastLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',missesOf(id))" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span></div>{{' '}}
+            <div v-else v-memo="[id===index-1,pastLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,missesOf(id),lineOf(id)]" role="button" class="line context" :data-id="id" :class="{prior:id===index-1,typed:pastLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',missesOf(id))" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span><TranslationText v-if="lineOf(id)" v-bind="lineOf(id)" :language="options.language" @retry="retry();focus()"/></div>{{' '}}
           </template>
           </div>
           </template>
@@ -1294,7 +1319,7 @@ function apply(){
     </div>
     <div class="tool-group" role="group" aria-label="This sentence">
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
-    <button id="translate" :class="{selected:visible}" :aria-pressed="visible" title="Sentence translation (Alt + T)" @click="toggle();focus()"><Languages/></button>
+    <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
     <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
     <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(own&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':own&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
@@ -1329,13 +1354,7 @@ function apply(){
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
 <WordLookupPopover @play="playWordAudio"/>
-<dialog ref="consent" class="settings" @close="request='';focus()">
-  <h2>Translate from English<button title="Close" @click="consent.close()"><X/></button></h2>
-  <label>Translate into<select v-model="options.language"><option v-for="(name,id) in languages" :key="id" :value="id">{{name}}</option></select></label>
-  <p v-if="request">Send “{{request}}” to MyMemory for online translation? Avoid sharing confidential text.</p><p v-else>MyMemory receives the current sentence online. Choose “As I practice” to also send each new sentence you select in this tab. Avoid sharing confidential text.</p>
-  <p>Use the translation button again to stop. Translations are cached only in this tab.</p>
-  <div class="buttons"><button id="once" @click="translate(false,request||target)">Translate once</button><button v-if="!request" id="continuous" class="primary" @click="translate(true)">As I practice</button></div>
-</dialog>
+<TranslationNote v-if="note.open" :note="note" :language="options.language" @allow="allow();focus()" @retry="retryNote();focus()"/>
 <dialog ref="help" class="settings" @close="focus">
   <h2>Keyboard shortcuts<button title="Close" @click="help.close()"><X/></button></h2>
   <div v-for="[binding,label] in shortcuts" :key="binding" class="shortcut"><span>{{label}}</span><kbd>{{binding}}</kbd></div>
