@@ -12,7 +12,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
@@ -25,6 +25,8 @@ import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
 import {useTranslation} from './translation'
 import TranslationText from './TranslationText.vue'
 import TranslateButton from './TranslateButton.vue'
+import HideButton from './HideButton.vue'
+import {cover,setCover,toggleCover,hiddenPart,giveUpWord,corrected} from './hiding.mjs'
 import TranslationNote from './TranslationNote.vue'
 import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
@@ -49,7 +51,8 @@ import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({...DEFAULTS})
-const {ignoreCase,mask}=toRefs(options)
+const {ignoreCase,mask,veil}=toRefs(options)
+const covered=computed(()=>cover(options))
 const pageLayout=computed(()=>readingLayout(options))
 const readingPanel=ref(false)
 const {playSentenceAudio,playPassage,stop,speaking,systemSpoke,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
@@ -126,7 +129,7 @@ function restart(){
 }
 // TypeWords offers dictation of the whole chapter after copying it (DictationChapter).
 function dictatePassage(){
-  mask.value=true
+  setCover(options,'dictation')
   resetRun()
   flash('Dictation · Listen and type the passage again')
 }
@@ -280,6 +283,14 @@ function spokenWords(){
     input:states[i]?word:'',current:i===next,space:false,wrong:'',
     misses:states[i]==='missed'?Object.fromEntries(Array.from({length:word.length},(_,k)=>[k,word[k]])):{}}))
 }
+// The part of the sentence to recall. It hides once the first letter is typed or the first word is said.
+const hidden=computed(()=>{
+  if(!veil.value||reading.value)return null
+  if(!saying.value)return hiddenPart(veil.value,typed.value.length,advance(ranges.value,0),target.value.length)
+  const at=words.value.find(w=>w.current)?.start
+  return at!=null&&heard.value.said?hiddenPart(veil.value,at,0,target.value.length):null
+})
+const hiddenIn=word=>hidden.value&&!(revealed.value&&word.current)?[hidden.value[0]-word.start,hidden.value[1]-word.start]:null
 // A word is dimmed when nothing but symbols is left of it to type.
 const filledIn=word=>filledBy(ranges.value,word)
 function filledBy(ranges,{start,word}){return ranges.some(([a,b])=>a<=start&&b>start&&(b>=start+word.length||!/[\p{L}\p{N}]/u.test(word.slice(b-start))))}
@@ -628,7 +639,8 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
     attempts.value=restored.attempts
     hits.value=restored.hits
     elapsed.value=restored.elapsed
-    mask.value=restored.mask
+    if(restored.mask)setCover(options,'dictation')
+    else mask.value=false
     concise.value=restored.concise
   }else{
     attempts.value=hits.value=elapsed.value=0
@@ -827,6 +839,26 @@ function endedWith(letter){
   const prior=sentences.value[index.value-1]
   return !!prior&&target.value[typed.value.length]!==letter&&filledBefore(prior,prior.length,letter,spans(prior,options))
 }
+// Keeps the mistakes after a key, and ends the sentence at its last letter. Returns whether it ended.
+function closeKey(){
+  if(covered.value)misses.value=corrected(target.value,misses.value,typed.value.length)
+  keepMisses()
+  if(!done.value)return false
+  refreshLive()
+  recordCompletion()
+  if(stats.value.complete||final.value){
+    if(stats.value.complete&&!run.value.saved&&info.value.kind!=='custom'){
+      run.value.id=Date.now()
+      const {id}=run.value
+      try{bridge.value.library?.report({...stats.value,id,date:id,scope:scope.value,passage:passage.value,dictation:mask.value});run.value.saved=true}
+      catch{flash('Could not save report')}
+    }
+    savePracticeData()
+    showReport()
+  }else if(options.autoAdvance)nextSentence(true)
+  else save(final.value?0:index.value+1)
+  return true
+}
 function type(e){
   if(e.isComposing) return
   if(reading.value)reader.end()
@@ -838,45 +870,51 @@ function type(e){
   if(!value || done.value) return
   const byHand=[...value].length===1
   started=true
-  if(!announced) play(false)
+  // A voice reading the sentence would give away what you are recalling.
+  if(veil.value==='sentence')stop()
+  else if(!announced) play(false)
   const now=performance.now()
   if(last) elapsed.value+=Math.min(10000,now-last)
   last=now
   for(const letter of plain(value).split('')){
     if(typed.value.length===advance(ranges.value,0) && (letter===' ' || endedWith(letter))) continue
+    const at=typed.value.length,key=target.value[at]
+    // From memory, Space gives up a word, and letters beyond its end wait for the space. So a wrong word never shifts the rest.
+    if(covered.value&&letter===' '&&key!==' '){
+      if(ranges.value.some(([,b])=>b===at))continue  // after filled-in text, Space is a habit
+      const word=giveUpWord(target.value,at,ranges.value)
+      attempts.value+=word.count
+      sound(true)
+      wrong(at,byHand&&!veil.value)
+      mistake.value=''
+      misses.value={...misses.value,...word.misses}
+      typed.value=target.value.slice(0,word.to)
+      if(closeKey())return
+      continue
+    }
+    if(covered.value&&key===' '&&letter!==' '&&!options.skipSpace&&!options.stopOnError){
+      if(filledBefore(target.value,at,letter,ranges.value))continue
+      attempts.value++
+      sound(true)
+      continue
+    }
     const result=onTyping(target.value,typed.value,letter,options,ranges.value)
     if(result.ignored)continue
     attempts.value++
     expected.value=result.expected
     sound(!!result.wrong)
-    if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset,byHand);break}
+    if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset,byHand&&!veil.value);break}
     mistake.value=''
     if(result.wrong){
       // Leave the wrong key in place, shown in red, and carry on.
-      wrong(result.offset,byHand)
+      wrong(result.offset,byHand&&!veil.value)
       misses.value={...misses.value,[result.offset]:result.wrong}
       typed.value=passWrong(target.value,result.offset,options,ranges.value)
     }else{
       hits.value++
       typed.value=result.input
     }
-    keepMisses()
-    if(done.value){
-      refreshLive()
-      recordCompletion()
-      if(stats.value.complete||final.value){
-        if(stats.value.complete&&!run.value.saved&&info.value.kind!=='custom'){
-          run.value.id=Date.now()
-          const {id}=run.value
-          try{bridge.value.library?.report({...stats.value,id,date:id,scope:scope.value,passage:passage.value,dictation:mask.value});run.value.saved=true}
-          catch{flash('Could not save report')}
-        }
-        savePracticeData()
-        showReport()
-      }else if(options.autoAdvance)nextSentence(true)
-      else save(final.value?0:index.value+1)
-      return
-    }
+    if(closeKey())return
   }
   if(elapsed.value-liveAt>=REST)refreshLive()
   nextTick(followCaret)
@@ -1005,10 +1043,10 @@ function repeatMissed(){
 }
 watch(()=>options.speakThrough,on=>{
   // Without stopping, the text stays in view.
-  if(on){mask.value=false;repeating.value=false}
+  if(on){setCover(options,'');repeating.value=false}
   nextTick(()=>{focus();if(saying.value)hearSentence()})
 })
-watch(mask,on=>{if(on&&saying.value)options.speakThrough=false})
+watch(covered,way=>{if(way&&saying.value)options.speakThrough=false})
 // A click must not take the focus from the field, because that ends dictation.
 const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
 // The one microphone button: it starts Speak, starts listening again if that stopped, or goes back to typing.
@@ -1025,7 +1063,7 @@ function toggleSpeak(){
   spokenFrom.value=0
   caught.value={}
   saidIt.value=false
-  if(saying.value&&mask.value)options.speakThrough=false
+  if(saying.value&&covered.value)options.speakThrough=false
   if(!saying.value)stopEar()
   // Windows goes on listening after the field is gone, and would write into the typing instead.
   if(!saying.value&&!own.value&&system==='win'&&Date.now()-lastHeard<4000)bridge.value.dictate?.()
@@ -1085,17 +1123,17 @@ function lookupCurrent(){
   const word=words.value.find(w=>w.current)
   if(active && word) onArticleWordClick({currentTarget:active,stopPropagation(){}},word.word)
 }
-function toggleDictation(){
-  mask.value=!mask.value
+function toggleHiding(){
+  toggleCover(options)
   focus()
 }
-watch(mask,enabled=>{
+watch(covered,way=>{
   revealed.value=false
   closeWordLookup()
-  if(enabled && target.value && !speaking.value) play()
+  if(way==='dictation' && target.value && !speaking.value) play()
 })
 function showWord(){
-  if(mask.value) revealed.value=!revealed.value
+  if(covered.value) revealed.value=!revealed.value
   focus()
 }
 // The reading panel takes the place of the notes while it is open.
@@ -1125,7 +1163,7 @@ const shortcuts=[
   ['Alt+B','Practice report',showReport],
   ['Alt+L','Read aloud',listen],
   ['Alt+R','Retry sentence',()=>go(index.value)],
-  ['Alt+D','Toggle dictation',toggleDictation],
+  ['Alt+D','Hide or show the text',toggleHiding],
   ['Alt+Enter','Speak instead of typing',pressMic],
   ['Alt+H','Reveal or hide current word',showWord],
   ['Alt+W','Look up current word',lookupCurrent],
@@ -1248,11 +1286,11 @@ function apply(){
           <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
           <div v-else class="para">
           <template v-for="id in item.ids" :key="id">
-            <div v-if="id===index" class="line sentence" :data-id="id" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
+            <div v-if="id===index" class="line sentence" :data-id="id" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':hidden?'Hidden sentence':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
-                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
+                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :veil="hiddenIn(word)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                   <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
                 </span>
                 <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space"/>
@@ -1269,7 +1307,7 @@ function apply(){
   </div>
 </main>
 <ReadingPanel v-if="readingPanel&&!concise" :options="options" @focus="focus" @close="toggleReadingPanel(false)"/>
-<SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
+<SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :veiled="veil==='sentence'&&!!hidden" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Pattern',currentRow)"/>
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
@@ -1297,12 +1335,13 @@ function apply(){
       <span v-else-if="ready" class="success"><Check/>All words said<template v-if="final||!options.autoAdvance"> · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></template></span>
       <span v-else-if="run.spoken?.length">{{run.spoken.length}} said in this passage</span>
     </template>
-    <span v-else-if="mask && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
+    <span v-else-if="covered && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
     <span v-else-if="voiceStatus">{{voiceStatus}}</span>
     <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
+    <span v-else-if="hidden"><EyeOff/>Forgot a word? Press Space</span>
     <span v-else-if="!focused||!typed"><Keyboard/>{{focused?'Start typing the first word':'Click the passage to type'}}</span>
   </div>
   </div>
@@ -1328,9 +1367,9 @@ function apply(){
     <div class="tool-group" role="group" aria-label="This sentence">
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
-    <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
+    <HideButton :way="covered" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @close="focus"/>
     <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(own&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':own&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
-    <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
+    <button v-if="covered" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>
   </div>
