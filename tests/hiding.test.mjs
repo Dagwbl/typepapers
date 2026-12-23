@@ -1,28 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {AHEAD,cover,setCover,toggleCover,hiddenPart,veiled,giveUpWord,corrected} from '../src/hiding.mjs'
+import {STEPS,REST,stepOf,isLong,cover,setCover,toggleCover,hiddenPart,veiled,giveUpWord,corrected} from '../src/hiding.mjs'
 import {DEFAULTS,resetSettings} from '../src/settings.mjs'
 
 test('one way of hiding at a time, and the switch brings back the last one',()=>{
   const o={...DEFAULTS}
   assert.equal(cover(o),'')
   toggleCover(o);assert.equal(cover(o),'dictation')
-  setCover(o,'ahead');assert.deepEqual([o.mask,o.veil],[false,'ahead'])
+  setCover(o,'memory');assert.deepEqual([o.mask,o.veil],[false,true])
   toggleCover(o);assert.equal(cover(o),'')
-  toggleCover(o);assert.equal(cover(o),'ahead')
-  setCover(o,'dictation');assert.deepEqual([o.mask,o.veil],[true,''])
-  setCover(o,'sentence');resetSettings(o);assert.equal(cover(o),'sentence')
+  toggleCover(o);assert.equal(cover(o),'memory')
+  setCover(o,'dictation');assert.deepEqual([o.mask,o.veil],[true,false])
+  setCover(o,'memory');o.ahead=40;resetSettings(o);assert.deepEqual([cover(o),o.ahead],['memory',40])
 })
 test('nothing hides before the first letter, and nothing is left hidden at the end',()=>{
-  for(const way of ['ahead','sentence']){
-    assert.equal(hiddenPart(way,0,0,30),null)
-    assert.equal(hiddenPart(way,3,3,30),null,'text filled in at the start')
-    assert.equal(hiddenPart(way,30,0,30),null)
+  for(const ahead of [10,REST]){
+    assert.equal(hiddenPart(ahead,0,0,30),null)
+    assert.equal(hiddenPart(ahead,3,3,30),null,'text filled in at the start')
+    assert.equal(hiddenPart(ahead,30,0,30),null)
   }
-  assert.deepEqual(hiddenPart('sentence',4,0,30),[4,30])
-  assert.deepEqual(hiddenPart('ahead',4,0,30),[4,4+AHEAD])
-  assert.deepEqual(hiddenPart('ahead',25,0,30),[25,30])
-  assert.equal(hiddenPart('',4,0,30),null)
+  assert.deepEqual(hiddenPart(REST,4,0,30),[4,30])
+  assert.deepEqual(hiddenPart(10,4,0,30),[4,14])
+  assert.deepEqual(hiddenPart(10,25,0,30),[25,30])
+})
+test('the slider covers every amount, and the rest of the sentence comes last',()=>{
+  STEPS.forEach((n,i)=>assert.equal(stepOf(n),i))
+  assert.equal(STEPS.at(-1),REST)
+  assert.equal(stepOf(12),1,'a number between two steps')
+  assert.deepEqual([10,25,30,REST].map(isLong),[false,false,true,true])
 })
 test('a word can be partly hidden, at either end',()=>{
   assert.deepEqual(veiled('perlite',10,[4,13]),[['per',true],['lite',false]])

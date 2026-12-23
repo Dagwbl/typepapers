@@ -1,25 +1,28 @@
 // Ways of hiding the current sentence, so that it is typed from memory instead of copied.
-//   ahead      the next characters disappear while you type, so you read ahead and hold them in mind
-//   sentence   the rest of the sentence disappears at the first key
-//   dictation  the text is never shown, only heard (option mask; the other two are option veil)
+//   memory     the next characters are hidden while you type, as many as you like, so you read ahead and hold
+//              them in mind (option veil, with their number in option ahead)
+//   dictation  the text is never shown, only heard (option mask)
 import {advance} from './academic.mjs'
-export const AHEAD=10
+// The numbers to choose from. The last one, REST, stands for the rest of the sentence.
+export const REST=0
+export const STEPS=[5,10,15,20,25,30,40,50,60,80,REST]
+export const stepOf=ahead=>ahead===REST?STEPS.length-1:Math.max(0,STEPS.findLastIndex(n=>n&&n<=ahead))
+// From about five words on, a voice or the notes beside the text would give away what you are recalling.
+export const isLong=ahead=>ahead===REST||ahead>=30
 
-export const cover=options=>options.mask?'dictation':options.veil
+export const cover=options=>options.mask?'dictation':options.veil?'memory':''
 export function setCover(options,way){
   options.mask=way==='dictation'
-  options.veil=way==='dictation'?'':way
+  options.veil=way==='memory'
   if(way)options.hideWith=way
 }
 // The shortcut and a click on the button bring back the way chosen last.
 export const toggleCover=options=>setCover(options,cover(options)?'':options.hideWith)
 
 // The hidden part of a sentence, [from, to], once typing has passed its start. at is the next offset to type.
-export function hiddenPart(way,at,start,length){
+export function hiddenPart(ahead,at,start,length){
   if(at<=start||at>=length)return null
-  if(way==='sentence')return [at,length]
-  if(way==='ahead')return [at,Math.min(length,at+AHEAD)]
-  return null
+  return [at,ahead===REST?length:Math.min(length,at+ahead)]
 }
 
 // Splits the untyped rest of a word, from offset at, into pieces that are hidden or not.

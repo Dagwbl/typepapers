@@ -48,11 +48,10 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 ## Type from memory
 
-Copying text you can see teaches little. Recalling it teaches more. Rest on the eye button in the bottom bar and choose how much to hide:
+Copying text you can see teaches little. Recalling it teaches more. Rest on the eye button in the bottom bar and choose:
 
-- **Next 10 characters** disappear as soon as you start typing, and the gap moves along with you. You read ahead and hold a word or two in mind. This is the easy step.
-- **The sentence** disappears when you type its first letter. Read it, understand it, then write it from memory.
-- **All text (dictation)** is never shown. You type what you hear.
+- **Type from memory** hides the text just ahead of the cursor as soon as you start typing. You read ahead, hold it in mind and type it. The slider sets how much is hidden, from 5 characters (about one word) to the rest of the sentence. Start with 10, and move it up when that feels easy.
+- **Dictation** never shows the text. You type what you hear.
 
 A click on the button, or **Alt + D**, switches the way you chose last on and off.
 
@@ -66,7 +65,7 @@ A click on the button, or **Alt + D**, switches the way you chose last on and of
 <img src="images/read-aloud.gif" width="860" alt="Read aloud: the sentence being spoken is blue, and the highlight moves down the paper">
 
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio. With a natural voice, about the next half minute of speech is prepared while you type, and always at least two sentences, so a short sentence does not leave you waiting for the next one.
-- **All text (dictation)**, one of the three ways to [hide the text](#type-from-memory), hides the sentence and the text ahead, and reads the sentence to you. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
+- **Dictation**, behind the eye button in the bottom bar, hides the sentence and the text ahead, and reads the sentence to you. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
 - **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken takes the main color, and sentences already read turn black. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. The player at the bottom has previous, pause, next, speed and stop; **Space** and **←/→** do the same. The page scrolls only when the spoken sentence leaves the comfortable part of the window. Typing, Esc or the headphones button stops it, and your typing position does not move. With a natural voice, about the next half minute of speech is prepared ahead, using a second copy of the voice in memory while reading on computers with at least four processor cores. Speed and voice are in **Settings → Speech** and also apply to words and phrases, unless you choose Youdao for them.
 - **Voices.** System voices can sound robotic. The first time one has read to you, a small card offers a natural voice. **Listen** plays a short sample without downloading anything. **Use this voice** downloads the voice while you keep practicing, and it takes over when it is ready. If you close the card, it does not come back. You can choose from all the optional **Kokoro natural voices** and your system voices in **Settings → Speech** at any time. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. During the download, the system voice keeps reading. It also steps in if the download fails, or if your computer needs more than about 8 seconds to prepare a sentence. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
 - **Hearing words.** A word is read aloud when you look it up, choose it in the word notebook, or open its entry in the Zotero sidebar. Turn this off with **Pronounce words when I open them** in **Settings → Speech**.

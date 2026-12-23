@@ -26,7 +26,7 @@ import {useTranslation} from './translation'
 import TranslationText from './TranslationText.vue'
 import TranslateButton from './TranslateButton.vue'
 import HideButton from './HideButton.vue'
-import {cover,setCover,toggleCover,hiddenPart,giveUpWord,corrected} from './hiding.mjs'
+import {cover,setCover,toggleCover,hiddenPart,isLong,giveUpWord,corrected} from './hiding.mjs'
 import TranslationNote from './TranslationNote.vue'
 import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
@@ -289,9 +289,9 @@ function spokenWords(){
 // The part of the sentence to recall. It hides once the first letter is typed or the first word is said.
 const hidden=computed(()=>{
   if(!veil.value||reading.value)return null
-  if(!saying.value)return hiddenPart(veil.value,typed.value.length,advance(ranges.value,0),target.value.length)
+  if(!saying.value)return hiddenPart(options.ahead,typed.value.length,advance(ranges.value,0),target.value.length)
   const at=words.value.find(w=>w.current)?.start
-  return at!=null&&heard.value.said?hiddenPart(veil.value,at,0,target.value.length):null
+  return at!=null&&heard.value.said?hiddenPart(options.ahead,at,0,target.value.length):null
 })
 const hiddenIn=word=>hidden.value&&!(revealed.value&&word.current)?[hidden.value[0]-word.start,hidden.value[1]-word.start]:null
 // A word is dimmed when nothing but symbols is left of it to type.
@@ -874,7 +874,7 @@ function type(e){
   const byHand=[...value].length===1
   started=true
   // A voice reading the sentence would give away what you are recalling.
-  if(veil.value==='sentence')stop()
+  if(veil.value&&isLong(options.ahead))stop()
   else if(!announced) play(false)
   const now=performance.now()
   if(last) elapsed.value+=Math.min(10000,now-last)
@@ -1311,7 +1311,7 @@ function apply(){
   </div>
 </main>
 <ReadingPanel v-if="readingPanel&&!concise" :options="options" @focus="focus" @close="toggleReadingPanel(false)"/>
-<SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :veiled="veil==='sentence'&&!!hidden" :in-notebook="inNotebook"
+<SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :veiled="isLong(options.ahead)&&!!hidden" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Pattern',currentRow)"/>
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
@@ -1371,7 +1371,7 @@ function apply(){
     <div class="tool-group" role="group" aria-label="This sentence">
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
-    <HideButton :way="covered" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @close="focus"/>
+    <HideButton :way="covered" :ahead="options.ahead" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @ahead="n=>options.ahead=n" @close="focus"/>
     <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(own&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':own&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="covered" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
