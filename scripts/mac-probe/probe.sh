@@ -7,7 +7,8 @@ user_pref("extensions.autoDisableScopes",0);user_pref("extensions.enabledScopes"
 P
 say -o say.aiff -f "$S/say.txt"; wait
 shot(){ screencapture -x $1.png; sips -Z 1300 -s format jpeg -s formatOptions 50 $1.png --out $1.jpg >/dev/null; echo "SHOTBEGIN $1"; base64 -i $1.jpg | fold -w 400; echo SHOTEND; }
-open -n -a /Applications/Zotero.app --args -profile /tmp/tp/prof -no-remote
+PROF="$HOME/Library/Application Support/Zotero/Profiles/abcd.default"; mkdir -p "$(dirname "$PROF")"; mv prof "$PROF"
+open -n -a /Applications/Zotero.app --args -profile "$PROF" -no-remote
 for i in $(seq 1 700); do
   [ -f run/click ] && { rm run/click; sleep 1; shot ask; osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' 2>&1; }
   [ -f run/play ] && { rm run/play; afplay say.aiff & }
@@ -15,10 +16,9 @@ for i in $(seq 1 700); do
   [ -f run/after ] && { rm run/after; echo "after leaving: processes $(pgrep -f 'MacOS/Type Papers' | wc -l) folders $(ls -d $TMPDIR/typepapers-microphone* 2>/dev/null | wc -l)"; }
   [ -f run/done ] && break; sleep .2; done
 [ -f run/done ] || shot stuck
-cat run/log.txt; find prof/typepapers-microphone | head -20; pkill -f Zotero.app/Contents/MacOS/zotero; sleep 12; echo "after quitting: processes $(pgrep -f 'MacOS/Type Papers' | wc -l) folders $(ls -d $TMPDIR/typepapers-microphone* 2>/dev/null | wc -l)"
+cat run/log.txt; ls "$PROF/typepapers-microphone"; pkill -f Zotero.app/Contents/MacOS/zotero; sleep 12; echo "after quitting: processes $(pgrep -f 'MacOS/Type Papers' | wc -l) folders $(ls -d $TMPDIR/typepapers-microphone* 2>/dev/null | wc -l)"
 grep -i "type papers\|typepapers\|microphone" run/errors.txt | head
 
-echo "== why"; A="/tmp/tp/prof/typepapers-microphone/Type Papers.app"; codesign -dvv "$A" 2>&1 | head -8; plutil -p "$A/Contents/Info.plist" | grep -i "mic\|Exec\|Identifier\|UIEl"
-log show --last 3m --predicate 'process=="tccd" and eventMessage contains "typepapers"' --style compact 2>/dev/null | cut -c1-600 | head -30
-try(){ echo "== shell $1"; tccutil reset Microphone org.typepapers.microphone; F=/tmp/tp/f$1; mkdir -p $F; touch $F/alive; shift; open "$@" --args $F; for i in 1 2 3 4 5 6; do sleep 1; touch $F/alive; cat $F/state; echo; done; osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to get name of every button of window 1' 2>&1;  osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' 2>&1; sleep 1; cat $F/state; ls $F; }
-try 1 -g -n "$A"; sleep 11; try 2 -g "$A"
+echo "== same helper, two places"; A="$PROF/typepapers-microphone/Type Papers.app"
+try(){ echo "-- $1"; mkdir -p "$1" /tmp/tp/f; touch /tmp/tp/f/alive; cp -R "$A" "$1/"; plutil -replace CFBundleIdentifier -string "$2" "$1/Type Papers.app/Contents/Info.plist"; codesign -f -s - "$1/Type Papers.app" 2>&1; open -g -n "$1/Type Papers.app" --args /tmp/tp/f; sleep 3; cat /tmp/tp/f/state; echo; sleep 9; }
+try /tmp/tp/place org.typepapers.placeone; try "$HOME/Library/Application Support/place" org.typepapers.placetwo
