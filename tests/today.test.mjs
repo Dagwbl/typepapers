@@ -1,49 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {SKILLS,STEPS,doneThisWeek,skillFor,planFor,patternToUse,listeningEnd} from '../src/today.mjs'
+import {STEPS,planFor,weekSentences,patternToUse,listeningEnd} from '../src/today.mjs'
 const at=(day,h=20)=>new Date(2026,11,day,h)  // 21 December 2026 is a Monday
 const ids=({main,more})=>[main?.id,...more.map(s=>s.id)]
 
-test('each weekday has its skill',()=>{
-  assert.deepEqual([21,22,23,24,25].map(d=>skillFor(at(d),new Set())),['read','listen','write','speak','use'])
-  assert.equal(skillFor(at(23),new Set(['write'])),'write')
+test('the task is a sentence of your own, and the rest is more',()=>{
+  assert.deepEqual(ids(planFor({})),['first','type','say','read','hear','talk'])
+  assert.deepEqual(ids(planFor({due:10,patternsSaved:2})),['first','use','review','type','say','read','hear','talk'])
 })
-test('the weekend offers what was missed, and nothing after a full week',()=>{
-  assert.equal(skillFor(at(26),new Set(['read','listen'])),'write')
-  assert.equal(skillFor(at(27),new Set(SKILLS.map(s=>s.id))),null)
+test('a pattern that came back is the task',()=>{
+  assert.deepEqual(ids(planFor({patternsDue:1,patternsSaved:2})).slice(0,2),['pattern','first'])
 })
-test('a week runs from Monday to Sunday, and the main step decides',()=>{
-  const days={'2026-12-20':{readings:1},'2026-12-22':{listened:1,dictated:2},'2026-12-23':{written:1}}
-  assert.deepEqual([...doneThisWeek(d=>days[d],at(27))],['write'])
-  assert.deepEqual([...doneThisWeek(d=>days[d],at(20))],['read'])
-  assert.deepEqual([...doneThisWeek(()=>null,at(21,0))],[])
+test('either way of writing is enough for the day',()=>{
+  const main=o=>{const {id,done}=planFor(o).main;return [id,done]}
+  assert.deepEqual(main({record:{written:1},patternsDue:3,patternsSaved:3}),['first',true])
+  assert.deepEqual(main({record:{used:1},patternsDue:2,patternsSaved:3}),['pattern',true])
+  assert.deepEqual(main({record:{used:1},patternsSaved:3}),['use',true])
 })
-test('one task a day, and the rest is more',()=>{
-  assert.deepEqual(ids(planFor('listen',{due:10})),['type','review','hear'])
-  assert.deepEqual(ids(planFor('speak',{})),['say','talk'])
-  assert.deepEqual(ids(planFor('write',{patternsDue:4,patternsSaved:4})),['first','pattern'])
-  assert.deepEqual(ids(planFor('use',{patternsDue:1,patternsSaved:2})),['use'])
-})
-test('without a saved pattern, Friday begins with writing',()=>{
-  assert.deepEqual(ids(planFor('use',{})),['first'])
-})
-test('a free day has only the cards that are due',()=>{
-  assert.deepEqual(ids(planFor(null,{due:2})),['review'])
-  assert.equal(planFor(null,{}).main,null)
-})
-test('a task is done when its counter reached the goal',()=>{
-  const type=n=>{const {n:have,done}=planFor('listen',{record:{dictated:n}}).main;return [have,done]}
-  assert.deepEqual([0,2,3,9].map(type),[[0,false],[2,false],[3,true],[3,true]])
+test('a step from the list is shown while it runs and once it is done',()=>{
+  const main=o=>planFor({chosen:'type',...o}).main.id
+  assert.equal(main({}),'first')
+  assert.equal(main({record:{dictated:1},doing:'type'}),'type')
+  assert.equal(main({record:{dictated:3}}),'type')
+  assert.equal(planFor({chosen:'pattern',record:{used:1},patternsSaved:1}).main.id,'use')
 })
 test('a review is done when nothing is left, or after a full set',()=>{
-  const review=o=>planFor(null,o).main.done
+  const review=o=>planFor(o).more.find(s=>s.id==='review').done
   assert.equal(review({due:10}),false)
   assert.equal(review({due:6,record:{reviewed:4}}),false)
   assert.equal(review({due:10,record:{reviewed:10}}),true)
   assert.equal(review({due:0,record:{reviewed:3}}),true)
 })
-test('no task of the day takes more than five minutes',()=>{
-  for(const s of SKILLS)assert.ok(planFor(s.id,{due:10,patternsDue:5,patternsSaved:5}).main.minutes<=5,s.id)
+test('the week begins on Monday, and the newest sentence is first',()=>{
+  const uses=[20,21,23].map(d=>({at:+at(d),text:String(d)}))
+  assert.deepEqual(weekSentences(uses,at(27)),['23','21'])
+  assert.deepEqual(weekSentences(uses.slice(0,1),at(20)),['20'])
 })
 test('patterns to use: due, then least used, one used today last',()=>{
   const now=at(25),use=d=>({at:+at(d)})

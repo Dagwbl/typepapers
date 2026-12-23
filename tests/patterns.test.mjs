@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {suggestKeep,template,pieces,usable,rightPiece,saidPieces,usedPieces,copied,telling,patternEntry,addUse,isPattern,patternDue,duePatterns,recallGrade,reviewed,comesBack,authorsOn,PURPOSES} from '../src/patterns.mjs'
+import {suggestKeep,template,pieces,usable,rightPiece,saidPieces,usedPieces,copied,telling,patternEntry,addUse,isPattern,patternDue,duePatterns,recallGrade,reviewed,comesBack,authorsOn,GENERAL,examplesIn,PURPOSES} from '../src/patterns.mjs'
 import {extractPattern} from '../src/study.mjs'
 const COST='While expanded perlite improves thermal insulation, it comes at the cost of compressive strength.'
 const guess=text=>template(text,suggestKeep(text))
@@ -85,10 +85,10 @@ test('the first try at rebuilding decides when the pattern comes back',()=>{
 test('examples come from different papers, and one paper speaks twice only to reach three',()=>{
   const row=(pdf,topic)=>({id:pdf+topic,pdf,text:'Few studies have examined how '+topic+' behaves in deep mines at high temperature.'})
   const rows=[row('A','mortar'),row('A','steel'),row('B','shotcrete'),{id:'x',pdf:'C',text:'Hydration was stopped by solvent exchange before grinding the samples.'}]
-  assert.deepEqual(authorsOn(rows,'Research gap',false).map(r=>r.id),['Amortar','Bshotcrete'])
-  assert.deepEqual(authorsOn(rows,'Research gap').map(r=>r.id),['Amortar','Bshotcrete','Asteel'])
-  assert.equal(authorsOn('CDEFGHI'.split('').map(p=>row(p,'rock')),'Research gap').length,0+1)
-  assert.equal(authorsOn('CDEFGHI'.split('').map(p=>row(p,'rock '+p)),'Research gap').length,5)
+  assert.deepEqual(authorsOn(examplesIn(rows),'Research gap',false).map(r=>r.id),['Amortar','Bshotcrete'])
+  assert.deepEqual(authorsOn(examplesIn(rows),'Research gap').map(r=>r.id),['Amortar','Bshotcrete','Asteel'])
+  assert.equal(authorsOn(examplesIn('CDEFGHI'.split('').map(p=>row(p,'rock'))),'Research gap').length,0+1)
+  assert.equal(authorsOn(examplesIn('CDEFGHI'.split('').map(p=>row(p,'rock '+p))),'Research gap').length,5)
 })
 test('every purpose of the writing practice is one the papers are searched for',()=>{
   const examples={'Research gap':'Little is known about this.',Contrast:'While A is good, B is bad.'}
@@ -98,4 +98,16 @@ test('every purpose of the writing practice is one the papers are searched for',
 test('a rewritten sentence keeps the first version, an unchanged one does not',()=>{
   assert.equal(addUse(saved(),'New words.',false,1,'Old words.').uses[0].first,'Old words.')
   assert.equal('first' in addUse(saved(),'Same words.',false,1,' Same  words.').uses[0],false)
+})
+test('every purpose has general patterns, and an example keeps its signal whole',()=>{
+  for(const [name] of PURPOSES)assert.equal(GENERAL[name]?.length,2,name)
+  const [r]=examplesIn([{pdf:'A',text:'Thermal conductivity fell by more than half at full replacement.'}])
+  assert.match(r.pattern,/fell by/)
+})
+test('examples are also found in plain wording',()=>{
+  const purpose=text=>examplesIn([{pdf:'A',text}])[0]?.purpose
+  assert.equal(purpose('This study therefore investigates the balance between insulation and mechanical performance.'),'Purpose')
+  assert.equal(purpose('However, these gains often come at the expense of compressive strength.'),'Contrast')
+  assert.equal(purpose('The density of the mortar decreased steadily as the perlite content increased.'),'Findings')
+  assert.equal(purpose('Expanded perlite is a light and porous volcanic glass with closed pores.'),undefined)
 })

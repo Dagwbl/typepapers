@@ -4,10 +4,10 @@ import {CalendarCheck,BookMarked,Layers,SpellCheck,X,Star,ExternalLink,Presentat
 import DeckPractice from './DeckPractice.vue'
 import PatternLoop from './PatternLoop.vue'
 import WriteFirst from './WriteFirst.vue'
-import {isPattern,duePatterns,patternDue,comesBack} from './patterns.mjs'
+import {OWN,isPattern,duePatterns,patternDue,comesBack} from './patterns.mjs'
 import ReadingCheck from './ReadingCheck.vue'
 import TodayPlan from './TodayPlan.vue'
-import {doneThisWeek,skillFor,planFor,patternToUse} from './today.mjs'
+import {planFor,patternToUse,weekSentences} from './today.mjs'
 import TalkPractice from './TalkPractice.vue'
 import {isTalk} from './talks.mjs'
 import {flow,wordFlow,dailyWords,due,patternGroups,sourceID} from './learning.mjs'
@@ -20,7 +20,7 @@ const pages=[['Today',CalendarCheck],['Patterns',Layers],['Talk',Presentation],[
 const lib=computed(()=>props.bridge.library),store=computed(()=>lib.value.journal)
 const panel=ref(),deck=ref(),page=ref('Today'),message=ref(''),failure=ref(''),loading=ref(false)
 const goals=ref({}),now=ref(Date.now()),resumeList=ref([])
-const words=ref([]),phrases=ref([]),entries=ref([]),patterns=ref([]),talks=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
+const words=ref([]),phrases=ref([]),entries=ref([]),patterns=ref([]),own=ref([]),talks=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
 const drafts=ref([]),marks=shallowRef([])
 // Why the word is kept decides its card: misspoken words are said, words only mistyped are spelled by ear.
 const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,comment:v.comment||'',spoken:(v.missed||0)>0&&v.missed>=(v.slips??v.errors??0),typed:!v.marks&&!v.saved&&(v.errors||0)>0&&(v.errors||0)>(v.missed||0),...(v.example?{context:v.example}:{})})
@@ -40,32 +40,36 @@ const daily=computed(()=>{
   for(let i=0;i<Math.max(...lists.map(l=>l.length));i++)for(const list of lists)if(list[i])items.push(list[i])
   return items.slice(0,goals.value.cards||10)
 })
-// Today: one small task for the day's skill, or another skill that was picked. guided: the open page is such a task, and leads back here.
-const plan=ref(),record=ref({}),finished=ref(new Set()),picked=ref(''),guided=ref(false)
-const skill=computed(()=>picked.value||skillFor(new Date(now.value),finished.value))
-const today=computed(()=>planFor(skill.value,{record:record.value,due:daily.value.length,cards:goals.value.cards,patternsDue:patternsDue.value.length,patternsSaved:patterns.value.length}))
-// The step to begin on the practice page once this window has closed, and the skill to show when it is done.
+// Today: one sentence for your own paper, or a step that was chosen from the list. guided: the open page is such a task, and leads back here.
+const written=computed(()=>[...patterns.value.flatMap(p=>p.uses),...own.value])
+const plan=ref(),record=ref({}),chosen=ref(''),guided=ref(false)
+const today=computed(()=>planFor({record:record.value,due:daily.value.length,cards:goals.value.cards,patternsDue:patternsDue.value.length,patternsSaved:patterns.value.length,chosen:chosen.value,doing:props.task?.id}))
+const week=computed(()=>weekSentences(written.value,new Date(now.value)))
+// The step to begin on the practice page once this window has closed, and the step to show when it is done.
 let then='',kept=''
 // What the task of the day left behind, to look at or to use elsewhere.
 const readings=ref([])
 const made=computed(()=>{
-  const id=today.value.main?.id,since=new Date(now.value).setHours(0,0,0,0),many=(n,word)=>n+' '+word+(n===1?'':'s')
+  const id=today.value.main.id,since=new Date(now.value).setHours(0,0,0,0),many=(n,word)=>n+' '+word+(n===1?'':'s')
   const last=list=>list.filter(x=>x.at>=since).sort((a,b)=>b.at-a.at)[0]
   if(id==='read')return {label:'The main point, in your words',text:last(readings.value.flatMap(e=>e.tries))?.answer}
-  if(['first','use'].includes(id))return {label:'Your new sentence',text:last(patterns.value.flatMap(p=>p.uses))?.text,copy:true}
+  if(['first','use','pattern'].includes(id))return {label:'Your new sentence',text:last(written.value)?.text,copy:true}
   const {heard,heardTried,said,reviewed}=record.value
   if(id==='type')return {label:heardTried?'You caught '+heard+' of '+many(heardTried,'word')+' the first time you heard them.':'You typed 3 sentences by ear.'}
   if(id==='say')return {label:'You said '+many(said||0,'sentence')+' without looking.'}
+  if(id==='hear')return {label:'You listened to a part of the paper.'}
+  if(id==='talk')return {label:'You gave your talk in 3 rounds.'}
   return {label:'You reviewed '+many(reviewed||0,'card')+'.'}
 })
 async function copyMade(text){
-  try{await props.bridge.copy(text);message.value='Copied'}catch{failure.value='Could not copy the sentence.'}
+  try{await props.bridge.copy(text);message.value='Copied'}catch{failure.value='Could not copy the text.'}
 }
 const unfinished=computed(()=>resumeList.value.filter(c=>c.dictId!=='daily'))  // the daily review goes on from its step
 const dueKinds=computed(()=>[dueWords,duePhrases,dueSentences,patternsDue].filter(l=>l.value.length).length)
 const otherPapers=computed(()=>papers.value.filter(p=>p.key!==lib.value.key&&p.completed<p.total).slice(0,4))
 function startStep(id){
-  if(['hear','type','say'].includes(id)){then=id;kept=picked.value;return panel.value.close()}
+  chosen.value=id
+  if(['hear','type','say'].includes(id)){then=kept=id;return panel.value.close()}
   if(id==='review'){
     const open=resumeList.value.find(c=>c.dictId==='daily')
     return open?resume(open):start('daily','Daily review',daily.value,true)
@@ -90,6 +94,7 @@ function refresh(){
   const kept=Object.values(s.read('entries')).sort((a,b)=>b.updated-a.updated)
   entries.value=kept.filter(e=>!e.kind)
   patterns.value=kept.filter(isPattern)
+  own.value=s.read('entries',OWN)?.uses||[]
   talks.value=kept.filter(isTalk)
   readings.value=kept.filter(e=>e.kind==='reading')
   drafts.value=Object.values(s.read('drafts')).filter(v=>v.draft?.trim()).sort((a,b)=>b.updated-a.updated)
@@ -99,7 +104,6 @@ function refresh(){
   newToday.value=props.bridge.study.read('day.'+dayKey())?.newWords||0
   now.value=Date.now()
   record.value=props.bridge.study.read('day.'+dayKey())||{}
-  finished.value=doneThisWeek(date=>props.bridge.study.read('day.'+date))
   // The words to learn are the word notebook's: mistyped or misspoken often enough, highlighted, or added.
   words.value=buildNotebook({typed:aggregate(lib.value.vocabulary(),lib.value.state),marks:marks.value,
     threshold:props.options?.notebookThreshold||THRESHOLD,state:lib.value.state}).filter(v=>v.status==='active').sort((a,b)=>b.added-a.added)
@@ -156,7 +160,7 @@ function navigate(name){
 }
 function open(name='Today',row){
   emit('pause')
-  picked.value=kept;kept=''
+  chosen.value=kept;kept=''
   failure.value=message.value=''
   if(!panel.value.open)panel.value.showModal()
   clearInterval(clock)
@@ -256,7 +260,7 @@ function reviewPattern(){refresh();const p=patternsDue.value[0];p?practiceSaved(
 const reading=ref(),covered=ref(false)
 function loopDone(note){panel.value.close();if(note)emit('flash',note)}
 // Newest first: sentences written with a pattern can go into a talk.
-const mySentences=computed(()=>patterns.value.flatMap(p=>p.uses).sort((a,b)=>b.at-a.at).map(u=>u.text))
+const mySentences=computed(()=>[...written.value].sort((a,b)=>b.at-a.at).map(u=>u.text))
 const myPatterns=computed(()=>{
   const q=search.value.trim().toLowerCase()
   return patterns.value.filter(p=>(!category.value||p.category===category.value)&&
@@ -279,8 +283,8 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
     <p v-if="failure" class="error" role="alert">{{failure}}</p>
     <p v-if="message" class="success" role="status">{{message}}</p>
     <template v-if="page==='Today'">
-      <TodayPlan ref="plan" :main="today.main" :more="today.more" :made="made" :skill="skill" :now="now" :finished="finished" :doing="task" :loading="loading"
-        @pick="picked=$event" @start="startStep" @copy="copyMade" @close="panel.close()">
+      <TodayPlan ref="plan" :main="today.main" :more="today.more" :made="made" :week="week" :now="now" :doing="task" :loading="loading"
+        @start="startStep" @copy="copyMade" @close="panel.close()">
       <div class="card9 line9" v-for="c in unfinished" :key="c.dictId"><b>{{c.mode}} · {{c.index}} / {{c.items.length}}</b><button class="resume9" @click="resume(c)">Resume →</button></div>
       <details v-if="drafts.length"><summary>Writing drafts · {{drafts.length}}</summary>
         <button v-for="entry in drafts" :key="entry.model.id" class="paper-item" @click="practicePattern(entry.model,3)">{{entry.draft.slice(0,110)}} →</button>

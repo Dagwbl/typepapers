@@ -28,19 +28,11 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 ## Today
 
-**Today** in the toolbar (**Alt + Y**) gives you one small task a day, about 5 minutes. Press **Enter** to start. When you finish, you see what you made, such as your new sentence, and you are done for today.
+**Today** in the toolbar (**Alt + Y**) gives you one small task: write one sentence for your own paper, in about 5 minutes. Press **Enter** to start. You write it in your own words, see how authors say the same thing, and improve yours. When a saved pattern has come back, the task is to write a new sentence with it.
 
-| Day | Task |
-| --- | --- |
-| Monday | Read one part of the paper, then write its main point from memory |
-| Tuesday | Listen to 3 sentences and type what you hear |
-| Wednesday | Write one sentence for your own work, then see how authors say it |
-| Thursday | Hear 3 sentences and say them from memory |
-| Friday | Write a new sentence with one of your saved patterns |
+At the end you see your sentence and the others you wrote this week. **Copy all** copies them, one per line, for your draft.
 
-At the weekend, Today offers the first skill you missed, or the cards that are due.
-
-Have more time? **Do more** opens the other skills, with a check for those you finished this week, and longer practice: due cards, a pattern that came back, listening to the next part, or a talk in 3 rounds. During a task on the practice page, the Today button counts your sentences. A task also counts when you do the same practice from somewhere else. The counts stay on this computer.
+Have more time? **Do more** lists the other practice: due cards, catching 3 sentences by ear, saying 3 sentences from memory, finding the main point of one part, listening to the next part, or a talk in 3 rounds. During a task on the practice page, the Today button counts your sentences. A task also counts when you do the same practice from somewhere else. The counts stay on this computer.
 
 ## Type the paper
 
@@ -143,7 +135,7 @@ Each entry shows the pronunciation and meanings from the offline dictionary, the
 
 ## Check your reading
 
-Press **Alt + C**, or choose **Do more → Read** under [Today](#today), to find out whether you understood a section and not only its words.
+Press **Alt + C**, or choose **Do more → Find the main point of one part** under [Today](#today), to find out whether you understood a section and not only its words.
 
 1. **Read.** The section you are in is shown as plain paragraphs. A section longer than about 450 words is divided into parts of about 300 words. Choose another part in the list at the top.
 2. **Main point.** The text is hidden, also behind the window. Write its main point in one or two sentences. **Read it again** brings the text back.
@@ -167,7 +159,7 @@ Blanks that do not hold a thing, such as *was measured*, keep the paper's own wo
 
 ### Patterns come back
 
-A saved pattern returns two days later. [Today](#today) (Alt + Y) then lists it under **Do more**, and on Fridays it is the task. Rebuild it from memory and use it in a **new** sentence. Your earlier sentences stay hidden until you save, and a sentence you wrote before is not accepted.
+A saved pattern returns two days later. [Today](#today) (Alt + Y) then makes it the task. Rebuild it from memory and use it in a **new** sentence. Your earlier sentences stay hidden until you save, and a sentence you wrote before is not accepted.
 
 Your first try at rebuilding decides the next date, with the same schedule as words. All parts right brings the pattern back after a growing number of days. **First letters** or a missed part shortens the wait, and a pattern you mostly forgot returns the next day. Each pattern in the list shows when it comes back. Practicing it earlier does not change its date.
 
@@ -175,11 +167,11 @@ Your first try at rebuilding decides the next date, with the same schedule as wo
 
 Under **Patterns**, choose **Write first, then see how authors say it**.
 
-1. **What to say.** Choose a purpose, such as *Say what is not known yet* or *Explain a result*.
+1. **What to say.** Choose a purpose, such as *Say what is not known yet* or *Explain a result*. Each shows how many examples your papers have. Without one, you see two general patterns instead.
 2. **Your words.** Write one sentence about your own work. No examples are shown yet.
-3. **Compare.** See up to five sentences with the same purpose, each from a different paper when possible. Choose one that fits and rewrite your sentence with its pattern.
+3. **Compare.** See up to five sentences with the same purpose, each from a different paper when possible. Choose one to use its pattern, or improve your sentence in your own way.
 
-The examples come from the current paper, then the practice queue, then other papers in the same Zotero collections. Type Papers reads up to 15 of them while you write. Your rewritten sentence is saved with the pattern, which then comes back for review like any other.
+The examples come from the current paper, then the practice queue, then other papers in the same Zotero collections. Type Papers reads up to 15 of them. If your sentence uses a pattern, the pattern is saved too and comes back for review like any other.
 
 ### Practice a talk
 
