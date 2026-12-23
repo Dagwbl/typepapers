@@ -223,7 +223,7 @@ function advance(grade){
     }
     if(!ok){error.value='This card changed elsewhere. Its schedule was left unchanged.'}
     if(ok){
-      tally({reviews:1,...(c.step==='meet'?{newWords:1}:{}),
+      tally({reviews:1,reviewed:1,...(c.step==='meet'?{newWords:1}:{}),
         // Remembered: a word met on an earlier review, and right this time. A first meeting is no memory yet.
         ...(c.kind==='word'&&state.reviews?{recallTried:1,recalled:Number(grade!=='again'&&(flips.value||correct.value))}:{})})
       c.state=next
@@ -279,7 +279,7 @@ defineExpose({start,suspend,save})
 </script>
 <template>
 <section class="exercise9" ref="root" tabindex="-1">
-  <div class="line9"><b>{{name}}</b><span class="tools9"><button class="icon9" title="Card options" aria-label="Card options" @click="emit('settings')"><Settings2/></button><button @click="suspend();emit('finish')">Back to Review</button></span></div>
+  <div class="line9"><b>{{name}}</b><span class="tools9"><button class="icon9" title="Card options" aria-label="Card options" @click="emit('settings')"><Settings2/></button><button @click="suspend();emit('finish')">Back to Today</button></span></div>
   <progress :value="session.index" :max="session.items.length"/>
   <p v-if="error" class="error">{{error}}</p>
   <template v-if="card">
