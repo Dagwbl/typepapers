@@ -33,16 +33,16 @@ async function run(){
 
   const field=()=>d.getElementById("speak-input"),live=()=>d.querySelector("#speak.live")
   const show=()=>[line(),cnt(),field()?.value,red().join(" "),live()?"live":d.querySelector(".ear-setup")?.innerText||field()?.placeholder].join(" | ")
-  d.getElementById("speak").click()
-  await step("model",async()=>{(await until(()=>d.getElementById("ear-download"))).click();const t=Date.now();await until(()=>/asking|Allow/.test(field()?.placeholder)||live()||/failed|could not|does not let/.test(show()),70000);return [show(),Date.now()-t]})
-  if(!live()){await IOUtils.writeUTF8(F+"click","1");await step("allowed",async()=>{await until(live,15000);return show()})}
-  await IOUtils.writeUTF8(F+"play","1");let last="",t0=Date.now()
-  while(Date.now()-t0<22000){const now=show();if(now!==last){await say(((Date.now()-t0)/1000).toFixed(1),now);last=now}await wait(150)}
-  await shot("live")
-  await step("leave",async()=>{d.getElementById("speak").click();await wait(300);return d.activeElement.id})
-  await wait(2500);await IOUtils.writeUTF8(F+"after","1");await wait(1000)
-  await step("again",async()=>{const t=Date.now();d.getElementById("speak").click();await until(live,15000);return Date.now()-t+" ms"})
-  await say("console",conslog.filter(x=>/Type Papers/.test(x)))
+
+  const t0=Date.now(),ev=[]
+  for(const t of ["beforeinput","input","compositionstart","compositionupdate","compositionend","focus","blur"])w.addEventListener(t,e=>{if(e.target.id==="speak-input"||e.target===w)ev.push(((Date.now()-t0)/1000).toFixed(1)+" "+t+" "+(e.target.id||"window")+" "+(e.data??""))},true)
+  const mic=async()=>{d.getElementById("speak").click();await wait(2500)},state=n=>step(n,()=>[!!field(),field()?.value,field()?.placeholder,d.activeElement.id,ev.splice(0)])
+  await mic();await IOUtils.writeUTF8(F+"play","1");await wait(7000);await state("1 on");await shot("1on")
+  await mic();await state("2 off");await shot("2off")
+  await mic();await state("3 on again");await shot("3again")
+  await IOUtils.writeUTF8(F+"away","1");await wait(4500);await state("4 back");await shot("4back")
+  await mic();await mic();await state("5 off and on");await shot("5offon")
+  await wait(1000)
  }catch(e){await say("ERROR",String(e),e.stack||"")}
  try{await IOUtils.writeUTF8(F+"errors.txt",Zotero.getErrors(true).join("\n---\n"))}catch{}
  await IOUtils.writeUTF8(F+"done","1")
