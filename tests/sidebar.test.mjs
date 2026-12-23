@@ -93,5 +93,5 @@ test('the sidebar plays Youdao when chosen, and the installed voice when that fa
 })
 test('a long meaning cannot widen the pane and push the buttons out of sight',async()=>{
   const {readFile}=await import('node:fs/promises')
-  assert.match(await readFile(new URL('../addon/content/sidebar.js',import.meta.url),'utf8'),/\.tp-side\{contain:inline-size;/)
+  assert.match(await readFile(new URL('../src/sidebar.mjs',import.meta.url),'utf8'),/\.tp-side\{contain:inline-size;/)
 })
