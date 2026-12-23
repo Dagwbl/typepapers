@@ -73,7 +73,7 @@ Type the highlighted sentence. A wrong letter stays in red and you keep going, o
 
 ## Privacy
 
-Your papers, words and history stay on your computer. Type Papers goes online only to download the optional natural voice and speech model, for optional translation, which sends the sentence to MyMemory, and for optional Youdao pronunciation, which sends the word or short phrase you play to Youdao. Progress notes sync through your own Zotero account and contain none of the paper's text. When you speak to the plugin's AI model, your voice is recognized on your computer. The system's dictation, which is the default on a Mac, has its own privacy terms. [More about your data](docs/guide.md#your-data)
+Your papers, words and history stay on your computer. Type Papers goes online only to download its full dictionary once from GitHub, to download the optional natural voice and speech model, for optional translation, which sends the sentence to MyMemory, and for optional Youdao pronunciation, which sends the word or short phrase you play to Youdao. Progress notes sync through your own Zotero account and contain none of the paper's text. When you speak to the plugin's AI model, your voice is recognized on your computer. The system's dictation, which is the default on a Mac, has its own privacy terms. [More about your data](docs/guide.md#your-data)
 
 ## Good to know
 

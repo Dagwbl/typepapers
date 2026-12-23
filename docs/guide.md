@@ -99,7 +99,7 @@ A click on the button, or **Alt + D**, switches the way you chose last on and of
 
 ## Look up and learn words
 
-- Click a word or press **Alt + W** for offline English and Chinese definitions, pronunciation, and base forms from a built-in dictionary of about 400,000 entries (ECDICT). Some specialist terms are missing.
+- Click a word or press **Alt + W** for offline English and Chinese definitions, pronunciation, and base forms from a dictionary of about 400,000 entries (ECDICT). The 52,000 most common are built in, and the rest download once in the background (about 14 MB) the first time you practice. Some specialist terms are missing.
 - Words you mistype or miss in Speak are counted automatically, and the word notebook (**Alt + P** or **Alt + M**) is the one list of words to learn. Words with fewer mistakes than the threshold wait under **Not added yet** in the notebook's status menu, where you can add one by hand. Today's review and the **Words** tab practice the notebook's words.
 - **How words are practiced.** Like Anki and Eudic, you never type a word while it is on screen. The card follows why the word is in your notebook and how well you know it:
   - **New word:** the word in your sentence from the paper, read aloud. Choose **Don't know**, **Not sure** or **Know it** (keys 1, 2, 3), then read the meaning, phonetics and your highlight comment. If you knew it but the meaning surprises you, choose **I was wrong**.

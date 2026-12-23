@@ -1,4 +1,4 @@
-// Speech models live in the Zotero profile, read and written through IOUtils.
+// Speech models and their runtime live in the Zotero profile, read and written through IOUtils.
 // Without IOUtils (a plain browser) nothing is stored and files download again.
 const store = globalThis.IOUtils && globalThis.PathUtils?.profileDir
   ? PathUtils.join(PathUtils.profileDir, 'typepapers-kokoro') : null
@@ -22,7 +22,7 @@ export async function answerCache(worker, {op, id, key, data}, missing) {
     console.warn('Type Papers model files', err)
     reply = null
   }
-  if (op === 'get' && !reply && key.endsWith('.onnx')) missing?.()
+  if (op === 'get' && !reply && /\.(onnx|wasm)$/.test(key)) missing?.()
   worker.postMessage({type: 'cache-reply', id, data: reply}, reply ? [reply] : [])
 }
 export async function stored(keys) {

@@ -8,7 +8,7 @@ npm test        # text processing and learning logic
 npm run build   # compile src/ into addon/content/
 ```
 
-Commit the rebuilt `addon/content/` together with your changes in `src/`. To package the plugin, run `./build.ps1` in PowerShell 7, or zip the contents of `addon/` into `Type-Papers.xpi`.
+The built files (`practice.js`, `sidebar.js` and `speech/`) are not in Git; GitHub Actions builds them for every release. To package the plugin yourself, run `./build.ps1` in PowerShell 7, or build and then zip the contents of `addon/` into `Type-Papers.xpi`.
 
 ## Releases
 
@@ -19,4 +19,15 @@ GitHub Actions builds, tests and packages every push. Each run on the [Actions t
 
 ## Dictionary
 
-The bundled dictionary is already generated. To rebuild it, download `ecdict.csv` from the ECDICT revision listed in `addon/NOTICE.txt`, then run `node dictionary.mjs path/to/ecdict.csv`.
+The plugin ships about 52,000 common words in `addon/content/dict/`. The full dictionary of about 402,000 entries downloads once in the background, one file per letter, from a fixed commit of this repository (`FULL` in `addon/content/dictionary-worker.js`), and stays in the Zotero profile.
+
+To rebuild both, download `ecdict.csv` from the ECDICT revision listed in `addon/NOTICE.txt`, then run `node dictionary.mjs path/to/ecdict.csv full-dictionary`. If the full files change, commit them somewhere in this repository, put that commit into `FULL`, and replace `HASHES` with the printed values.
+
+## Files downloaded once
+
+To keep every update small, these are not in the plugin. Both are checked by their SHA-256 hash, and both links point to a commit in this repository, so never rewrite the history of `main` or make the repository private.
+
+- The full dictionary, see above.
+- The ONNX runtime (11 MB), which the natural voices, Speak and the grammar check share. It arrives with the first model. When `onnxruntime-web` changes, commit the new `ort-wasm-simd-threaded.wasm`, then update `RUNTIME` and `RUNTIME_HASH` in `src/worker-cache.js`. A test compares the hash with the installed version.
+
+GitHub Actions stops when the plugin grows past 5.5 MB.

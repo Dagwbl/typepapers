@@ -5,7 +5,7 @@ import {Plus,Check,Lightbulb} from 'lucide-vue-next'
 import {extractPattern} from './study.mjs'
 import {suggestKeep,template,pieces,usable,telling} from './patterns.mjs'
 import {keyWords,shortGloss} from './keywords.mjs'
-import {entriesOf} from './gloss.js'
+import {entriesOf} from './dictionary.mjs'
 const props=defineProps({text:String,next:String,number:Number,dictation:Boolean,veiled:Boolean,inNotebook:Function,canSave:Boolean,
   section:Object,missed:Array})
 const emit=defineEmits(['lookup','add','imitate'])

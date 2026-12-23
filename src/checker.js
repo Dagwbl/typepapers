@@ -17,7 +17,7 @@ function watchDownload() {
 }
 function connect() {
   if (worker) return
-  worker = new Worker(new URL('listener/grammar.js', document.baseURI), {type: 'module'})
+  worker = new Worker(new URL('speech/grammar.js', document.baseURI), {type: 'module'})
   worker.onmessage = ({data}) => {
     watchDownload()
     if (data.type === 'cache') answerCache(worker, data)

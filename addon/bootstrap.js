@@ -180,7 +180,7 @@ function hasPDF(item) {
 }
 
 function registerSidebar(pluginID) {
-  dictionary = sidebarScript.TypePapersSidebar.dictionary(() => new Worker(base + "gloss-worker.js"));
+  dictionary = sidebarScript.TypePapersSidebar.dictionary(() => new Worker(base + "dictionary-worker.js"));
   const icons = size => ({icon: base + "sidebar-" + size + "-light.svg", darkIcon: base + "sidebar-" + size + "-dark.svg"});
   section = Zotero.ItemPaneManager.registerSection({
     pluginID, paneID: "typepapers",

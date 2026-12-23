@@ -34,13 +34,6 @@ jobs:
       - name: Build the practice bundle
         run: npm run build
 
-      - name: Check the committed bundle is up to date
-        run: |
-          if ! git diff --quiet -- addon/content; then
-            echo "::warning::addon/content changed after building. Run 'npm run build' and commit the result."
-            git diff --stat -- addon/content
-          fi
-
       - name: Choose the release version
         id: version
         env:
@@ -75,7 +68,11 @@ jobs:
       - name: Package Type-Papers.xpi
         run: |
           mkdir -p dist
-          (cd addon && zip -r -X ../dist/Type-Papers.xpi .)
+          (cd addon && zip -9 -r -X ../dist/Type-Papers.xpi .)
+          # Large files belong in a one-time download, not in every update.
+          size=$(stat -c %s dist/Type-Papers.xpi)
+          echo "Type-Papers.xpi: $size bytes"
+          [ "$size" -lt 5500000 ] || { echo "::error::The plugin grew past 5.5 MB."; exit 1; }
           node scripts/updates-json.mjs dist/Type-Papers.xpi dist/updates.json "$GITHUB_REPOSITORY" "${{ steps.version.outputs.tag }}"
 
       - uses: actions/upload-artifact@v7
