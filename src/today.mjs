@@ -1,25 +1,25 @@
-// What to practice today: one skill a day over the same section, about 15 minutes, after what is due for review.
-// A step is ticked off by the day's counters, so it also counts when it was started from somewhere else.
+// What to practice today: one small task of about five minutes, and more for those who want it.
+// A task is ticked off by the day's counters, so it also counts when it was started from somewhere else.
 import {dayKey} from './study.mjs'
 
-// goal: how often the counter has to go up in one day. page: the step happens on the practice page, not in the workspace.
+// goal: how often the counter has to go up in one day. note: what happens in the task.
 export const STEPS={
-  read:{title:'Read a section, then write its main point from memory',counter:'readings',goal:1,minutes:10},
-  hear:{title:'Listen to the next part without looking at the screen',counter:'listened',goal:1,minutes:3,page:true},
-  type:{title:'Type the same part by ear, 5 sentences',counter:'dictated',goal:5,minutes:7,page:true},
-  first:{title:'Write one sentence, then see how authors say it',counter:'written',goal:1,minutes:8},
-  say:{title:'Hear 3 sentences and say them from memory',counter:'said',goal:3,minutes:4,page:true},
-  talk:{title:'Give a short talk in 3 rounds, each time shorter',counter:'talks',goal:3,minutes:7},
-  use:{title:'Write new sentences with your saved patterns',counter:'used',goal:3,minutes:3}  // minutes for each sentence
+  read:{title:'Find the main point of one part',note:'Read it, then write its main point from memory.',counter:'readings',goal:1,minutes:5},
+  type:{title:'Catch 3 sentences by ear',note:'Listen, and type what you hear.',counter:'dictated',goal:3,minutes:4},
+  first:{title:'Write one sentence for your own work',note:'Then see how authors say it, and improve yours.',counter:'written',goal:1,minutes:5},
+  say:{title:'Say 3 sentences from memory',note:'Hear each one, then say it without looking.',counter:'said',goal:3,minutes:3},
+  use:{title:'Use one of your patterns',note:'Write a new sentence with it.',counter:'used',goal:1,minutes:3},
+  pattern:{title:'Use a pattern that came back',note:'Write a new sentence with it.',counter:'used',goal:1,minutes:3},
+  hear:{title:'Listen to the next part without looking at the screen',counter:'listened',goal:1,minutes:3},
+  talk:{title:'Give a short talk in 3 rounds, each time shorter',counter:'talks',goal:3,minutes:7}
 }
-// The last step is the one the skill is about: a day counts when it is finished.
-// after: what helps next and happens outside the plugin.
+// main: the task of the day. more: what fits after it.
 export const SKILLS=[
-  {id:'read',day:'Mon',name:'Read',steps:['read'],after:'Highlight the words you did not know in grey. They join your word notebook.'},
-  {id:'listen',day:'Tue',name:'Listen',steps:['hear','type'],after:'Look at the words in red once more. Those are the ones to listen for.'},
-  {id:'write',day:'Wed',name:'Write',steps:['first'],after:'Ask a colleague or an AI to check the grammar of your sentence.'},
-  {id:'speak',day:'Thu',name:'Speak',steps:['say','talk'],after:'Give the talk once more and record it with your phone. Note one thing to fix.'},
-  {id:'use',day:'Fri',name:'Use',steps:['use'],after:'Put one of your sentences into your manuscript, an email or your meeting notes.'}
+  {id:'read',day:'Mon',name:'Read',main:'read',more:[]},
+  {id:'listen',day:'Tue',name:'Listen',main:'type',more:['hear']},
+  {id:'write',day:'Wed',name:'Write',main:'first',more:[]},
+  {id:'speak',day:'Thu',name:'Speak',main:'say',more:['talk']},
+  {id:'use',day:'Fri',name:'Use',main:'use',more:[]}
 ]
 const did=(record,id)=>(record?.[STEPS[id].counter]||0)>=STEPS[id].goal
 
@@ -28,7 +28,7 @@ export function doneThisWeek(read,now=new Date()){
   const back=(now.getDay()+6)%7,done=new Set()
   for(let i=back;i>=0;i--){
     const record=read(dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-i)))
-    for(const s of SKILLS)if(did(record,s.steps.at(-1)))done.add(s.id)
+    for(const s of SKILLS)if(did(record,s.main))done.add(s.id)
   }
   return done
 }
@@ -38,27 +38,23 @@ export function skillFor(now,done){
   return day>=1&&day<=5?SKILLS[day-1].id:SKILLS.find(s=>!done.has(s.id))?.id||null
 }
 
-// The steps for one skill. record: today's counters. due: cards in the next review. patterns: how many are saved and due.
-export function stepsFor(skill,{record={},due=0,cards=10,patternsDue=0,patternsSaved=0}){
-  const out=[],add=(id,step)=>{
-    const n=Math.min(step.goal,record[step.counter]||0)
-    out.push({id,...step,n,done:n>=step.goal})
+// The task for one skill, and what can follow it. record: today's counters. due: cards in the next review.
+// patternsDue, patternsSaved: how many patterns there are. Without a skill, the cards are the task.
+export function planFor(skill,{record={},due=0,cards=10,patternsDue=0,patternsSaved=0}){
+  const step=id=>{
+    const {counter,goal}=STEPS[id],n=Math.min(goal,record[counter]||0)
+    return {id,...STEPS[id],n,done:n>=goal}
   }
   const reviewed=record.reviewed||0
-  if(due||reviewed)out.push({id:'review',title:'Review what is due',counter:'reviewed',n:reviewed,
-    goal:due||reviewed,done:reviewed>0&&(!due||reviewed>=cards),minutes:Math.max(1,Math.round(due*.3))})
-  // A pattern returns on its day, whatever the skill. One a day keeps the session short.
-  if(skill!=='use'&&(patternsDue||record.used))add('pattern',{title:'Use a pattern that came back in a new sentence',counter:'used',goal:1,minutes:3})
-  for(const id of SKILLS.find(s=>s.id===skill)?.steps||[]){
-    if(id!=='use'){add(id,STEPS[id]);continue}
-    const goal=Math.min(STEPS.use.goal,Math.max(patternsSaved,record.used||0))
-    // Without a saved pattern there is nothing to use yet, so the day begins with finding one.
-    if(goal)add('use',{...STEPS.use,goal,minutes:goal*STEPS.use.minutes})
-    else add('first',STEPS.first)
-  }
-  return out
+  const review=due||reviewed?{id:'review',title:due?'Review '+due+(due===1?' card':' cards'):'Review your cards',note:'They are due today.',n:0,goal:1,
+    done:reviewed>0&&(!due||reviewed>=cards),minutes:Math.max(1,Math.round(due*.3))}:null
+  const chosen=SKILLS.find(s=>s.id===skill)
+  if(!chosen)return {main:review,more:[]}
+  // Without a saved pattern there is nothing to use yet, so the day begins with writing.
+  const main=step(chosen.main==='use'&&!patternsSaved&&!record.used?'first':chosen.main)
+  const back=main.id!=='use'&&(patternsDue||record.used)
+  return {main,more:[review,back&&step('pattern'),...chosen.more.map(step)].filter(Boolean)}
 }
-export const minutesFor=steps=>steps.filter(s=>!s.done).reduce((n,s)=>n+s.minutes,0)
 
 // Friday: patterns that are due come first, then the ones used least, the newest of them first. One used today already comes last.
 export function patternToUse(patterns,isDue,now=new Date()){

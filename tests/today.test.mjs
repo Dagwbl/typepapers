@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {SKILLS,STEPS,doneThisWeek,skillFor,stepsFor,minutesFor,patternToUse,listeningEnd} from '../src/today.mjs'
+import {SKILLS,STEPS,doneThisWeek,skillFor,planFor,patternToUse,listeningEnd} from '../src/today.mjs'
 const at=(day,h=20)=>new Date(2026,11,day,h)  // 21 December 2026 is a Monday
-const ids=steps=>steps.map(s=>s.id)
+const ids=({main,more})=>[main?.id,...more.map(s=>s.id)]
 
 test('each weekday has its skill',()=>{
   assert.deepEqual([21,22,23,24,25].map(d=>skillFor(at(d),new Set())),['read','listen','write','speak','use'])
@@ -13,34 +13,37 @@ test('the weekend offers what was missed, and nothing after a full week',()=>{
   assert.equal(skillFor(at(27),new Set(SKILLS.map(s=>s.id))),null)
 })
 test('a week runs from Monday to Sunday, and the main step decides',()=>{
-  const days={'2026-12-20':{readings:1},'2026-12-22':{listened:1,dictated:4},'2026-12-23':{written:1}}
+  const days={'2026-12-20':{readings:1},'2026-12-22':{listened:1,dictated:2},'2026-12-23':{written:1}}
   assert.deepEqual([...doneThisWeek(d=>days[d],at(27))],['write'])
   assert.deepEqual([...doneThisWeek(d=>days[d],at(20))],['read'])
   assert.deepEqual([...doneThisWeek(()=>null,at(21,0))],[])
 })
-test('review comes first and only when there is something to review',()=>{
-  assert.deepEqual(ids(stepsFor('listen',{due:10})),['review','hear','type'])
-  assert.deepEqual(ids(stepsFor('listen',{})),['hear','type'])
-  assert.deepEqual(ids(stepsFor(null,{due:2})),['review'])
-  assert.deepEqual(stepsFor(null,{}),[])
+test('one task a day, and the rest is more',()=>{
+  assert.deepEqual(ids(planFor('listen',{due:10})),['type','review','hear'])
+  assert.deepEqual(ids(planFor('speak',{})),['say','talk'])
+  assert.deepEqual(ids(planFor('write',{patternsDue:4,patternsSaved:4})),['first','pattern'])
+  assert.deepEqual(ids(planFor('use',{patternsDue:1,patternsSaved:2})),['use'])
+})
+test('without a saved pattern, Friday begins with writing',()=>{
+  assert.deepEqual(ids(planFor('use',{})),['first'])
+})
+test('a free day has only the cards that are due',()=>{
+  assert.deepEqual(ids(planFor(null,{due:2})),['review'])
+  assert.equal(planFor(null,{}).main,null)
+})
+test('a task is done when its counter reached the goal',()=>{
+  const type=n=>{const {n:have,done}=planFor('listen',{record:{dictated:n}}).main;return [have,done]}
+  assert.deepEqual([0,2,3,9].map(type),[[0,false],[2,false],[3,true],[3,true]])
 })
 test('a review is done when nothing is left, or after a full set',()=>{
-  const review=o=>stepsFor(null,o)[0].done
+  const review=o=>planFor(null,o).main.done
   assert.equal(review({due:10}),false)
   assert.equal(review({due:6,record:{reviewed:4}}),false)
   assert.equal(review({due:10,record:{reviewed:10}}),true)
   assert.equal(review({due:0,record:{reviewed:3}}),true)
 })
-test('a due pattern joins any day, and Friday uses saved ones',()=>{
-  assert.deepEqual(ids(stepsFor('write',{patternsDue:4,patternsSaved:4})),['pattern','first'])
-  assert.deepEqual(ids(stepsFor('write',{record:{used:1},patternsSaved:4})),['pattern','first'])
-  const friday=stepsFor('use',{patternsDue:1,patternsSaved:2,record:{used:1}})
-  assert.deepEqual(friday.map(s=>[s.id,s.n,s.goal,s.done]),[['use',1,2,false]])
-  assert.deepEqual(ids(stepsFor('use',{})),['first'])
-})
-test('no day takes much longer than 15 minutes',()=>{
-  for(const s of SKILLS)assert.ok(minutesFor(stepsFor(s.id,{due:10,patternsDue:5,patternsSaved:5}))<=18,s.id)
-  assert.equal(minutesFor(stepsFor('read',{record:{readings:1}})),0)
+test('no task of the day takes more than five minutes',()=>{
+  for(const s of SKILLS)assert.ok(planFor(s.id,{due:10,patternsDue:5,patternsSaved:5}).main.minutes<=5,s.id)
 })
 test('patterns to use: due, then least used, one used today last',()=>{
   const now=at(25),use=d=>({at:+at(d)})

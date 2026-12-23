@@ -7,7 +7,7 @@ import WriteFirst from './WriteFirst.vue'
 import {isPattern,duePatterns,patternDue,comesBack} from './patterns.mjs'
 import ReadingCheck from './ReadingCheck.vue'
 import TodayPlan from './TodayPlan.vue'
-import {doneThisWeek,skillFor,stepsFor,patternToUse} from './today.mjs'
+import {doneThisWeek,skillFor,planFor,patternToUse} from './today.mjs'
 import TalkPractice from './TalkPractice.vue'
 import {isTalk} from './talks.mjs'
 import {flow,wordFlow,dailyWords,due,patternGroups,sourceID} from './learning.mjs'
@@ -40,12 +40,27 @@ const daily=computed(()=>{
   for(let i=0;i<Math.max(...lists.map(l=>l.length));i++)for(const list of lists)if(list[i])items.push(list[i])
   return items.slice(0,goals.value.cards||10)
 })
-// Today: the day's skill in a few steps, or another skill that was picked. guided: the open page is one of these steps, and leads back here.
+// Today: one small task for the day's skill, or another skill that was picked. guided: the open page is such a task, and leads back here.
 const plan=ref(),record=ref({}),finished=ref(new Set()),picked=ref(''),guided=ref(false)
 const skill=computed(()=>picked.value||skillFor(new Date(now.value),finished.value))
-const steps=computed(()=>stepsFor(skill.value,{record:record.value,due:daily.value.length,cards:goals.value.cards,patternsDue:patternsDue.value.length,patternsSaved:patterns.value.length}))
+const today=computed(()=>planFor(skill.value,{record:record.value,due:daily.value.length,cards:goals.value.cards,patternsDue:patternsDue.value.length,patternsSaved:patterns.value.length}))
 // The step to begin on the practice page once this window has closed, and the skill to show when it is done.
 let then='',kept=''
+// What the task of the day left behind, to look at or to use elsewhere.
+const readings=ref([])
+const made=computed(()=>{
+  const id=today.value.main?.id,since=new Date(now.value).setHours(0,0,0,0),many=(n,word)=>n+' '+word+(n===1?'':'s')
+  const last=list=>list.filter(x=>x.at>=since).sort((a,b)=>b.at-a.at)[0]
+  if(id==='read')return {label:'The main point, in your words',text:last(readings.value.flatMap(e=>e.tries))?.answer}
+  if(['first','use'].includes(id))return {label:'Your new sentence',text:last(patterns.value.flatMap(p=>p.uses))?.text,copy:true}
+  const {heard,heardTried,said,reviewed}=record.value
+  if(id==='type')return {label:heardTried?'You caught '+heard+' of '+many(heardTried,'word')+' the first time you heard them.':'You typed 3 sentences by ear.'}
+  if(id==='say')return {label:'You said '+many(said||0,'sentence')+' without looking.'}
+  return {label:'You reviewed '+many(reviewed||0,'card')+'.'}
+})
+async function copyMade(text){
+  try{await props.bridge.copy(text);message.value='Copied'}catch{failure.value='Could not copy the sentence.'}
+}
 const unfinished=computed(()=>resumeList.value.filter(c=>c.dictId!=='daily'))  // the daily review goes on from its step
 const dueKinds=computed(()=>[dueWords,duePhrases,dueSentences,patternsDue].filter(l=>l.value.length).length)
 const otherPapers=computed(()=>papers.value.filter(p=>p.key!==lib.value.key&&p.completed<p.total).slice(0,4))
@@ -63,11 +78,10 @@ function startStep(id){
   }
   guided.value=true
 }
-// A step that is finished goes back to Today. Everything else goes back to the paper.
+// A finished step goes back to Today, which shows the result. Everything else goes back to the paper.
 function stepDone(note){
   if(!guided.value)return loopDone(note)
   navigate('Today')
-  if(note)message.value=note
 }
 let generation=0,clock,scan=0
 function refresh(){
@@ -77,6 +91,7 @@ function refresh(){
   entries.value=kept.filter(e=>!e.kind)
   patterns.value=kept.filter(isPattern)
   talks.value=kept.filter(isTalk)
+  readings.value=kept.filter(e=>e.kind==='reading')
   drafts.value=Object.values(s.read('drafts')).filter(v=>v.draft?.trim()).sort((a,b)=>b.updated-a.updated)
   resumeList.value=Object.values(s.read('sessions')).filter(c=>c.index<c.items.length)
   for(const phrase of phrases.value)phrase.state=props.bridge.study.read('card.'+phrase.key)
@@ -264,8 +279,8 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
     <p v-if="failure" class="error" role="alert">{{failure}}</p>
     <p v-if="message" class="success" role="status">{{message}}</p>
     <template v-if="page==='Today'">
-      <TodayPlan ref="plan" :steps="steps" :skill="skill" :now="now" :finished="finished" :doing="task" :loading="loading" @pick="picked=$event" @start="startStep"/>
-      <h3 v-if="unfinished.length||drafts.length||dueKinds>1||otherPapers.length" class="more9">Also here</h3>
+      <TodayPlan ref="plan" :main="today.main" :more="today.more" :made="made" :skill="skill" :now="now" :finished="finished" :doing="task" :loading="loading"
+        @pick="picked=$event" @start="startStep" @copy="copyMade" @close="panel.close()">
       <div class="card9 line9" v-for="c in unfinished" :key="c.dictId"><b>{{c.mode}} · {{c.index}} / {{c.items.length}}</b><button class="resume9" @click="resume(c)">Resume →</button></div>
       <details v-if="drafts.length"><summary>Writing drafts · {{drafts.length}}</summary>
         <button v-for="entry in drafts" :key="entry.model.id" class="paper-item" @click="practicePattern(entry.model,3)">{{entry.draft.slice(0,110)}} →</button>
@@ -277,6 +292,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
         <button v-if="patternsDue.length" id="patterns9" title="Rebuild a saved pattern from memory, then use it in a new sentence" @click="reviewPattern">{{patternsDue.length}} {{patternsDue.length===1?'pattern':'patterns'}}</button>
       </div>
       <button v-for="p in otherPapers" :key="p.key" class="paper-item" @click="lib.open(lib.queue(),p.key,'Paper');panel.close()">{{p.title}} · {{p.completed}} / {{p.total}}</button>
+      </TodayPlan>
     </template>
     <template v-if="page==='Patterns'">
       <div class="line9"><h2>My patterns</h2><small>{{myPatterns.length}} saved</small><button v-if="patternsDue.length" class="primary" @click="reviewPattern">Review · {{patternsDue.length}}</button></div>

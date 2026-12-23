@@ -1,39 +1,54 @@
-<!-- The day's practice: the week with one skill a day, and today's steps. The first open step has the only button. -->
+<!-- The day's practice: one small task with one button, then what it left behind. The week and everything else wait behind "Do more". -->
 <script setup>
 import {ref,computed} from 'vue'
-import {Check} from 'lucide-vue-next'
-import {SKILLS,minutesFor} from './today.mjs'
-const props=defineProps({steps:Array,skill:String,now:Number,finished:Object,doing:Object,loading:Boolean})
-const emit=defineEmits(['pick','start'])
-const heading=ref()
-const names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
-const day=computed(()=>new Date(props.now).getDay())
-const current=computed(()=>SKILLS.find(s=>s.id===props.skill))
-const next=computed(()=>props.steps.find(s=>!s.done))
-const left=computed(()=>minutesFor(props.steps))
-const summary=computed(()=>left.value?'about '+left.value+' min':props.steps.length?'Done':'')
-const note=s=>s.done?'Done':s.id==='review'?s.goal+(s.goal===1?' card':' cards'):s.goal>1&&s.n?s.n+' of '+s.goal+' done':s.minutes+' min'
+import {Check,ChevronDown,Copy} from 'lucide-vue-next'
+import {SKILLS} from './today.mjs'
+// main: the task, or null when there is none. more: what can follow. made: {label, text, copy} once the task is done.
+const props=defineProps({main:Object,more:Array,made:Object,skill:String,now:Number,finished:Object,doing:Object,loading:Boolean})
+const emit=defineEmits(['pick','start','copy','close'])
+const heading=ref(),opened=ref(false)
+const waits=computed(()=>props.loading&&props.main?.id==='review')
+const begun=computed(()=>props.main.n>0||props.doing?.id===props.main.id)
+// A finished task can be done again from the list.
+const list=computed(()=>[...props.more,...(props.main?.done?[props.main]:[])])
+const day=computed(()=>new Date(props.now).toLocaleDateString('en',{weekday:'long'}))
 let shown=0
-function focus(){shown=Date.now();heading.value?.focus({preventScroll:true})}
+// Called whenever the page opens, so it always begins with the task alone.
+function focus(){shown=Date.now();opened.value=false;heading.value?.focus({preventScroll:true})}
 defineExpose({focus})
 // The title has the focus on opening, so Enter begins. A key still on its way from typing does not.
-function begin(){if(next.value&&Date.now()-shown>500&&!(props.loading&&next.value.id==='review'))emit('start',next.value.id)}
+function enter(){
+  if(Date.now()-shown<500||waits.value)return
+  if(props.main&&!props.main.done)emit('start',props.main.id)
+  else emit('close')
+}
 </script>
 <template>
 <section class="today" aria-labelledby="today-title">
-  <div class="today-head"><h2 id="today-title" ref="heading" tabindex="-1" @keydown.enter.prevent="begin">{{names[day]}}{{current?': '+current.name.toLowerCase():''}}</h2><small>{{summary}}</small></div>
-  <div class="today-week" role="group" aria-label="One skill a day">
-    <button v-for="(s,i) in SKILLS" :key="s.id" :class="{selected:s.id===skill,now:i===day-1}" :aria-pressed="s.id===skill" :title="finished.has(s.id)?s.name+': done this week':s.name" @click="emit('pick',s.id)"><small>{{s.day}}</small><span>{{s.name}}<Check v-if="finished.has(s.id)" aria-label="done"/></span></button>
+  <div class="today-task">
+    <template v-if="main&&!main.done">
+      <small>{{day}} · {{main.minutes}} min</small>
+      <h2 id="today-title" ref="heading" tabindex="-1" @keydown.enter.prevent="enter">{{main.title}}</h2>
+      <p>{{main.note}}</p>
+      <div class="today-go"><button id="today-start" class="primary" :disabled="waits" @click="emit('start',main.id)">{{begun?'Continue':'Start'}}<small>Enter</small></button></div>
+    </template>
+    <template v-else>
+      <Check class="today-check" aria-hidden="true"/>
+      <h2 id="today-title" ref="heading" tabindex="-1" @keydown.enter.prevent="enter">{{main?'Done for today':'Nothing to do today'}}</h2>
+      <p>{{main?made.label:'You practiced every skill this week.'}}</p>
+      <p v-if="main&&made.text" class="today-made">{{made.text}}</p>
+      <div class="today-go"><button v-if="main&&made.copy&&made.text" @click="emit('copy',made.text)"><Copy/>Copy</button><button id="today-close" class="primary" @click="emit('close')">Close<small>Enter</small></button></div>
+    </template>
   </div>
-  <ol v-if="steps.length" class="today-steps">
-    <li v-for="(s,i) in steps" :key="s.id" :class="{done:s.done,next:s===next}">
-      <i aria-hidden="true"><Check v-if="s.done"/><template v-else>{{i+1}}</template></i>
-      <span><b>{{s.title}}</b><small>{{note(s)}}</small></span>
-      <button v-if="s===next" id="today-start" class="primary" :disabled="loading&&s.id==='review'" @click="emit('start',s.id)">{{s.n&&s.id!=='review'||doing?.id===s.id?'Continue':'Start'}}<small>Enter</small></button>
-      <button v-else @click="emit('start',s.id)">{{s.done?'Again':'Start'}}</button>
-    </li>
-  </ol>
-  <p v-else class="today-free">You practiced all five skills this week, and nothing is due. Pick a day above if you want more.</p>
-  <p v-if="current&&!next" class="today-after"><b>To make it stick:</b> {{current.after[0].toLowerCase()+current.after.slice(1)}}</p>
+  <button id="today-more" class="today-toggle" :aria-expanded="opened" @click="opened=!opened">Do more<ChevronDown/></button>
+  <template v-if="opened">
+    <div class="today-week" role="group" aria-label="Skill to practice">
+      <button v-for="s in SKILLS" :key="s.id" :class="{selected:s.id===skill}" :aria-pressed="s.id===skill" :title="s.day+(finished.has(s.id)?', done this week':'')" @click="emit('pick',s.id)">{{s.name}}<Check v-if="finished.has(s.id)" aria-label="done this week"/></button>
+    </div>
+    <ul v-if="list.length" class="today-steps">
+      <li v-for="s in list" :key="s.id"><span>{{s.title}}</span><small>{{s.done?'Done':s.goal>1&&s.n?s.n+' of '+s.goal:s.minutes+' min'}}</small><button :disabled="loading&&s.id==='review'" @click="emit('start',s.id)">{{s.done?'Again':'Start'}}</button></li>
+    </ul>
+    <slot/>
+  </template>
 </section>
 </template>
