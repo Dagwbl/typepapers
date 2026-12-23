@@ -20,6 +20,7 @@ async function startup({id, version, rootURI}) {
   Services.scriptloader.loadSubScript(rootURI + "content/sidebar.js", sidebarScript);
   Services.scriptloader.loadSubScript(rootURI + "content/dictation.js", dictation);
   Services.scriptloader.loadSubScript(rootURI + "content/windows-microphone.js", recorder);
+  Services.scriptloader.loadSubScript(rootURI + "content/mac-microphone.js", recorder);
   const manager = Components.classes["@mozilla.org/addons/addon-manager-startup;1"]
     .getService(Components.interfaces.amIAddonManagerStartup);
   chromeHandle = manager.registerChrome(Services.io.newURI(rootURI + "manifest.json"),
@@ -747,8 +748,8 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         child:!!pdf.parentItem,
         shared:Zotero.Libraries.get(pdf.libraryID).libraryType==="group",
         dictate:()=>systemDictation(win),
-        microphone:{access:microphoneAccess,open:Zotero.isWin?(onSound,onEnd)=>openWindowsMicrophone(win,onSound,onEnd):null,
-          settings:()=>Zotero.launchURL("ms-settings:privacy-microphone")},
+        microphone:{access:microphoneAccess,open:Zotero.isWin?(...events)=>openWindowsMicrophone(win,...events):Zotero.isMac?(...events)=>openMacMicrophone(win,...events):null,
+          settings:()=>Zotero.launchURL(Zotero.isMac?"x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone":"ms-settings:privacy-microphone")},
         backup:{save:()=>exportBackup(win),restore:()=>restoreBackup(win)},
         about:{version:pluginVersion,open:url=>{if(/^https:\/\//.test(url))Zotero.launchURL(url)}}
       });
@@ -770,12 +771,26 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
   container.appendChild(frame);
 }
 
-// The microphone of Windows for Speak. See content/windows-microphone.js.
+// The microphone for Speak on Windows and Mac. See content/windows-microphone.js and mac-microphone.js.
 const microphones=new Set();
 function openWindowsMicrophone(win,onSound,onEnd){
   const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
   const microphone=recorder.openMicrophone({ctypes,onSound,onEnd,
     setInterval:win.setInterval.bind(win),clearInterval:win.clearInterval.bind(win)});
+  const close=()=>{microphones.delete(close);microphone.close()};
+  microphones.add(close);
+  return {rate:microphone.rate,close};
+}
+async function openMacMicrophone(win,onSound,onEnd,onAsk){
+  const {Subprocess}=ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs");
+  const run=async(command,args)=>{
+    const program=await Subprocess.call({command,arguments:args,stderr:"stdout"});
+    const said=await program.stdout.readString(),{exitCode}=await program.wait();
+    if(exitCode)throw new Error(command+" "+exitCode+" "+said);
+  };
+  const source=await (await win.fetch(base+"mac-recorder.js")).text();
+  const microphone=await recorder.openMacMicrophone({IOUtils,PathUtils,run,source,onSound,onEnd,onAsk,
+    home:PathUtils.join(PathUtils.profileDir,"typepapers-microphone"),setTimeout:win.setTimeout.bind(win)});
   const close=()=>{microphones.delete(close);microphone.close()};
   microphones.add(close);
   return {rate:microphone.rate,close};

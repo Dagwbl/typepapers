@@ -175,7 +175,7 @@ defineExpose({open})
           <h4>When you speak</h4>
           <div class="pref-group">
             <SettingRow v-if="system==='win'" title="Listen with" :hint="options.listenWith==='system'?'Windows shows its own window while it listens and sends your voice to Microsoft. No download, and light on slow computers.':'No extra window. Downloads about 65 MB once, then works offline. Your voice stays on this computer.'"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="[['own','Type Papers'],['system','Windows']]"/></SettingRow>
-            <SettingRow v-else title="Listen with" hint="Zotero for Mac is not allowed to use the microphone, so your Mac's dictation listens."><span>Mac dictation</span></SettingRow>
+            <SettingRow v-else title="Listen with" :hint="options.listenWith==='system'?'Your Mac shows its own microphone while it listens. No download. Apple\'s privacy terms apply.':'One click, no extra window. Your Mac asks once to allow the microphone. Downloads about 65 MB once, then works offline. Your voice stays on this Mac.'"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="[['own','Type Papers'],['system','Mac']]"/></SettingRow>
           </div>
         </template>
       </template>
