@@ -10,6 +10,7 @@ import {useTheme} from './theme.mjs'
 import {RENAMED} from './palettes.mjs'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
+import {firstHearing,played,misheard,caughtWords} from './first-hearing.mjs'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
 import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic } from 'lucide-vue-next'
@@ -440,7 +441,8 @@ function saveWords(){
 const counted=new Set()
 // byHand is false when one input brought several letters at once: the computer's dictation,
 // an input method or a paste. Their wrong letters are shown but not recorded as your mistakes.
-function wrong(offset,byHand=true){
+function wrong(offset,byHand=true,key=''){
+  if(hearing)misheard(hearing,target.value,offset,key)
   const ledger=run.value
   ledger.difficult[index.value]=(ledger.difficult[index.value]||0)+1
   if(!byHand||info.value?.kind==='custom'||!options.collectWrong)return
@@ -642,6 +644,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
     if(!restored.run&&restored.recorded&&restored.input===target.value)mark(run.value,index.value,true)
     typed.value=target.value.slice(0,advance(ranges.value,restored.input.length))
     restoreMisses()
+    if(restored.input)hearing=null
     baseline=restored.baseline
     recorded=restored.recorded&&run.value.finished.includes(index.value)
     if(typed.value)nextTick(()=>options.typewriter?holdLine():document.querySelector('.current')?.scrollIntoView({block:'nearest'}))
@@ -704,12 +707,16 @@ function restoreMisses(){
   misses.value=Object.fromEntries(Object.entries(run.value.misses?.[index.value]||{}).filter(([k])=>k<typed.value.length))
 }
 let baseline={attempts:0,hits:0,ms:0},recorded=false
+// Dictation: which words were caught on first hearing. Only while the sentence is hidden from its first letter on.
+let hearing=null
+const hinted=(offset=typed.value.length)=>hearing?.missed.add(offset)
 function recordCompletion(){
   if(recorded)return
   recorded=true
   if(info.value?.kind!=='custom')rememberDone(target.value)
   if(!mark(run.value,index.value,!run.value.partial))return
-  bridge.value.study?.count(dayKey(),{sentences:1,attempts:attempts.value-baseline.attempts,hits:hits.value-baseline.hits,ms:elapsed.value-baseline.ms})
+  bridge.value.study?.count(dayKey(),{sentences:1,attempts:attempts.value-baseline.attempts,hits:hits.value-baseline.hits,ms:elapsed.value-baseline.ms,
+    ...(hearing?.plays?caughtWords(target.value,shownWords(target.value),ranges.value,hearing):{})})
 }
 defineExpose({pickSection,suspendPractice,configure,stopAudio,setTitle,showError,startPractice,connectPaper,chooseSource,openPanel})
 function focus(){
@@ -719,6 +726,7 @@ function focus(){
 function nextSentences(){return upcoming(i=>sentences.value[i],index.value+1,options.articleSoundSpeed)}
 function play(handle=true){
   announced=true
+  if(hearing)played(hearing,typed.value.length)
   playSentenceAudio({sentence:target.value,handle,next:nextSentences()})
 }
 function replay(){play();focus()}
@@ -784,6 +792,7 @@ function go(i,persist=true,automatic=false){
   stopAudio()
   baseline={attempts:attempts.value,hits:hits.value,ms:elapsed.value}
   recorded=false
+  hearing=mask.value&&!saying.value?firstHearing():null
   index.value=i
   message.value=''
   typed.value=target.value.slice(0,advance(ranges.value,0));mistake.value='';misses.value={}
@@ -849,11 +858,11 @@ function type(e){
     attempts.value++
     expected.value=result.expected
     sound(!!result.wrong)
-    if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset,byHand);break}
+    if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset,byHand,letter);break}
     mistake.value=''
     if(result.wrong){
       // Leave the wrong key in place, shown in red, and carry on.
-      wrong(result.offset,byHand)
+      wrong(result.offset,byHand,letter)
       misses.value={...misses.value,[result.offset]:result.wrong}
       typed.value=passWrong(target.value,result.offset,options,ranges.value)
     }else{
@@ -1083,19 +1092,23 @@ function onArticleWordClick(e,wordText){
 function lookupCurrent(){
   const active=document.querySelector('.current .word-wrap')
   const word=words.value.find(w=>w.current)
+  if(word) hinted()
   if(active && word) onArticleWordClick({currentTarget:active,stopPropagation(){}},word.word)
 }
 function toggleDictation(){
   mask.value=!mask.value
   focus()
 }
+watch(saying,on=>{if(on)hearing=null})
 watch(mask,enabled=>{
+  if(!enabled)hearing=null
   revealed.value=false
   closeWordLookup()
   if(enabled && target.value && !speaking.value) play()
 })
 function showWord(){
   if(mask.value) revealed.value=!revealed.value
+  if(revealed.value) hinted()
   focus()
 }
 // The reading panel takes the place of the notes while it is open.
@@ -1251,7 +1264,7 @@ function apply(){
             <div v-if="id===index" class="line sentence" :data-id="id" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
-                <span class="word-wrap" :data-start="word.start" title="Look up word" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
+                <span class="word-wrap" :data-start="word.start" title="Look up word" @mouseenter="word.input.length<word.word.length&&hinted(word.start)" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
                   <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                   <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
                 </span>
