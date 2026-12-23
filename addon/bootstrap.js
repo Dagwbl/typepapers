@@ -821,7 +821,7 @@ function microphoneAccess(){
 
 function systemDictation(win,what="startDictation"){
   const {ctypes}=ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
-  return dictation[what]({ctypes,platform:Zotero.isWin?"win":Zotero.isMac?"mac":"",
+  return dictation[what]({ctypes,focused:()=>!!Services.focus.activeWindow,platform:Zotero.isWin?"win":Zotero.isMac?"mac":"",
     wait:ms=>new Promise(done=>win.setTimeout(done,ms))});
 }
 

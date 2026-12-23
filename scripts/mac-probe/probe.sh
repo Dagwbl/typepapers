@@ -11,6 +11,7 @@ say -o say.aiff -f "$S/say.txt"; wait
 shot(){ screencapture -x $1.png; sips -Z 1000 -s format jpeg -s formatOptions 50 $1.png --out $1.jpg >/dev/null; echo "SHOTBEGIN $1"; base64 -i $1.jpg | fold -w 400; echo SHOTEND; }
 PROF="$HOME/Library/Application Support/Zotero/Profiles/abcd.default"; mkdir -p "$(dirname "$PROF")"; mv prof "$PROF"
 open -n -a /Applications/Zotero.app --args -profile "$PROF" -no-remote
+(for i in $(seq 40); do sleep 1.5; for p in UserNotificationCenter DictationIM universalAccessAuthWarn; do osascript -e "tell application \"System Events\" to tell process \"$p\" to click (first button of window 1 whose name is \"OK\")" 2>/dev/null | sed "s/^/clicked $i /"; done; done) > clicks.txt &
 for i in $(seq 1 700); do
   [ -f run/click ] && { rm run/click; sleep 1; shot ask; osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' 2>&1; }
   [ -f run/play ] && { rm run/play; afplay say.aiff & }
@@ -19,5 +20,5 @@ for i in $(seq 1 700); do
   [ -f run/after ] && { rm run/after; echo "after leaving: processes $(pgrep -f 'MacOS/Type Papers' | wc -l) folders $(ls -d $TMPDIR/typepapers-microphone* 2>/dev/null | wc -l)"; }
   [ -f run/done ] && break; sleep .2; done
 [ -f run/done ] || shot stuck
-cat run/log.txt; tail -1 "$PROF/user.js"; grep -i typepapers run/errors.txt | head -5
+cat run/log.txt; cat clicks.txt; tail -1 "$PROF/user.js"; grep -i typepapers run/errors.txt | head -5
 sudo log show --last 100s --info --debug --predicate 'process=="DictationIM" or process=="assistantd" or process=="localspeechrecognition"' --style compact > d.txt 2>&1; wc -l d.txt; grep "DSRGeneral" d.txt | cut -c12-260 | grep -i "start listening by\|skip\|cancel\|stop\|did not" | head -30

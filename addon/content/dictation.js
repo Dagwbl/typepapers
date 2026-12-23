@@ -1,7 +1,7 @@
 // Turns on the dictation that belongs to the computer, as its own shortcut or menu item would.
 // It is the default on the Mac and a choice on Windows; otherwise the plugin listens itself (src/ear.js).
 // Returns false when it could not be asked, so the page can name the shortcut instead.
-async function startDictation({ctypes,platform,wait}) {
+async function startDictation({ctypes,platform,wait,focused}) {
   if (platform === "win") {
     const user32 = ctypes.open("user32.dll");
     try {
@@ -34,8 +34,9 @@ async function startDictation({ctypes,platform,wait}) {
       if (mine !== macDictationRound || !macDictation(ctypes, "start")) return false;
       for (let i = 0; i < 25; i++) {
         await wait(100);
-        if (mine !== macDictationRound) return false;
         if (active() !== false) return true;
+        // Another window means that macOS is asking whether to turn on its dictation. Leave that to the reader.
+        if (mine !== macDictationRound || !focused()) return false;
       }
     }
   }

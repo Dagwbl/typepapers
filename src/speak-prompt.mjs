@@ -3,6 +3,7 @@ const KEYS={mac:'press the microphone key',win:'press Win + H'}
 const capital=text=>text[0].toUpperCase()+text.slice(1)
 export function speakPrompt({system,own,ear,dictation,act}){
   const key=KEYS[system]
+  if(!own&&dictation.state==='starting')return 'Starting dictation…'
   if(!own&&dictation.state==='ended')return 'Click the microphone, then '+act
   if(!own)return dictation.state==='on'?capital(act):(key?capital(key):'Start dictation')+', then '+act
   if(ear.state==='on')return capital(act)

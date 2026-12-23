@@ -175,16 +175,21 @@ export function downloadEar() {
 }
 
 // The computer's own dictation writes into the field with the focus.
-// state: off, on, or ended when it stopped by itself, as the Mac's does after a silence.
+// state: off, starting, on, or ended when it does not listen any more, as the Mac's after a silence.
 export const dictation = reactive({state: 'off'})
 let computer = null, watching
 export async function startDictation(bridge) {
   stopDictation(true)
   const mine = computer = bridge
+  dictation.state = 'starting'
   const on = !!await bridge.dictate?.()
   if (computer !== mine) return
-  dictation.state = on ? 'on' : 'off'
-  if (on) watching = setInterval(() => { if (bridge.dictating?.() === false) { clearInterval(watching); dictation.state = 'ended' } }, 500)
+  // Only the Mac tells whether it listens. It may also start later, once the reader has turned dictation on.
+  const known = () => bridge.dictating?.() ?? null
+  const follow = () => { dictation.state = known() ? 'on' : 'ended' }
+  if (known() === null) { dictation.state = on ? 'on' : 'off'; return }
+  follow()
+  watching = setInterval(follow, 400)
 }
 function stopDictation(again) {
   clearInterval(watching)

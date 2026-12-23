@@ -1391,15 +1391,9 @@ function apply(){
     <div class="tool-group" role="group" aria-label="This sentence">
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
-<<<<<<< HEAD
-    <button id="dictation" :aria-pressed="mask" :class="{selected:mask}" title="Toggle dictation (Alt + D)" @click="toggleDictation"><EyeOff v-if="mask"/><Eye v-else/></button>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':resting?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
-    <button v-if="mask" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
-=======
     <HideButton :way="covered" :ahead="options.ahead" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @ahead="n=>options.ahead=n" @close="focus"/>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(own&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':own&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
+    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':resting?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="covered" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
->>>>>>> origin/main
     </div>
     </template>
   </div>
