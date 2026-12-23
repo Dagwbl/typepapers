@@ -953,3 +953,18 @@ header.toolbar nav #today{color:var(--accent)}
 .today-steps li>span{flex:1;min-width:0}
 .today-steps button{flex:none;color:var(--accent)}
 .due9{justify-content:flex-start}
+
+/* The grammar check: what goes is struck out, what comes is underlined. */
+.grammar{scroll-margin:16px;margin-top:14px;padding:14px 18px;border:1px solid var(--accent);border-radius:12px}
+.workspace9 .grammar>small{color:var(--soft)}
+.workspace9 .grammar p{font:19px/1.8 var(--serif);margin:6px 0 0}
+.workspace9 .grammar p button{display:inline;font:inherit;padding:1px 5px;border-radius:6px;background:var(--tint);cursor:pointer}
+.grammar del{color:var(--soft);margin-right:.3em}
+.grammar del:last-child{margin:0}
+.grammar ins{color:var(--accent);font-weight:600;text-underline-offset:4px}
+.grammar .off del{color:var(--ink);text-decoration:none}
+.grammar .off ins{color:var(--soft);font-weight:400;text-decoration:line-through}
+.grammar-offer{display:flex;align-items:center;gap:14px;margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--bg);font-size:14px;color:var(--soft)}
+.grammar-offer span{flex:1}
+.grammar-offer button{display:flex;align-items:center;flex:none;color:var(--accent)}
+.grammar-offer svg{width:16px;height:16px}

@@ -66,6 +66,12 @@ Moonshine base by Useful Sensors (MIT), https://huggingface.co/onnx-community/mo
 and Silero VAD by the Silero Team (MIT), https://huggingface.co/onnx-community/silero-vad
 See src/listen-worker.js and src/ear.js.
 
+Grammar check, added 2026-12-23. content/listener/grammar.js uses Transformers.js and the ONNX
+Runtime above. Its model downloads when the reader asks for it and is not included:
+gec-t5_small by Unbabel (Apache-2.0), https://huggingface.co/Unbabel/gec-t5_small, in the 8-bit
+form from https://huggingface.co/JonaWhisper/jonawhisper-gec-t5-small-onnx
+See src/grammar-worker.js, src/checker.js and src/grammar.mjs.
+
 Fonts, added 2026-12-21. content/fonts/ bundles Inter (The Inter Project Authors,
 licenses/Inter.txt) and Source Serif 4 (Adobe, licenses/SourceSerif4.txt), both under the
 SIL Open Font License 1.1, as packaged by Fontsource.

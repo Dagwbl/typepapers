@@ -173,6 +173,12 @@ Under **Patterns**, choose **Write first, then see how authors say it**.
 
 The examples come from the current paper, then the practice queue, then other papers in the same Zotero collections. Type Papers reads up to 15 of them. If your sentence uses a pattern, the pattern is saved too and comes back for review like any other.
 
+### Check your grammar
+
+When you save a sentence of your own, Type Papers can check its grammar. The first time, click **Download** below your sentence (96 MB, once). After that it works offline, and your sentences stay on your computer.
+
+If the check finds something, you see the changes in your sentence. Click a change to leave it out, then choose **Save with changes**, or **Save mine** to keep your own version. It only suggests small words and other forms of your own words, so it never swaps a technical term or a number. It misses some mistakes and sometimes changes a sentence that was already right, so read each change.
+
 ### Practice a talk
 
 Open the **Talk** tab of the workspace (**Alt + Y**). It prepares you for a group meeting or a conference in your own words.

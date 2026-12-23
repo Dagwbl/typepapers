@@ -11,6 +11,8 @@ import {playful,vocabulary} from './playful.mjs'
 import {entriesOf} from './gloss.js'
 import {plain} from './academic.mjs'
 import {dayKey,extractPattern} from './study.mjs'
+import GrammarCheck from './GrammarCheck.vue'
+import {checker,checkedHint} from './checker.js'
 const props=defineProps({bridge:Object,source:Object,step:Number,options:Object,startSpeaking:Boolean,review:Boolean,left:Number,saved:Boolean})
 const emit=defineEmits(['speak','stop','done','saved','next'])
 const store=computed(()=>props.bridge.library.journal)
@@ -143,9 +145,15 @@ const savable=computed(()=>draft.value.trim().split(/\s+/).length>2&&!isCopy.val
 // In a review the earlier sentences wait, so that the new one is really new.
 const uses=computed(()=>props.review&&!saved.value?[]:entry.value?.uses||[])
 let rated=false
+const grammar=ref()
+// The grammar check answers with the sentence to save, at once when it is off or finds nothing.
 function save(){
   if(!savable.value||saved.value)return
   stopEar()
+  grammar.value.run()
+}
+async function commit(final){
+  if(final!==draft.value){free.value=true;draft.value=final;await nextTick()}
   const base=entry.value||patternEntry(props.source,[...keep.value],null),added=addUse(base,draft.value,spokenDraft.value)
   const next=props.review&&!rated?reviewed(added,recall):added
   if(next!==base){
@@ -287,14 +295,15 @@ onBeforeUnmount(()=>{flush();stopEar()})
     <EarSetup v-if="speaking&&earSetup&&!saved" :bridge="bridge" @system="useSystemDictation"/>
     <textarea v-if="free" id="loop-draft" ref="field" class="loop-draft" :value="draft" rows="3" :readonly="!!saved" :placeholder="speaking?prompt:'Write one sentence about your own research'" aria-label="Your sentence" @input="edited"></textarea>
     <p v-if="free&&draft.trim()" class="loop-used"><span v-for="(p,i) in used" :key="i" :class="{used:p.used}"><Check v-if="p.used"/>{{p.text}}</span></p>
-    <p v-if="free||saved||isCopy||repeated" class="loop-hint" role="status">{{saved?saved+'.':repeated?'You wrote this sentence before. Write a new one.':isCopy?'This is the paper\'s sentence. Change the ideas to your own.':draft.trim()&&missing.length?'Pale words from the pattern are not in your sentence yet. You can save it anyway.':'Only the pattern words are checked. Grammar and meaning are up to you.'}}</p>
-    <div v-if="!saved" class="loop-actions">
+    <p v-if="free||saved||isCopy||repeated" class="loop-hint" role="status">{{saved?saved+'.':repeated?'You wrote this sentence before. Write a new one.':isCopy?'This is the paper\'s sentence. Change the ideas to your own.':draft.trim()&&missing.length?'Pale words from the pattern are not in your sentence yet. You can save it anyway.':'The pattern words are checked. '+checkedHint}}</p>
+    <GrammarCheck v-if="!saved" ref="grammar" :text="draft" @done="commit"/>
+    <div v-if="!saved&&!grammar?.found" class="loop-actions">
       <button class="loop-mic mic" :class="{live,selected:speaking}" :aria-pressed="speaking" :style="{'--level':ear.level.toFixed(2)}" title="Say it instead of typing (Alt + Enter)" @click="pressMic"><Mic/>{{speaking?'Speaking':'Say it'}}</button>
       <button v-if="!free&&silly" @click="shuffle"><Dices :key="rolls"/>Other ideas</button>
       <button v-if="!free" @click="whole"><Pencil/>Edit the whole sentence</button>
-      <button id="loop-save" class="primary" :disabled="!savable" @click="save">Save<small>Enter</small></button>
+      <button id="loop-save" class="primary" :disabled="!savable||checker.busy" @click="save">{{checker.busy?'Checking…':'Save'}}<small>Enter</small></button>
     </div>
-    <div v-else class="loop-actions">
+    <div v-else-if="saved" class="loop-actions">
       <button @click="emit('speak',draft)"><Volume2/>Hear it</button>
       <button v-if="bridge.writable&&!noted" :disabled="saving" @click="note">Save as Zotero note</button>
       <button @click="another">Write another</button>

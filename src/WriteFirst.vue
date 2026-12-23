@@ -6,6 +6,8 @@ import {Volume2,Check} from 'lucide-vue-next'
 import {PURPOSES,GENERAL,OWN,ownEntry,examplesIn,authorsOn,patternID,patternEntry,addUse,usedPieces,copied,comesBack} from './patterns.mjs'
 import {sourceID} from './learning.mjs'
 import {dayKey} from './study.mjs'
+import GrammarCheck from './GrammarCheck.vue'
+import {checker,checkedHint} from './checker.js'
 const props=defineProps({bridge:Object,rows:Array})
 const emit=defineEmits(['speak','stop','saved','done'])
 const DRAFT='write-first',PAPERS=5,MOST_READ=15
@@ -13,7 +15,7 @@ const lib=props.bridge.library,store=lib.journal
 const prior=store.read('drafts',DRAFT)
 const category=ref(prior?.category||''),own=ref(prior?.own||''),text=ref(prior?.text||''),picked=ref(prior?.picked||'')
 const at=ref(prior?.at||1),failure=ref(''),saved=ref('')
-const main=ref(),field=ref()
+const main=ref(),field=ref(),grammar=ref()
 const steps=[[1,'What to say'],[2,'Your words'],[3,'Compare']]
 const purpose=computed(()=>PURPOSES.find(([name])=>name===category.value)?.[1])
 const enough=t=>t.trim().split(/\s+/).length>2
@@ -85,10 +87,12 @@ const isCopy=computed(()=>examples.value.some(r=>copied(r.text,text.value)))
 const savable=computed(()=>enough(text.value)&&!isCopy.value)
 const split=r=>{const i=r.text.indexOf(r.phrase);return [r.text.slice(0,i),r.phrase,r.text.slice(i+r.phrase.length)]}
 const from=r=>[[r.author,r.year].filter(Boolean).join(' '),r.title].filter(Boolean).join(' · ')
-const status=computed(()=>saved.value?saved.value+'.':isCopy.value?'This is an author\'s sentence. Use your own ideas.':!examples.value.length?'Grammar and meaning are up to you.':!model.value?'Choose a sentence to see its pattern, or improve yours in your own way.':
-  !changed.value?'Now change your sentence to use this pattern.':'Only the pattern words are checked. Grammar and meaning are up to you.')
-function save(){
-  if(!savable.value||saved.value)return
+const status=computed(()=>saved.value?saved.value+'.':isCopy.value?'This is an author\'s sentence. Use your own ideas.':!examples.value.length?checkedHint.value:!model.value?'Choose a sentence to see its pattern, or improve yours in your own way.':
+  !changed.value?'Now change your sentence to use this pattern.':'The pattern words are checked. '+checkedHint.value)
+// The grammar check answers with the sentence to save, at once when it is off or finds nothing.
+function save(){if(savable.value&&!saved.value)grammar.value.run()}
+function commit(final){
+  text.value=final
   // A pattern comes back for review only when the sentence really uses it.
   const r=used.value.some(p=>p.used)?model.value:null,old=store.read('entries',r?patternID(r.id):OWN)
   const base=old||(r?patternEntry(r,r.keep,null):ownEntry()),next=addUse(base,text.value,false,Date.now(),own.value)
@@ -144,12 +148,13 @@ onBeforeUnmount(()=>{turn++;flush()})
       <label v-for="r in examples" :key="r.id" :class="{selected:r.id===picked}"><input v-model="picked" type="radio" name="author" :value="r.id" :disabled="!!saved" @change="field?.focus()">
         <span class="author-text">{{split(r)[0]}}<b>{{split(r)[1]}}</b>{{split(r)[2]}}</span><small>{{from(r)}}</small></label>
     </div>
-      <div class="loop-pattern first-own"><small>Your first version</small><p>{{own}}</p><template v-if="model"><small>Pattern</small><p>{{model.pattern}}</p></template></div>
-      <textarea id="first-text" ref="field" v-model="text" class="loop-draft" rows="3" :readonly="!!saved" aria-label="Your sentence, rewritten"></textarea>
+      <div v-if="changed||model" class="loop-pattern first-own"><template v-if="changed"><small>Your first version</small><p>{{own}}</p></template><template v-if="model"><small>Pattern</small><p>{{model.pattern}}</p></template></div>
+      <textarea id="first-text" ref="field" v-model="text" class="loop-draft" rows="2" :readonly="!!saved" aria-label="Your sentence, rewritten"></textarea>
       <p v-if="model&&text.trim()" class="loop-used"><span v-for="(p,i) in used" :key="i" :class="{used:p.used}"><Check v-if="p.used"/>{{p.text}}</span></p>
-      <p class="loop-hint" role="status">{{status}}</p>
-      <div v-if="!saved" class="loop-actions"><button id="first-save" class="primary" :disabled="!savable" @click="save">Save<small>Enter</small></button></div>
-      <div v-else class="loop-actions"><button @click="emit('speak',text)"><Volume2/>Hear it</button><button @click="another">Say something else</button><button class="primary" @click="emit('done')">Done<small>Enter</small></button></div>
+      <p v-if="!grammar?.found" class="loop-hint" role="status">{{status}}</p>
+      <GrammarCheck v-if="!saved" ref="grammar" :text="text" @done="commit"/>
+      <div v-if="!saved&&!grammar?.found" class="loop-actions"><button id="first-save" class="primary" :disabled="!savable||checker.busy" @click="save">{{checker.busy?'Checking…':'Save'}}<small>Enter</small></button></div>
+      <div v-else-if="saved" class="loop-actions"><button @click="emit('speak',text)"><Volume2/>Hear it</button><button @click="another">Say something else</button><button class="primary" @click="emit('done')">Done<small>Enter</small></button></div>
   </template>
 </section>
 </template>
