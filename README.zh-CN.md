@@ -49,6 +49,10 @@
 
 插件界面目前是英文。每项功能和设置的说明见[**完整使用指南（英文）**](docs/guide.md)，练习时按 **Alt + K** 可以查看全部快捷键。
 
+## 怎样练习
+
+<p align="center"><a href="docs/guide.md#type-from-memory"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/practice-dark.webp"><img src="docs/images/features/zh/practice-light.webp" width="860" alt="一篇论文，怎样练英语。先选一小节，然后：1 看懂，2 不看原文自己试，3 核对，4 过几天再来。阅读（Alt + C）：隐藏原文，写出一节的主要意思。词汇（Alt + U）：看到单词，回想词义。听力（Alt + D）：隐藏原文，边听边打。口语（Alt + D，Alt + Enter）：凭记忆说出一句话。写作（Alt + I）：还原一句话，再写一句自己的。Type Papers 只核对单词，不批改语法，不给发音打分，也不评判你写的主要意思。"></picture></a></p>
+
 ## 安装
 
 1. 下载 [**Type-Papers.xpi**](https://github.com/Dagwbl/typepapers/releases/latest/download/Type-Papers.xpi)。如果你用的是 Firefox，请右键点击链接，把文件另存到电脑上，因为直接点击会让 Firefox 尝试把它装进浏览器。
