@@ -7,14 +7,14 @@ import {MODEL_FILES} from './listener-models.js'
 export const system = /Mac/.test(navigator.platform) ? 'mac' : /Win/.test(navigator.platform) ? 'win' : ''
 export const listensItself = options => system ? options?.listenWith !== 'system' : !!navigator.mediaDevices?.getUserMedia
 
-// state: off, offer (needs its one-time download), downloading, starting, on or failed.
+// state: off, offer (needs its one-time download), downloading, starting, on, finishing or failed.
 // asking: macOS is asking whether the microphone may be used.
 // blocked: the computer refused the microphone, which only its own settings can change.
 export const ear = reactive({state: 'off', percent: 0, level: 0, error: '', blocked: false, asking: false})
 export const earSetup = computed(() => ['offer', 'downloading'].includes(ear.state) || ear.state === 'failed' && ear.blocked)
 const NAP = 3 * 60000  // the microphone is not left on when nobody speaks
 
-let worker, loaded = false, asked = false, wish = null, mic = null, round = 0, muted = false, unmute, heardAt = 0
+let worker, loaded = false, asked = false, wish = null, mic = null, round = 0, muted = false, unmute, heardAt = 0, ended = null
 function connect() {
   if (worker) return
   worker = new Worker(new URL('listener/worker.js', document.baseURI), {type: 'module'})
@@ -25,6 +25,8 @@ function connect() {
       loaded = true
       if (ear.state === 'downloading') { ear.state = 'off'; if (wish) open() }
     } else if (data.type === 'failed') fail(loaded ? 'Listening stopped working.' : 'The speech model could not be loaded. Check your connection and try again.', data.message)
+    else if (data.type === 'pauses' && data.round === round) wish?.pauses?.(data.pauses)
+    else if (data.type === 'ended' && data.round === round) ended?.()
     else if (data.type === 'text' && data.round === round && wish) { heardAt = Date.now(); wish.text(data.text) }
   }
   worker.onerror = event => { event.preventDefault?.(); fail('The speech model could not start.', event.message) }
@@ -46,6 +48,7 @@ function close() {
   ear.level = 0
   round++
   worker?.postMessage({type: 'stop'})
+  ended?.()
 }
 // Coming back from the system's settings starts listening again.
 function awaitReturn() {
@@ -132,8 +135,9 @@ function hear(sound) {
 
 // text(all) receives everything heard since the start, or since forgetEar. It may still change.
 // expect: the sentences you may be saying, which help with technical terms.
-export async function startEar({text, expect = []}) {
-  const mine = wish = {text, expect}
+// pauses(list) receives the seconds of every pause of two seconds or more, up to now.
+export async function startEar({text, expect = [], pauses}) {
+  const mine = wish = {text, expect, pauses}
   if (ear.state === 'downloading') return
   if (mic) close()
   if (!loaded && !asked && !await stored(MODEL_FILES)) { if (wish === mine) ear.state = 'offer'; return }
@@ -144,6 +148,22 @@ export function stopEar() {
   close()
   // A download goes on, so that it is ready the next time.
   if (ear.state !== 'downloading') ear.state = 'off'
+}
+// Closes the microphone, but first writes down everything that was said until now.
+export async function finishEar() {
+  if (mic && worker) {
+    mic.close()
+    mic = null
+    ear.level = 0
+    ear.state = 'finishing'
+    await new Promise(done => {
+      ended = done
+      worker.postMessage({type: 'end', round})
+      setTimeout(done, 20000)
+    })
+    ended = null
+  }
+  stopEar()
 }
 export function downloadEar() {
   asked = true
