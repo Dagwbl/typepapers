@@ -5,7 +5,7 @@ import {ref,computed,watch,nextTick,onBeforeUnmount} from 'vue'
 import {Mic,Plus,Trash2,Check} from 'lucide-vue-next'
 import EarSetup from './EarSetup.vue'
 import SegmentedControl from './SegmentedControl.vue'
-import {ear,earSetup,system,listensItself,startEar,stopEar,finishEar,forgetEar} from './ear.js'
+import {ear,earSetup,system,listensItself,startEar,stopEar,finishEar,forgetEar,dictation,startDictation} from './ear.js'
 import {speakPrompt} from './speak-prompt.mjs'
 import {wordsOf} from './patterns.mjs'
 import {plain} from './academic.mjs'
@@ -73,17 +73,17 @@ const states=computed(()=>cues.value.map(pointState))
 const left=computed(()=>limit.value-seconds.value)
 // The pace rests between updates, so nothing flickers while you speak.
 const pace=ref(null)
-const own=computed(()=>listensItself(props.options)),listening=ref(false)
-const prompt=computed(()=>speakPrompt({system,own:own.value,ear,listening:listening.value,act:'give your talk'}))
+const own=computed(()=>listensItself(props.options)),listening=computed(()=>dictation.state==='on')
+const prompt=computed(()=>speakPrompt({system,own:own.value,ear,dictation,act:'give your talk'}))
 let began=0,clock
 function reset(){said.value=before.value='';pace.value=null;pauses.value=[];seconds.value=0;result.value=null;stage.value='ready'}
-function leave(){clearInterval(clock);stopEar();listening.value=false;if(stage.value!=='done')reset()}
+function leave(){clearInterval(clock);stopEar();if(stage.value!=='done')reset()}
 async function start(){
   reset();stage.value='waiting';emit('stop')
   await nextTick();main.value?.focus()
   if(own.value)return startEar({text:t=>{before.value=said.value;said.value=t},pauses:p=>{pauses.value=[...p]},expect:list.value.map(p=>plain(p.text))})
   field.value?.focus()
-  listening.value=!!await props.bridge.dictate?.()
+  await startDictation(props.bridge)
   run()
 }
 // The clock starts when the microphone is open, not while it is being prepared.
@@ -111,7 +111,7 @@ async function finish(){
   stage.value='finishing'
   const id=talk.value.id
   if(own.value)await finishEar()
-  listening.value=false
+  else stopEar()
   if(stage.value!=='finishing'||talk.value?.id!==id)return
   result.value=roundResult({list:list.value,said:said.value,seconds:seconds.value,limit:limit.value,pauses:own.value?pauses.value:null})
   stage.value='done'
@@ -121,7 +121,7 @@ async function finish(){
   }
   nextTick(()=>main.value?.focus())
 }
-function cancel(){clearInterval(clock);stopEar();listening.value=false;reset()}
+function cancel(){clearInterval(clock);stopEar();reset()}
 async function useSystemDictation(){props.options.listenWith='system';await nextTick();start()}
 function again(next){if(next)round.value=round.value>=2?0:round.value+1;start()}
 const past=computed(()=>[...(talk.value?.rounds||[])].reverse().slice(0,6))

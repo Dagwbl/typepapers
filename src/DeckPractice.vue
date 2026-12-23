@@ -6,7 +6,7 @@ import {makeCloze,matchesAnswer,schedule,interval,dayKey,spellDiff} from './stud
 import {resolveWordLookup} from './dictionary.mjs'
 import {modes,streakOf} from './learning.mjs'
 import {heardWord} from './speaking.mjs'
-import {ear,earSetup as setup,system,listensItself,startEar,stopEar,forgetEar} from './ear.js'
+import {ear,earSetup as setup,system,listensItself,startEar,stopEar,forgetEar,dictation,startDictation} from './ear.js'
 import {speakPrompt} from './speak-prompt.mjs'
 import EarSetup from './EarSetup.vue'
 import {Mic,Volume2,Undo2,CheckCheck,Trash2,ExternalLink,Settings2,CalendarClock} from 'lucide-vue-next'
@@ -61,9 +61,8 @@ let autoTimer
 const diff=computed(()=>checked.value&&!correct.value&&guess.value.trim()&&card.value?.kind==='word'&&card.value.step!=='say'?spellDiff(guess.value,answer.value):null)
 const autoNext=computed(()=>checked.value&&correct.value&&card.value?.kind==='word'&&!flips.value)
 // Say it: the plugin listens itself where it may (ear.js). On a Mac the computer's dictation writes into the field.
-const listening=ref(false)
 const own=computed(()=>listensItself(props.options))
-const sayPrompt=computed(()=>speakPrompt({system,own:own.value,ear,listening:listening.value,act:'say the word'}))
+const sayPrompt=computed(()=>speakPrompt({system,own:own.value,ear,dictation,act:'say the word'}))
 // Try saying the word on any flash card: dictation writes into a small field and we say whether it heard it.
 const trying=ref(false),said=ref(''),tryField=ref()
 const saidOk=computed(()=>!!said.value.trim()&&heardWord(said.value,answer.value))
@@ -83,7 +82,8 @@ async function useSystemDictation(){
   return trying.value?trySay():dictate()
 }
 async function hear(into){
-  if(!own.value){listening.value=!!await props.bridge.dictate?.();return}
+  // On Windows the same shortcut also turns dictation off.
+  if(!own.value)return system==='mac'&&dictation.state==='on'?stopEar():startDictation(props.bridge)
   if(['on','starting'].includes(ear.state))return stopEar()
   into.value=''
   emit('stop')  // a voice still reading the word would be left out, and you with it
@@ -354,7 +354,7 @@ defineExpose({start,suspend,save})
       <EarSetup v-if="card.step==='say'&&setup" :bridge="bridge" @system="useSystemDictation"/>
       <div v-else-if="card.step==='say'" class="say-field9">
         <textarea id="answer9" ref="field" v-model="guess" rows="2" :placeholder="sayPrompt" autocomplete="off" spellcheck="false" aria-label="What was heard"></textarea>
-        <button type="button" class="mic9 mic" :class="{live:ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" title="Start or stop listening" aria-label="Start or stop listening" @click="dictate"><Mic/></button>
+        <button type="button" class="mic9 mic" :class="{live:ear.state==='on'||system==='mac'&&dictation.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" title="Start or stop listening" aria-label="Start or stop listening" @click="dictate"><Mic/></button>
       </div>
       <input v-else id="answer9" ref="field" v-model="guess" placeholder="Type your answer" autocomplete="off" spellcheck="false">
       <div class="line9">

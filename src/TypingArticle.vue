@@ -33,7 +33,8 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
-import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar} from './ear.js'
+import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation} from './ear.js'
+import ListenOptions from './ListenOptions.vue'
 import {speakPrompt} from './speak-prompt.mjs'
 import EarSetup from './EarSetup.vue'
 import {isTerm} from './youdao.mjs'
@@ -75,6 +76,8 @@ function configure(json,remember){
   if(json&&!/"layout":[3-9]/.test(json)&&options.size===20)options.size=DEFAULTS.size
   // Layout 4 (2026-12-22) made Zotero's own colors the default; move the old default, Slate, to them.
   if(json&&!/"layout":[4-9]/.test(json)&&options.palette==='slate')options.palette=DEFAULTS.palette
+  // Layout 5 (2026-12-22) made the Mac's own dictation the default there.
+  if(system==='mac'&&json&&!/"layout":[5-9]/.test(json))options.listenWith=DEFAULTS.listenWith
   options.palette=RENAMED[options.palette]||options.palette
   options.layout=DEFAULTS.layout
   saveOptions=remember
@@ -87,7 +90,7 @@ let save=()=>{}, raw='', last=0
 const target=computed(()=>sentences.value[index.value] || '')
 const done=computed(()=>!!target.value && typed.value===target.value)
 // Speak: what you say is written into a text field, and the words are compared with the sentence.
-// The plugin listens itself where it may (ear.js). On a Mac the computer's own dictation writes there.
+// The plugin listens itself, or the computer's own dictation writes there (ear.js).
 // The field is never cleared while dictation runs, because dictation may still rewrite it.
 // Instead spokenFrom remembers how many words in it belong to earlier sentences.
 const saying=ref(false),transcript=ref(''),spokenFrom=ref(0),saidIt=ref(false),voice=ref()
@@ -944,12 +947,13 @@ watch(speaking,on=>{
 })
 watch(reading,on=>muteEar(on||speaking.value))
 // Starts listening. The computer's dictation writes where the cursor is.
-const listening=ref(false)  // dictation could be turned on, so its shortcut need not be named
+const listenOptions=ref()
 const own=computed(()=>listensItself(options))
+const resting=computed(()=>own.value?['off','failed'].includes(ear.state):dictation.state==='ended')  // Speak is open but nothing listens
 watch(own,()=>{if(saying.value)toggleSpeak()})
-async function useSystemDictation(){
+async function listenBy(engine){
   toggleSpeak()
-  options.listenWith='system'
+  options.listenWith=engine
   await nextTick()
   toggleSpeak()
 }
@@ -963,7 +967,7 @@ async function dictate(){
     return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
   }
   await nextTick()
-  listening.value=!!await bridge.value.dictate?.()
+  await startDictation(bridge.value)
 }
 // The words you may be saying now help the recognizer with technical terms.
 const nearby=computed(()=>saying.value?sentences.value.slice(Math.max(0,index.value-1),index.value+3).map(plain):[])
@@ -1065,7 +1069,7 @@ watch(covered,way=>{if(way&&saying.value)options.speakThrough=false})
 const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
 // The one microphone button: it starts Speak, starts listening again if that stopped, or goes back to typing.
 function pressMic(){
-  if(saying.value&&own.value&&['off','failed'].includes(ear.state))dictate()
+  if(saying.value&&resting.value)dictate()
   else toggleSpeak()
 }
 function toggleSpeak(){
@@ -1098,7 +1102,7 @@ function followCaret(){
     caret.scrollIntoView({block:'center',behavior:'smooth'})
 }
 const help=ref(), revealed=ref(false)
-const prompt=computed(()=>speakPrompt({system,own:own.value,ear,listening:listening.value,act:options.speakThrough?'read on without stopping':'say the sentence'}))
+const prompt=computed(()=>speakPrompt({system,own:own.value,ear,dictation,act:options.speakThrough?'read on without stopping':'say the sentence'}))
 const {visible,lineOf,note,toggle,choose,allow,retry,retryNote,translateAt,closeNote,scrolled}=useTranslation({sentences,index,options,onScreen:sentencesOnScreen,steady})
 // Sentences in view, and a little below, so their translations are ready while you scroll.
 function sentencesOnScreen(){
@@ -1197,7 +1201,7 @@ const shortcuts=[
   ['Alt+J','Find a sentence',findSentence],
   ['Alt+E','Edit text',edit],
   ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
-  ['Escape','Close lookup or stop speech',()=>{if(note.open)closeNote();else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
+  ['Escape','Close lookup or stop speech',()=>{if(note.open)closeNote();else if(listenOptions.value?.close());else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
 ]
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
@@ -1332,8 +1336,9 @@ function apply(){
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
-  <SegmentedControl label="How to speak" :choices="[[false,'One sentence'],[true,'Keep going']]" v-model="options.speakThrough" title="One sentence waits until every word is said. Keep going follows you through the paper and never waits."/>
-  <EarSetup v-if="earSetup" :bridge="bridge" @system="useSystemDictation"/>
+  <ListenOptions v-if="system" ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
+  <label class="speak-auto" title="On: follows you through the paper and never waits. Off: waits until you have said every word of the sentence.">Auto<input type="checkbox" class="switch" role="switch" v-model="options.speakThrough"></label>
+  <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
   <textarea v-show="!earSetup" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
   <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
@@ -1387,7 +1392,7 @@ function apply(){
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
     <HideButton :way="covered" :ahead="options.ahead" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @ahead="n=>options.ahead=n" @close="focus"/>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!(own&&['off','failed'].includes(ear.state)),mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':own&&['off','failed'].includes(ear.state)?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
+    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':resting?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
     <button v-if="covered" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>

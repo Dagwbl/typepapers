@@ -4,7 +4,7 @@
 import {ref,computed,watch,nextTick,onMounted,onBeforeUnmount} from 'vue'
 import {Mic,Check,Volume2,Eye,Dices,Pencil} from 'lucide-vue-next'
 import EarSetup from './EarSetup.vue'
-import {ear,earSetup,system,listensItself,startEar,stopEar,forgetEar} from './ear.js'
+import {ear,earSetup,system,listensItself,startEar,stopEar,forgetEar,dictation,startDictation} from './ear.js'
 import {speakPrompt} from './speak-prompt.mjs'
 import {suggestKeep,pieces,template,usable,wordsOf,rightPiece,saidPieces,usedPieces,copied,patternID,patternEntry,addUse,hasUse,reviewed,comesBack} from './patterns.mjs'
 import {playful,vocabulary} from './playful.mjs'
@@ -173,11 +173,11 @@ async function note(){
 }
 
 // Speaking: once on, it stays on for the next step.
-const speaking=ref(!!props.startSpeaking),listening=ref(false),main=ref(),spokenField=ref()
+const speaking=ref(!!props.startSpeaking),listening=computed(()=>dictation.state==='on'),main=ref(),spokenField=ref()
 const own=computed(()=>listensItself(props.options))
 const live=computed(()=>speaking.value&&(own.value?ear.state==='on':listening.value))
 const act=computed(()=>at.value===2?'say the whole sentence':'say your own sentence')
-const prompt=computed(()=>speakPrompt({system,own:own.value,ear,listening:listening.value,act:act.value}))
+const prompt=computed(()=>speakPrompt({system,own:own.value,ear,dictation,act:act.value}))
 let before=''  // what the field held when listening began
 const take=said=>{
   const all=[before,said].filter(Boolean).join(' ')
@@ -189,13 +189,13 @@ async function hear(){
   const el=at.value===2?spokenField.value:field.value
   el?.focus()
   before=(at.value===2?heard.value:draft.value).trim()
-  if(!own.value){listening.value=!!await props.bridge.dictate?.();return}
+  if(!own.value)return startDictation(props.bridge)
   emit('stop')
   // Rebuilding helps the recognizer with the paper's terms. Your own sentence is written down as it is heard.
   await startEar({text:take,expect:at.value===2?[plain(game.value.text)]:[]})
 }
 function pressMic(){
-  if(speaking.value&&(!own.value||['on','starting'].includes(ear.state))){speaking.value=false;listening.value=false;stopEar();return settle()}
+  if(speaking.value&&(own.value?['on','starting'].includes(ear.state):dictation.state!=='ended')){speaking.value=false;stopEar();return settle()}
   speaking.value=true
   // A spoken sentence is written down as a whole.
   if(at.value===3)free.value=true
@@ -212,7 +212,7 @@ function edited(e){
   else{draft.value=before;if(speaking.value&&!own.value)spokenDraft.value=true}
 }
 async function settle(){
-  stopEar();listening.value=false
+  stopEar()
   if(at.value===3&&speaking.value)free.value=true
   await nextTick()
   if(at.value>1&&speaking.value&&!checked.value&&!saved.value)return hear()

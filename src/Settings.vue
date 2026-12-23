@@ -4,7 +4,7 @@ import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,Filter,Square,Minus,Plus,
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import {skipEntries,skipPreview,entryKind} from './academic.mjs'
-import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,typingSounds,resetSettings,sampleParts} from './settings.mjs'
+import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,typingSounds,resetSettings,sampleParts,ENGINES,listenHint} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {LINKS,PAY_CODES} from './about.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX,naturalDownloading} from './natural.js'
@@ -74,10 +74,6 @@ async function backupData(action){
   }catch(e){status.value=(action==='save'?'Could not export: ':'Could not restore: ')+(e?.message||e)}
   finally{busy.value=false}
 }
-const listenHint=computed(()=>props.options.listenWith!=='system'
-  ?'No extra window. Downloads about 65 MB once, then works offline. Your voice stays on this computer.'+(system==='mac'?' Your Mac asks once to allow the microphone.':'')
-  :system==='mac'?"Uses your Mac's dictation, which shows its own microphone. No download. Apple's privacy terms apply."
-  :"Uses Windows voice typing, which shows its own window and sends your voice to Microsoft. No download, and light on slow computers.")
 defineExpose({open})
 </script>
 <template>
@@ -178,7 +174,7 @@ defineExpose({open})
         <template v-if="system">
           <h4>When you speak</h4>
           <div class="pref-group">
-            <SettingRow title="Listen with" :hint="listenHint"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="[['own','AI model'],['system','System']]"/></SettingRow>
+            <SettingRow title="Listen with" :hint="listenHint(options.listenWith,system)"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="ENGINES"/></SettingRow>
           </div>
         </template>
       </template>
