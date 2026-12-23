@@ -3,11 +3,13 @@
      wrong key" on, a wrong key shows at the caret until it is replaced or cleared with Backspace. -->
 <script setup lang="ts">
 import { computed } from 'vue'
+import { veiled } from './hiding.mjs'
 const props = defineProps<{
   word: {word:string, input:string, type:string}
   isTyping: boolean
   isHighLight?: boolean
   dictation?: boolean
+  veil?: [number, number] | null  // hidden part of the word, as offsets in it
   ignoreCase?: boolean
   wrong?: string
   misses?: Record<string, string>
@@ -34,6 +36,12 @@ const parts = computed(() => {
   if (input.length < word.length) t.push({ type: 'word-end', val: word.slice(input.length) })
   return t
 })
+// The untyped letters after the next one, hidden or not.
+const rest = computed(() => {
+  const {word, input} = props.word
+  return veiled(word.slice(input.length + 1), input.length + 1, props.veil)
+})
+const nextHidden = computed(() => !!props.veil && props.veil[0] <= props.word.input.length && props.veil[1] > props.word.input.length)
 </script>
 <template>
   <template v-for="(item, i) in parts" :key="item.type === 'input-wrong' ? 'wrong' + attempt : item.type + i">
@@ -41,7 +49,7 @@ const parts = computed(() => {
     <span v-else-if="item.type === 'input-wrong'" class="input-wrong" :class="{blank: item.val === ' '}">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
     <!-- The key makes a new caret for every keystroke, so its blink starts over. In dictation the
          letters are hidden, so the caret is a bar beside them. -->
-    <span v-else-if="item.type === 'word-end'" class="word-end"><span v-if="isTyping && dictation" :key="item.val.length" class="caret caret-bar" aria-hidden="true"></span><span :class="classNames"><span :key="item.val.length" :class="{caret: isTyping && !dictation}">{{ item.val[0] }}</span>{{ item.val.slice(1) }}</span></span>
+    <span v-else-if="item.type === 'word-end'" class="word-end"><span v-if="isTyping && dictation" :key="item.val.length" class="caret caret-bar" aria-hidden="true"></span><span :class="classNames"><span :key="item.val.length" :class="{caret: isTyping && !dictation, veil: nextHidden}">{{ item.val[0] }}</span><span v-for="([text, hidden], n) in rest" :key="n" :class="{veil: hidden}">{{ text }}</span></span></span>
     <span v-else :class="item.type">{{ item.val }}</span>
   </template>
 </template>

@@ -86,19 +86,31 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .translation button{display:inline;padding:2px 6px;font-size:inherit;color:var(--accent)}
 .translation-note{position:fixed;z-index:10;width:max-content;max-width:min(420px,94vw);max-height:50vh;overflow:auto;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #11214422}
 .translation-note .translation.done{color:var(--ink)}
-/* The translation switch and the card that opens above it. The strip under the card keeps it open on the way up. */
-.translate{position:relative}
-.translate-card{position:absolute;z-index:8;bottom:calc(100% + 12px);left:50%;translate:-50% 0;width:236px;padding:12px;display:grid;gap:10px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px #11214426;animation:card-in .12s ease-out}
-.translate-card:after{content:"";position:absolute;top:100%;left:0;right:0;height:14px}
+/* A toolbar switch (translation, hidden text) and the card that opens above it. The strip under the card keeps it open on the way up. */
+.tool-card{position:relative}
+.tool-card .card{position:absolute;z-index:8;bottom:calc(100% + 12px);left:50%;translate:-50% 0;width:236px;padding:12px;display:grid;gap:10px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px #11214426;animation:card-in .12s ease-out}
+.tool-card .card:after{content:"";position:absolute;top:100%;left:0;right:0;height:14px}
 @keyframes card-in{from{opacity:0;transform:translateY(4px)}}
-@media(prefers-reduced-motion:reduce){.translate-card{animation:none}}
-@media(max-width:600px){.translate-card{left:auto;right:-76px;translate:none}}
-.translate-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px;font-size:13.5px}
-.translate-card .segmented{display:flex}
-.translate-card .segmented label{flex:1}
-.translate-card .segmented label span{flex:1;padding:6px 4px;text-align:center;white-space:nowrap}
-.translate-card>label{justify-content:space-between;padding:0 2px;font-size:13px;color:var(--soft)}
-.translate-card select{padding:5px 7px;font:500 13px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+@media(prefers-reduced-motion:reduce){.tool-card .card{animation:none}}
+@media(max-width:600px){.tool-card .card{left:auto;right:-76px;translate:none}}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px;font-size:13.5px}
+.tool-card .card .segmented{display:flex}
+.tool-card .card .segmented label{flex:1}
+.tool-card .card .segmented label span{flex:1;padding:6px 4px;text-align:center;white-space:nowrap}
+.tool-card .card>label{justify-content:space-between;padding:0 2px;font-size:13px;color:var(--soft)}
+.tool-card .card select{padding:5px 7px;font:500 13px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+@media(max-width:600px){.hide-text .card{right:-40px}}
+.hide-text .card{width:258px;padding:12px 8px 8px}
+.hide-text .card-head{padding:0 6px}
+.hide-text [role=radiogroup]{display:grid;gap:2px}
+.hide-text label{display:flex;align-items:flex-start;gap:9px;padding:7px 6px;border-radius:8px;cursor:pointer}
+.hide-text label:is(:hover,:has(:focus-visible)){background:var(--tint)}
+.hide-text input{margin:3px 0 0;accent-color:var(--accent)}
+.hide-amount{display:grid;gap:3px;padding:0 6px 8px 28px}
+.hide-text .hide-amount input{width:100%;height:18px;margin:0;padding:0;border:0;background:none;cursor:pointer}
+.hide-amount output{font-size:13px;font-variant-numeric:tabular-nums}
+.hide-text label span{display:grid;font-size:13px}
+.hide-text label b{font-weight:550}
 @media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}}
 @media(max-width:440px){.hint{font-size:12px}}
 
@@ -297,6 +309,12 @@ header.toolbar nav button span{white-space:nowrap}
 .input-wrong.blank{display:inline-block;min-width:.42em}
 .section .input-missed{color:var(--red)}
 .hide{opacity:0}
+/* Letters to type from memory keep their place as a line, so nothing moves when they hide. */
+.veil,.focused .caret.veil{color:transparent;text-decoration:underline 2px var(--muted);text-underline-offset:.24em;text-decoration-skip-ink:none}
+.word-wrap:hover .veil:not(.caret){color:inherit}
+.focused .caret.veil{animation-name:blink-veil}
+@keyframes blink-veil{50%{background:color-mix(in srgb,var(--accent) 35%,transparent)}}
+.notes .veiled{visibility:hidden}
 @keyframes nudge{30%{transform:translateX(-.06em)}70%{transform:translateX(.06em)}}
 @media(prefers-reduced-motion:reduce){.input-wrong{animation:none}.section .context{transition:none}}
 @media(max-width:680px){.ln{display:none}.sentence:before{left:-.7em}}

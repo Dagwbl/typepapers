@@ -6,7 +6,7 @@ import {extractPattern} from './study.mjs'
 import {suggestKeep,template,pieces,usable,telling} from './patterns.mjs'
 import {keyWords,shortGloss} from './keywords.mjs'
 import {entriesOf} from './gloss.js'
-const props=defineProps({text:String,next:String,number:Number,dictation:Boolean,inNotebook:Function,canSave:Boolean,
+const props=defineProps({text:String,next:String,number:Number,dictation:Boolean,veiled:Boolean,inNotebook:Function,canSave:Boolean,
   section:Object,missed:Array})
 const emit=defineEmits(['lookup','add','imitate'])
 const pattern=computed(()=>{
@@ -37,12 +37,12 @@ watch(()=>[props.text,props.dictation],async()=>{
     <p>{{section.typed}} of {{section.total}} sentences typed<template v-if="section.minutes">, about {{section.minutes}} min left</template></p>
     <div class="outline-meter" aria-hidden="true"><div :style="{width:section.typed/section.total*100+'%'}"></div></div>
   </section>
-  <section v-if="pattern">
+  <section v-if="pattern" :class="{veiled}">
     <h2>Writing pattern{{pattern.category?': '+pattern.category.toLowerCase():''}}</h2>
     <p class="notes-pattern">{{pattern.text}}</p>
     <button class="notes-link" title="Rebuild the sentence from memory, then write your own (Alt + I)" @click="emit('imitate')"><Lightbulb/>Practice this pattern</button>
   </section>
-  <section>
+  <section :class="{veiled}">
     <h2>Words in sentence {{number}}</h2>
     <p v-if="dictation">Hidden during dictation.</p>
     <p v-else-if="!words.length">No uncommon words here.</p>
