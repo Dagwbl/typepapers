@@ -6,7 +6,7 @@ import ToolCard from './ToolCard.vue'
 import {STEPS,REST,stepOf} from './hiding.mjs'
 const props=defineProps({way:String,ahead:Number})
 const emit=defineEmits(['toggle','choose','ahead','close'])
-const amount=computed(()=>props.ahead===REST?'Rest of the sentence':`Next ${props.ahead} characters`)
+const amount=computed(()=>props.ahead===REST?'Rest of the sentence hidden':`${props.ahead} characters hidden`)
 function slide(e){
   emit('ahead',STEPS[e.target.value])
   useMemory()
