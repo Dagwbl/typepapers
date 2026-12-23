@@ -17,3 +17,9 @@ test('the Mac asks once whether Type Papers may use the microphone', () => {
   assert.equal(ask(false),'Starting the microphone…')
   assert.equal(ask(true),'Your Mac is asking about the microphone. Click Allow, then say the word')
 })
+
+test('dictation that ended by itself starts again with the microphone button', () => {
+  const ask=state=>speakPrompt({system:'mac',own:false,ear:{},dictation:{state},act:'say the word'})
+  assert.equal(ask('starting'),'Starting dictation…')
+  assert.equal(ask('ended'),'Click the microphone, then say the word')
+})
