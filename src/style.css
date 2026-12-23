@@ -78,13 +78,27 @@ main{overflow-anchor:none}
 .english{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:10px}
 .shortcut{padding:6px 0}
 kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 7px;font:13px system-ui}
-.sentence-translate{display:block;font:15px/1.55 var(--ui);color:var(--soft);margin-top:8px;cursor:default}
-.sentence-translate button.provider{padding:2px 4px;margin-left:2px;background:none;color:var(--soft);opacity:0;vertical-align:middle;transition:opacity .15s}
-.sentence-translate button.provider svg{display:block;width:14px;height:14px}
-.sentence:hover button.provider,.sentence-translate button.provider:focus-visible{opacity:1}
-@media(hover:none){.sentence-translate button.provider{opacity:1}}
-.sentence-translate.error{color:var(--red)}
-.sentence-translate button{display:inline;padding:2px 8px}
+.translation{display:block;font:15px/1.55 var(--ui);color:var(--soft);cursor:default;overflow-wrap:anywhere}
+.line .translation{margin-top:4px;min-height:1.55em}
+.context .translation{font-size:14px;margin:2px 0 8px}
+.translation.error{color:var(--red)}
+.translation.ask{font-size:13.5px}
+.translation button{display:inline;padding:2px 6px;font-size:inherit;color:var(--accent)}
+.translation-note{position:fixed;z-index:10;width:max-content;max-width:min(420px,94vw);max-height:50vh;overflow:auto;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #11214422}
+.translation-note .translation.done{color:var(--ink)}
+/* The translation switch and the card that opens above it. The strip under the card keeps it open on the way up. */
+.translate{position:relative}
+.translate-card{position:absolute;z-index:8;bottom:calc(100% + 12px);left:50%;translate:-50% 0;width:236px;padding:12px;display:grid;gap:10px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px #11214426;animation:card-in .12s ease-out}
+.translate-card:after{content:"";position:absolute;top:100%;left:0;right:0;height:14px}
+@keyframes card-in{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.translate-card{animation:none}}
+@media(max-width:600px){.translate-card{left:auto;right:-76px;translate:none}}
+.translate-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px;font-size:13.5px}
+.translate-card .segmented{display:flex}
+.translate-card .segmented label{flex:1}
+.translate-card .segmented label span{flex:1;padding:6px 4px;text-align:center;white-space:nowrap}
+.translate-card>label{justify-content:space-between;padding:0 2px;font-size:13px;color:var(--soft)}
+.translate-card select{padding:5px 7px;font:500 13px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
 @media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}}
 @media(max-width:440px){.hint{font-size:12px}}
 
