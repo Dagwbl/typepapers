@@ -9,6 +9,7 @@ Every feature and setting. For installation and a quick tour, see the [README](.
 - [Speak instead of typing](#speak-instead-of-typing)
 - [Look up and learn words](#look-up-and-learn-words)
 - [Word notebook](#word-notebook)
+- [Check your reading](#check-your-reading)
 - [Learn writing patterns](#learn-writing-patterns)
 - [Track progress across papers](#track-progress-across-papers)
 - [Translate](#translate-optional-online)
@@ -123,6 +124,16 @@ The notebook button in the toolbar (**Alt + P**) opens one list of the words wor
 
 Each entry shows the pronunciation and meanings from the offline dictionary, the sentence where you met it with the word marked, and a link back to the PDF page. Filter by source, search, sort, and review due words as context cloze cards. Mark words as mastered or hide them. Hiding never changes your Zotero highlights. The settings button opens **Settings → Words**, where you choose the mistake count and the highlight color, and the copy button copies the filtered list as tab-separated text for Anki or a spreadsheet.
 
+## Check your reading
+
+Press **Alt + C**, or choose **Check your reading** in the **More** menu (the three dots), to find out whether you understood a section and not only its words.
+
+1. **Read.** The section you are in is shown as plain paragraphs. A section longer than about 450 words is divided into parts of about 300 words. Choose another part in the list at the top.
+2. **Main point.** The text is hidden, also behind the window. Write its main point in one or two sentences. **Read it again** brings the text back.
+3. **Compare.** The text returns beside your answer. Correct your answer if you need to, then judge what you remembered: **Got it**, **Partly** or **Missed it** (keys 1, 2, 3).
+
+You are the judge: Type Papers does not check whether your answer is right. It keeps your first answer, the corrected one and your judgement. The next time you check the same part, your earlier answers are shown after you have written the new one. An unfinished answer is kept until you come back.
+
 ## Learn writing patterns
 
 Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**.
@@ -159,7 +170,7 @@ The workspace has five tabs.
 
 Other writing tools:
 
-- **Cloze** (Alt + C) hides a phrase, expression, or vocabulary word in the current sentence for you to fill in.
+- **Cloze** (**Current sentence** in Writing practice, or right-click a sentence) hides a phrase, expression, or vocabulary word in the current sentence for you to fill in.
 - **Collect pattern** (in Patterns) saves a phrase, optional template, and comment as a Zotero note tagged *Type Papers*, linked to the PDF (and its page, when known).
 - **Review** (Alt + V) turns tagged notes into spaced-repetition cards. Rate each card **Again** (10 minutes), **Hard**, **Good**, or **Easy** (1, 2, or 4 days the first time, longer after that, up to a year). **Extra practice** does not change the schedule.
 - **Learning statistics** (Alt + G) shows seven days of completed sentences, active typing time, accuracy, cloze answers, and reviews.
@@ -205,7 +216,7 @@ This uses the MyMemory service, so Type Papers asks you once before it sends any
 | Alt + Z | Save sentence to Notebook |
 | Alt + I | Practice the pattern of this sentence |
 | Alt + U | Words |
-| Alt + C | Cloze |
+| Alt + C | Check your reading |
 | Alt + P | Word notebook |
 | Alt + V | Review cards |
 | Alt + G | Learning statistics |
