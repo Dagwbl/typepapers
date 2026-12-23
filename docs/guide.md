@@ -4,6 +4,7 @@ Every feature and setting. For installation and a quick tour, see the [README](.
 
 - [Open a paper](#open-a-paper)
 - [Type the paper](#type-the-paper)
+- [Type from memory](#type-from-memory)
 - [Listen and take dictation](#listen-and-take-dictation)
 - [Speak instead of typing](#speak-instead-of-typing)
 - [Look up and learn words](#look-up-and-learn-words)
@@ -28,7 +29,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 - The whole paper loads at once and is shown under its headings, **one sentence per line**, with a blank line between paragraphs. Sentence numbers sit in the margin, and sentences you have typed turn black with a check. The text still ahead is light gray, and mistakes stay red. The **outline** on the left (Alt + O) uses the PDF's own bookmarks when it has them. It shows how many sentences of each section you have typed, and you can click a section to jump there.
 - The **More** menu (the three dots) lists the tools you need less often, with their names and shortcuts.
-- The buttons in the bottom corners show or hide the outline and the sentence notes. In the middle, **‹ 12 / 386 ›** moves between sentences, and the forward arrow lights up when a finished sentence is waiting for you. Next to it are the buttons to hear the sentence, read every sentence aloud as you start it, retry, translate, take dictation, and speak instead of typing.
+- The buttons in the bottom corners show or hide the outline and the sentence notes. In the middle, **‹ 12 / 386 ›** moves between sentences, and the forward arrow lights up when a finished sentence is waiting for you. Next to it are the buttons to hear the sentence, read every sentence aloud as you start it, retry, translate, hide the text, and speak instead of typing.
 - **Sentence notes** on the right (Alt + X) show the progress and time left in the section, the sentence's writing pattern, and its less common words with pronunciation and meaning from the offline dictionary. Click a word for its full entry, or the plus sign to add it to your word notebook. When the page is narrower, for example with Zotero's sidebar open, the outline and the notes take turns, and on a very narrow page they open over the text. The buttons in the bottom corners always switch them.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search by clicking the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
@@ -45,12 +46,26 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 - **Progress syncs between computers** through one Zotero note per paper, tagged *Type Papers Progress*. It is written when you pause, finish, or close the paper, and merged when you open it. Turn it off in **Settings → Sync and backup**.
 - **Edit text** (Alt + E) lets you fix extraction problems or practice a selected range. **Full PDF text** shows everything, including sections the plugin filtered out. Edits apply only to the current tab.
 
+## Type from memory
+
+Copying text you can see teaches little. Recalling it teaches more. Rest on the eye button in the bottom bar and choose:
+
+- **Type from memory** hides the text just ahead of the cursor as soon as you start typing. You read ahead, hold it in mind and type it. The slider sets how much is hidden, from 5 characters (about one word) to the rest of the sentence. Start with 10, and move it up when that feels easy.
+- **Dictation** never shows the text. You type what you hear.
+
+A click on the button, or **Alt + D**, switches the way you chose last on and off.
+
+- Forgot a word? Press **Space** before you finish it. The word appears in red and you go on with the next one. Only want a hint? **Alt + H** shows the current word, and so does pointing at it.
+- When a word is finished you see it as the author wrote it, with the letters you missed in red. If your word is too long, the extra letters are left out until you press Space.
+- Words you forget here are not added to the word notebook, because forgetting is not misspelling.
+- With **Speak** on, the text hides once you have said the first word.
+
 ## Listen and take dictation
 
 <img src="images/read-aloud.gif" width="860" alt="Read aloud: the sentence being spoken is blue, and the highlight moves down the paper">
 
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio. With a natural voice, about the next half minute of speech is prepared while you type, and always at least two sentences, so a short sentence does not leave you waiting for the next one.
-- **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
+- **Dictation**, behind the eye button in the bottom bar, hides the sentence and the text ahead, and reads the sentence to you. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
 - **Read aloud** (the headphones button or **Alt + L**) reads the whole paper body aloud in the normal practice view, from the current sentence to the end. The sentence being spoken takes the main color, and sentences already read turn black. If you are practicing a section or highlights, it switches to the whole paper first. Click any sentence to read from there. The player at the bottom has previous, pause, next, speed and stop; **Space** and **←/→** do the same. The page scrolls only when the spoken sentence leaves the comfortable part of the window. Typing, Esc or the headphones button stops it, and your typing position does not move. With a natural voice, about the next half minute of speech is prepared ahead, using a second copy of the voice in memory while reading on computers with at least four processor cores. Speed and voice are in **Settings → Speech** and also apply to words and phrases, unless you choose Youdao for them.
 - **Voices.** System voices can sound robotic. The first time one has read to you, a small card offers a natural voice. **Listen** plays a short sample without downloading anything. **Use this voice** downloads the voice while you keep practicing, and it takes over when it is ready. If you close the card, it does not come back. You can choose from all the optional **Kokoro natural voices** and your system voices in **Settings → Speech** at any time. The first Kokoro use downloads about 90 MB from Hugging Face. After that, speech runs offline on your computer. During the download, the system voice keeps reading. It also steps in if the download fails, or if your computer needs more than about 8 seconds to prepare a sentence. On macOS, you can also download a Premium or Enhanced English voice under **System Settings → Accessibility → Spoken Content → System voice → Manage Voices**, then restart Zotero.
 - **Hearing words.** A word is read aloud when you look it up, choose it in the word notebook, or open its entry in the Zotero sidebar. Turn this off with **Pronounce words when I open them** in **Settings → Speech**.
@@ -68,7 +83,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 - **One sentence** waits until you have said every word. **Keep going** follows you through the paper as you read, and never waits. Words you missed stay red, and the **missed** button takes you back to them.
 - Words you say are marked as you go. A word turns red when a later word was heard first. In **One sentence**, say it again, alone or with the whole sentence, or type it into the field.
 - Case, punctuation and hyphens do not count. Numbers, units, abbreviations and anything your skip rules fill in never hold you up.
-- Turn on dictation (**Alt + D**) as well to hear a sentence and say it from memory.
+- Choose dictation behind the eye button as well to hear a sentence and say it from memory.
 - Spoken sentences do not change your typing progress, speed or accuracy. The words are checked, not your pronunciation.
 - Your voice is recognized on your computer and never sent anywhere, unless you choose the system's dictation in Settings. On a Mac, the sound is kept in a private temporary file while Speak listens, and deleted when it stops. The Mac's own dictation follows Apple's privacy terms.
 
@@ -177,7 +192,11 @@ Other writing tools:
 
 ## Track progress across papers
 
-- Click the time, speed and accuracy in the bottom bar, or press **Alt + B**, to open the practice report. It compares your speed and accuracy with your last attempt at the passage, or with your previous six days. Below are today's goals, charts of the last seven days (point at a day for its details), the words you missed, sentences to revisit, and your finished attempts. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
+- Click the time, speed and accuracy in the bottom bar, or press **Alt + B**, to open the practice report. It opens with three numbers from the last seven days, across all your papers, next to the week before:
+  - **Patterns used:** different patterns you wrote a new sentence with.
+  - **Words remembered:** words you got right in a review, out of all the words you had met before and reviewed.
+  - **Caught on first hearing:** words you typed right in dictation before the sentence was played again. A word you revealed or typed wrong is not counted as caught, and a typing slip cannot be told from a word you misheard.
+- Below them in the report are today's goals, the words you missed and sentences to revisit. Typing speed, accuracy and their charts come after that (point at a day for its details), compared with your last attempt at the passage or with your previous six days, and then your finished attempts. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
 - **Alt + Q** builds a reading queue from selected items or a collection. You can ask for the same section in every paper. Papers without a matching heading fall back to the whole text. Use **Next paper** in the report to move on.
 
 ## Translate (optional, online)
@@ -201,7 +220,8 @@ This uses the MyMemory service, so Type Papers asks you once before it sends any
 | Alt + F | Focus mode |
 | Ctrl + Space | Replay sentence |
 | Alt + L | Read aloud from here |
-| Alt + D | Dictation on/off |
+| Alt + D | Hide or show the text |
+| Space, in hidden text | Show a word you forgot and go on |
 | Alt + Enter | Speak instead of typing |
 | Alt + H | Reveal current word |
 | Alt + W | Look up word |

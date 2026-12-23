@@ -164,6 +164,7 @@ function undo(){
     if(h.word)lib.rate(c.answer,h.word.status||'active',h.word.state||{})
     else lib.rate(c.answer,'active',c.state||{})
   }else if(c.kind==='sentence'&&h.entry)store.value.put('entries',c.key,h.entry)
+  if(h.counts)props.bridge.study.count(h.day,Object.fromEntries(Object.entries(h.counts).map(([k,v])=>[k,-v])))
   h.items[h.index]=c
   session.items=h.items
   session.wrongIds=h.wrong;session.completedIds=h.done;session.index=h.index
@@ -222,7 +223,9 @@ function advance(grade){
     }
     if(!ok){error.value='This card changed elsewhere. Its schedule was left unchanged.'}
     if(ok){
-      tally({reviews:1,...(c.step==='meet'?{newWords:1}:{})})
+      tally({reviews:1,...(c.step==='meet'?{newWords:1}:{}),
+        // Remembered: a word met on an earlier review, and right this time. A first meeting is no memory yet.
+        ...(c.kind==='word'&&state.reviews?{recallTried:1,recalled:Number(grade!=='again'&&(flips.value||correct.value))}:{})})
       c.state=next
     }
   }

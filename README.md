@@ -49,6 +49,10 @@ Click a card to read more. Also included:
 
 **[Read the full guide](docs/guide.md)** for every feature and setting, or press **Alt + K** while practicing to see all shortcuts.
 
+## How to practice
+
+<p align="center"><a href="docs/guide.md#type-from-memory"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/practice-dark.webp"><img src="docs/images/features/practice-light.webp" width="860" alt="How one paper trains your English. Start with one short section, then: 1 understand, 2 try it yourself without looking, 3 check, 4 come back days later. Reading (Alt + C): hide a section and write its main point. Vocabulary (Alt + U): recall what a word means. Listening (Alt + D): hide the text and type what you hear. Speaking (Alt + D, Alt + Enter): say a sentence from memory. Writing (Alt + I): rebuild a sentence, then write your own. Type Papers checks words. It does not correct grammar, score pronunciation or judge your main point."></picture></a></p>
+
 ## Install
 
 1. Download [**Type-Papers.xpi**](https://github.com/Dagwbl/typepapers/releases/latest/download/Type-Papers.xpi). In Firefox, right-click the link and choose **Save Link As…**, because a normal click tries to install it in Firefox.
