@@ -1,0 +1,13 @@
+name: Mac probe
+on:
+  push:
+    paths: ['scripts/mac-probe/**','.github/workflows/mac-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/mac-probe/probe.sh
