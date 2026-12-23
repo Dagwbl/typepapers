@@ -54,19 +54,6 @@ export function patternGroups(rows,query='',category='',section=''){
   }
   return [...groups.values()].sort((a,b)=>b.papers.size-a.papers.size||b.examples.length-a.examples.length)
 }
-const tokens=s=>s.toLowerCase().match(/[\p{L}\p{N}]+(?:['-][\p{L}]+)*/gu)||[]
-export function compareDraft(original,template,draft){
-  const words=tokens(draft),source=new Set(tokens(original))
-  const cues=template.split(/\[[^\]]+\]/g).map(s=>tokens(s).join(' ')).filter(Boolean)
-  const line=' '+words.join(' ')+' '
-  let start=0
-  const signals=cues.map(text=>{
-    const pos=line.indexOf(' '+text+' ',start)
-    if(pos>=0)start=pos+text.length+1
-    return {text,found:pos>=0}
-  })
-  return {signals,words:words.length,added:[...new Set(words.filter(t=>!source.has(t)))],same:tokens(original).join(' ')===words.join(' ')}
-}
 export function streak(read,now=new Date()){
   const date=new Date(now)
   let count=0

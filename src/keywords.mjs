@@ -1,6 +1,6 @@
 // Words worth a note beside the sentence: the less common ones, in the order they appear.
 import {simple,citations,visibleWords} from './academic.mjs'
-const everyday=new Set(`about above across after again against almost along already although always among another around because become
+export const everyday=new Set(`about above across after again against almost along already although always among another around because become
 been before began begin behind being below better between beyond both bring called cannot change could does doing done down during each
 early either enough even every example fact find first five following four further general given good great greater greatest group half high higher however
 important into just large larger last later least less level like likely little long longer lower made main make many means more most much

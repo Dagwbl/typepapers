@@ -3,12 +3,17 @@
 import {ref,watch,computed} from 'vue'
 import {Plus,Check,Lightbulb} from 'lucide-vue-next'
 import {extractPattern} from './study.mjs'
+import {suggestKeep,template,pieces,usable,telling} from './patterns.mjs'
 import {keyWords,shortGloss} from './keywords.mjs'
 import {entriesOf} from './gloss.js'
 const props=defineProps({text:String,next:String,number:Number,dictation:Boolean,inNotebook:Function,canSave:Boolean,
   section:Object,missed:Array})
 const emit=defineEmits(['lookup','add','imitate'])
-const pattern=computed(()=>props.dictation?null:extractPattern(props.text||''))
+const pattern=computed(()=>{
+  if(props.dictation||!props.text)return null
+  const keep=suggestKeep(props.text)
+  return usable(pieces(props.text,keep))&&telling(props.text,keep)?{category:extractPattern(props.text)?.category,text:template(props.text,keep)}:null
+})
 const words=ref([])
 async function gloss(text){
   const list=keyWords(text||'',{marked:props.inNotebook})
@@ -33,9 +38,9 @@ watch(()=>[props.text,props.dictation],async()=>{
     <div class="outline-meter" aria-hidden="true"><div :style="{width:section.typed/section.total*100+'%'}"></div></div>
   </section>
   <section v-if="pattern">
-    <h2>Writing pattern: {{pattern.category.toLowerCase()}}</h2>
-    <p class="notes-pattern">{{pattern.pattern}}</p>
-    <button class="notes-link" @click="emit('imitate')"><Lightbulb/>Write your own version</button>
+    <h2>Writing pattern{{pattern.category?': '+pattern.category.toLowerCase():''}}</h2>
+    <p class="notes-pattern">{{pattern.text}}</p>
+    <button class="notes-link" title="Rebuild the sentence from memory, then write your own (Alt + I)" @click="emit('imitate')"><Lightbulb/>Practice this pattern</button>
   </section>
   <section>
     <h2>Words in sentence {{number}}</h2>

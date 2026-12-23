@@ -11,7 +11,7 @@ const panel=ref(),heading=ref(),history=ref([])
 // Today's progress and the last week, across all papers (formerly the Today page of the workspace).
 const today=ref(null),goals=ref({}),recent=ref(null),chain=ref(0),editing=ref(false),picked=ref(null),allHistory=ref(false)
 const journal=computed(()=>props.library?.journal)
-const goalTiles=computed(()=>today.value&&[['Minutes typing',Math.floor((today.value.ms||0)/60000),'minutes'],['Exercises',today.value.cards||0,'cards'],['Imitations',today.value.imitation||0,'imitation']])
+const goalTiles=computed(()=>today.value&&[['Minutes typing',Math.floor((today.value.ms||0)/60000),'minutes'],['Exercises',today.value.cards||0,'cards'],['Own sentences',today.value.imitation||0,'imitation']])
 function readToday(){
   const read=props.bridge?.study?.read
   if(!read){today.value=null;return}

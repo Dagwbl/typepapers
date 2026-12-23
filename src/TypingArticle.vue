@@ -94,6 +94,12 @@ function openWorkspace(name='Review',row){
   savePracticeData()
   workspace.value?.open(name,row)
 }
+// Typing moves on by itself, so right after a sentence is finished "this sentence" is still the one before.
+function patternRow(){
+  const i=index.value,before=saying.value?run.value.spoken||[]:run.value.finished
+  const untouched=saying.value?!heard.value.said:typed.value.length<=advance(ranges.value,0)
+  return sourceRows.value[i&&untouched&&!ready.value&&before.includes(i-1)?i-1:i]
+}
 function favorite(row){
   if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
   workspace.value?.saveEntry(row)
@@ -538,7 +544,7 @@ function contextMenu(e,i){
     lookup:(node,word)=>onArticleWordClick({currentTarget:node,stopPropagation(){}},word),
     say:playWordAudio,
     play:()=>playSentenceAudio({sentence:row.text,handle:true}),
-    favorite:()=>favorite(row),imitate:()=>openWorkspace('Imitate',row),
+    favorite:()=>favorite(row),imitate:()=>openWorkspace('Pattern',row),
     add:(word,status)=>addWord(word,row,status),skips,toggleSkip,translate:text=>menuTranslation(text,{x:e.clientX,y:e.clientY}),analyze:()=>analyze(row),
     jump:offset=>{
       go(i)
@@ -1107,7 +1113,7 @@ function findSentence(){
 const shortcuts=[
   ['Alt+Y','Review and notebook',()=>openWorkspace()],
   ['Alt+N','Sentence notebook',()=>openWorkspace('Notebook')],
-  ['Alt+I','Imitate this sentence',()=>openWorkspace('Imitate',currentRow.value)],
+  ['Alt+I','Practice the pattern of this sentence',()=>openWorkspace('Pattern',patternRow())],
   ['Alt+U','Vocabulary practice',()=>openWorkspace('Words')],
   ['Alt+Z','Save sentence',()=>favorite(currentRow.value)],
   ['Ctrl+Space','Replay sentence',replay],
@@ -1265,7 +1271,7 @@ function apply(){
 <ReadingPanel v-if="readingPanel&&!concise" :options="options" @focus="focus" @close="toggleReadingPanel(false)"/>
 <SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
-  @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Imitate',currentRow)"/>
+  @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Pattern',currentRow)"/>
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
@@ -1352,7 +1358,7 @@ function apply(){
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
 <WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash" @settings="settings.open('words')"/>
-<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
+<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" :speaking="saying" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
 <WordLookupPopover @play="playWordAudio"/>
