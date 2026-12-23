@@ -3,7 +3,7 @@
 import {ref,computed,watch,nextTick,onMounted,onUnmounted} from 'vue'
 import {X} from 'lucide-vue-next'
 import SegmentedControl from './SegmentedControl.vue'
-import {PALETTES} from './palettes.mjs'
+import {PALETTES,MAIN_COLORS,paletteOf,isColor,fromHue,hueOf} from './palettes.mjs'
 import {READING_PRESETS,readingPreset,applyPreset} from './settings.mjs'
 const props=defineProps({options:Object})
 const emit=defineEmits(['close','focus'])
@@ -19,6 +19,21 @@ const sliders=computed(()=>{
     ['textWidth','Text width',560,1200,10,o.textWidth+' px']
   ]
 })
+// The main color: the theme's own, one of a few, or any color by hue or code.
+const pair=(light,dark)=>`light-dark(${light},${dark})`
+const themeColor=computed(()=>{const p=paletteOf(props.options.palette);return pair(p.light.accent,p.dark.accent)})
+// The theme's own color is not offered twice.
+const presets=computed(()=>MAIN_COLORS.filter(([,c])=>c!==paletteOf(props.options.palette).light.accent||c===props.options.mainColor))
+const preset=computed(()=>MAIN_COLORS.some(([,c])=>c===props.options.mainColor))
+const choosing=ref(!!props.options.mainColor&&!preset.value),code=ref(props.options.mainColor)
+watch(()=>props.options.mainColor,c=>{code.value=c;if(!c)choosing.value=false})
+function pickColor(color){choosing.value=false;props.options.mainColor=color}
+function chooseOwn(){choosing.value=true;props.options.mainColor||=paletteOf(props.options.palette).light.accent}
+function readCode(text){
+  code.value=text.trim()
+  const color=(code.value[0]==='#'?'':'#')+code.value
+  if(isColor(color))props.options.mainColor=color.toLowerCase()
+}
 // The column cannot be wider than the space between the side panels.
 const tight=ref(false)
 function measure(){
@@ -44,7 +59,19 @@ onUnmounted(()=>window.removeEventListener('resize',measure))
   <div class="reading-choice reading-theme"><span>Color theme</span>
     <div class="themes" role="group" aria-label="Color theme">
       <button v-for="p in PALETTES" :key="p.id" :aria-pressed="options.palette===p.id" @click="options.palette=p.id">
-        <i aria-hidden="true" :style="{background:`light-dark(${p.light.bg},${p.dark.bg})`,'--a':`light-dark(${p.light.accent},${p.dark.accent})`,'--b':`light-dark(${p.light.typed},${p.dark.typed})`}"></i>{{p.name}}</button>
+        <i aria-hidden="true" :style="{background:`light-dark(${p.light.bg},${p.dark.bg})`,'--a':`light-dark(${p.light.accent},${p.dark.accent})`,'--b':pair(p.light.ink,p.dark.ink)}"></i>{{p.name}}</button>
+    </div>
+  </div>
+  <div class="reading-choice reading-color"><span>Main color</span>
+    <div class="main-colors" role="group" aria-label="Main color">
+      <button title="Theme color" aria-label="Theme color" :aria-pressed="!options.mainColor&&!choosing" :style="{'--c':themeColor}" @click="pickColor('')"></button>
+      <button v-for="[name,color] in presets" :key="color" :title="name" :aria-label="name" :aria-pressed="!choosing&&options.mainColor===color" :style="{'--c':color}" @click="pickColor(color)"></button>
+      <button class="any-color" title="Your own color" aria-label="Your own color" :aria-pressed="choosing" @click="chooseOwn"></button>
+    </div>
+    <!-- Clicks here keep the focus, so a color code can be typed. -->
+    <div v-if="choosing" class="main-color-own" @click.stop>
+      <input type="range" min="0" max="359" aria-label="Hue" :value="isColor(options.mainColor)?hueOf(options.mainColor):0" @input="options.mainColor=fromHue(+$event.target.value)">
+      <input type="text" aria-label="Color code" maxlength="7" spellcheck="false" :value="code" :aria-invalid="!isColor((code[0]==='#'?'':'#')+code)" @input="readCode($event.target.value)">
     </div>
   </div>
   <div class="reading-choice reading-mode"><span>Light or dark</span><SegmentedControl label="Light or dark" v-model="options.theme" :choices="[['system','System'],['light','Light'],['dark','Dark']]"/></div>
