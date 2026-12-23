@@ -58,7 +58,7 @@ onUnmounted(()=>{clearTimeout(timer);document.removeEventListener('pointerdown',
   <button id="translate" :class="{selected:on}" :aria-pressed="on" aria-haspopup="dialog" :aria-expanded="opened" :title="on?null:'Show translations (Alt + T)'" :aria-label="(on?'Hide':'Show')+' translations (Alt + T)'" @click="press" @contextmenu.prevent="openNow"><Languages/></button>
   <div v-if="opened" class="translate-card" role="dialog" aria-label="Translation options" @mousedown.stop>
     <div class="translate-head"><b>Translation</b><small>Alt + T</small></div>
-    <SegmentedControl label="What to translate" v-model="mode" :choices="[[false,'This sentence'],[true,'All']]" @change="chosen"/>
+    <SegmentedControl label="What to translate" v-model="mode" :choices="[[false,'Current'],[true,'All']]" @change="chosen"/>
     <label>Into<select aria-label="Translate into" v-model="options.language" @change="chosen"><option v-for="(name,id) in languages" :key="id" :value="id">{{name}}</option></select></label>
   </div>
 </div>
