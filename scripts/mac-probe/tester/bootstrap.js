@@ -23,7 +23,8 @@ async function run(){
     let all=()=>[...m.querySelectorAll("menuitem,menu")].filter(x=>/^typepapers/.test(x.dataset.l10nId||"")&&!x.hidden)
     await until(()=>all().length&&all().every(x=>x.label||x.getAttribute("label")),4000).catch(()=>{});const sub=all().find(x=>x.localName==="menu");if(sub){sub.menupopup.openPopup(sub,"end_before");await wait(700)}
     const out=all().map(x=>x.label||x.getAttribute("label")),item=all().find(x=>x.localName==="menuitem"&&pick.test(x.label||x.getAttribute("label")));if(!item){m.hidePopup();throw Error("no item: "+JSON.stringify(out))}item.doCommand();m.hidePopup();await wait(300);return out}
-  await menu("zotero-itemmenu",/^Practice Paper/)
+  const start=()=>[...D.querySelectorAll("#zotero-item-pane button, #zotero-item-pane toolbarbutton")].find(b=>/^(Start|Continue)/.test(b.textContent.trim())&&b.closest('.tp-side,[data-pane*="typepapers"]'))
+  await step("start",async()=>{const b=await until(start,20000);b.scrollIntoView();b.click();return b.textContent.trim()})
   const frame=()=>[...win.document.querySelectorAll("iframe,browser")].find(f=>/typepapers/.test(f.src||f.getAttribute("src"))&&f.closest("#"+T.selectedID))
   await until(()=>frame().contentDocument.querySelector("#target .caret"));const w=frame().contentWindow,d=w.document
   win.focus();frame().focus();w.focus()
