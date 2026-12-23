@@ -1,11 +1,9 @@
 // Corrects one sentence at a time on this computer, in a module worker so writing never waits for it.
 import * as ort from 'onnxruntime-web'
 import {AutoTokenizer} from '@huggingface/transformers'
-import {env, fileCache, answered} from './worker-cache.js'
+import {fileCache, loadRuntime, answered} from './worker-cache.js'
 import {GRAMMAR, REVISION, ENCODER, DECODER} from './grammar-model.js'
 
-const wasm = new URL('../kokoro/', self.location.href).href  // the runtime is shared with the natural voices
-for (const w of [ort.env.wasm, env.backends.onnx.wasm]) { w.wasmPaths = wasm; w.numThreads = 1; w.proxy = false }
 const END = 1, MOST = 200
 
 let loaded = 0, shown = -1
@@ -35,7 +33,8 @@ function load() {
     shown = -1
     const tokenizer = await AutoTokenizer.from_pretrained(GRAMMAR, {revision: REVISION})
     // One after the other, so the page never holds both files twice.
-    const encoder = await ort.InferenceSession.create(await file(ENCODER))
+    const [first] = await Promise.all([file(ENCODER), loadRuntime()])
+    const encoder = await ort.InferenceSession.create(first)
     const decoder = await ort.InferenceSession.create(await file(DECODER))
     return {tokenizer, encoder, decoder}
   })().then(m => { self.postMessage({type: 'ready'}); return m }, err => { model = null; throw err })

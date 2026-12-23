@@ -59,7 +59,7 @@ watch(wordLookupState,()=>nextTick(updatePopoverPosition))
         <button title="Close lookup" @click="closeWordLookup"><X/></button>
       </div>
       <p v-if="wordLookupState.loading">Looking up…</p>
-      <p v-else-if="wordLookupState.notFound">No offline entry for this word.</p>
+      <p v-else-if="wordLookupState.notFound">{{wordLookupState.late?'Not among the common words. The full dictionary downloads once, when you are online. Then try this word again.':'No offline entry for this word.'}}</p>
       <template v-else>
         <small v-if="wordLookupState.data[0]">/{{wordLookupState.data[0]}}/ </small>
         <small v-if="wordLookupState.data[3]"> · {{wordLookupState.data[3]}}</small>

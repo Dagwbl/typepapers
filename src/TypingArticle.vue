@@ -22,6 +22,7 @@ import WritingStudio from './WritingStudio.vue'
 import {dayKey,glance,clock} from './study.mjs'
 import PaperTools from './PaperTools.vue'
 import WordLookupPopover from './WordLookupPopover.vue'
+import {fillDictionary} from './dictionary.mjs'
 import {lookupWord,closeWordLookup,wordLookupState} from './useWordLookup'
 import {useTranslation} from './translation'
 import TranslationText from './TranslationText.vue'
@@ -650,6 +651,7 @@ function contextMenu(e,i){
 function connectPaper(api){
   bridge.value=api
   connectMicrophone(api.microphone)
+  setTimeout(fillDictionary,5000)  // after the paper is on screen
   mistakes.value=api.storage?.mistakes()||[]
 }
 

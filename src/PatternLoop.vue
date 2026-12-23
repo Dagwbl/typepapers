@@ -8,7 +8,7 @@ import {ear,earSetup,system,listensItself,startEar,stopEar,forgetEar,dictation,s
 import {speakPrompt} from './speak-prompt.mjs'
 import {suggestKeep,pieces,template,usable,wordsOf,rightPiece,saidPieces,usedPieces,copied,patternID,patternEntry,addUse,hasUse,reviewed,comesBack} from './patterns.mjs'
 import {playful,vocabulary} from './playful.mjs'
-import {entriesOf} from './gloss.js'
+import {entriesOf} from './dictionary.mjs'
 import {plain} from './academic.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 import GrammarCheck from './GrammarCheck.vue'

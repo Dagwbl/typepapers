@@ -7,6 +7,7 @@ export const wordLookupState = reactive({
   visible: false,
   loading: false,
   notFound: false,
+  late: false,
   queryWord: '',
   data: null as any,
   x: 0,
@@ -34,6 +35,7 @@ async function fetchWordData(rawWord: string) {
   wordLookupState.queryWord = result.query
   wordLookupState.data = result.data
   wordLookupState.notFound = !result.data
+  wordLookupState.late = !!result.late
   wordLookupState.loading = false
 }
 

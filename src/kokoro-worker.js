@@ -1,22 +1,18 @@
 // Kokoro-82M neural speech in a module worker, so synthesis never blocks typing.
-// The ONNX runtime WebAssembly ships in the add-on. Model and voice files are
-// downloaded once from Hugging Face and kept in a local cache.
+// The ONNX runtime, the model and the voice files are downloaded once and kept in a local cache.
 import {KokoroTTS} from 'kokoro-js'
-import {env, fileCache, answered} from './worker-cache.js'
+import {env, fileCache, loadRuntime, answered} from './worker-cache.js'
 
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX'
-const onnx = env.backends.onnx
-onnx.wasm.wasmPaths = new URL('./', self.location.href).href
 // Threads need SharedArrayBuffer, which only cross-origin-isolated pages get.
-onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1
-onnx.wasm.proxy = false
+env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1
 
 // kokoro-js opens caches.open('kokoro-voices') for voice files.
 Object.defineProperty(self, 'caches', {value: {open: async () => fileCache}, configurable: true})
 
 let model
 function load() {
-  return model ??= Promise.resolve().then(() => {
+  return model ??= loadRuntime().then(() => {
     const files = new Map()
     let shown = -1
     return KokoroTTS.from_pretrained(MODEL, {

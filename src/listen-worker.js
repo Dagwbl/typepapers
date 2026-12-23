@@ -2,18 +2,14 @@
 // The page sends microphone sound. While someone speaks, the open stretch is recognized again
 // and again, so words appear early and may still change. After a pause it is final.
 import {MoonshineForConditionalGeneration, AutoModel, AutoProcessor, AutoTokenizer, Tensor, LogitsProcessor, LogitsProcessorList} from '@huggingface/transformers'
-import {env, answered} from './worker-cache.js'
+import {loadRuntime, answered} from './worker-cache.js'
 import {resampler, segmenter, pauseCounter, continuations, looping, withoutNumbering, RATE, FRAME} from './hearing.mjs'
 import {SPEECH, VOICE} from './listener-models.js'
-
-const onnx = env.backends.onnx
-onnx.wasm.wasmPaths = new URL('../kokoro/', self.location.href).href  // the runtime is shared with the natural voices
-onnx.wasm.numThreads = 1
-onnx.wasm.proxy = false
 
 let models
 function load() {
   return models ??= (async () => {
+    await loadRuntime()
     const files = new Map()
     let shown = -1
     const progress_callback = p => {

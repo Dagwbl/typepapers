@@ -6,6 +6,7 @@ import {aggregate} from './academic.mjs'
 import {week,dayKey,speedOf,accuracyOf} from './study.mjs'
 import {streak} from './learning.mjs'
 import {wordUrl,playWord} from './youdao.mjs'
+import {asker} from './dictionary.mjs'
 
 const LIMIT=100 // the rest is in the word notebook
 const many=(n,word)=>n+' '+word+(n===1?'':'s')
@@ -75,34 +76,18 @@ export function pronounce(win,text,settings={}){
   return true
 }
 
-// Asks the plugin's dictionary worker. A failure only leaves the meanings out.
+// Meanings from the dictionary worker. A failure only leaves the meanings out.
 export function dictionary(create){
-  const known=new Map(),waiting=new Map()
-  let worker=null,next=0,broken=false
-  const stop=()=>{
-    for(const done of waiting.values())done(null)
-    waiting.clear()
-    worker?.terminate()
-    worker=null
-  }
+  const known=new Map(),{ask,stop}=asker(create)
+  const seen=words=>new Map(words.map(w=>[w,known.get(w)||null]))
   return {
     stop,
     // The meanings already read, so that the section never waits for the dictionary to load.
-    seen:words=>new Map(words.map(w=>[w,known.get(w)||null])),
+    seen,
     async lookup(words){
-      const missing=words.filter(w=>!known.has(w))
-      if(missing.length&&!broken){
-        try{
-          if(!worker){
-            worker=create()
-            worker.onmessage=({data})=>{waiting.get(data.id)?.(data.entries||null);waiting.delete(data.id)}
-            worker.onerror=()=>{broken=true;stop()}
-          }
-          const entries=await new Promise(done=>{waiting.set(++next,done);worker.postMessage({id:next,words:missing})})
-          entries?.forEach((entry,i)=>known.set(missing[i],entry))
-        }catch{broken=true;stop()}
-      }
-      return new Map(words.map(w=>[w,known.get(w)||null]))
+      const missing=words.filter(w=>!known.has(w)),found=await ask(missing)
+      found?.entries.forEach((entry,i)=>{if(entry||!found.late.includes(missing[i][0]))known.set(missing[i],entry)})
+      return seen(words)
     }
   }
 }

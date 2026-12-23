@@ -19,7 +19,8 @@ local ECDICT lookup, keyboard navigation and word-level dictation hints.
 
 ECDICT by Linwei, MIT license (licenses/ECDICT.txt).
 https://github.com/skywind3000/ECDICT/tree/39cfb9672c0906b63569e0453c2e6abfb9ab182a
-Filtered, lowercased single words with abbreviated definitions.
+Filtered, lowercased single words with abbreviated definitions. content/dict/ has the common
+words. The full list is downloaded once from https://github.com/Dagwbl/typepapers
 Optional online sentence translations by MyMemory (Translated).
 https://mymemory.translated.net/
 
@@ -50,23 +51,24 @@ seven-word grouping from app/core/composables/practice-words/practice-flow-confi
 at the TypeWords revision above. See src/usePracticeSentenceSession.ts,
 src/learning.mjs, src/DeckPractice.vue and src/Workspace.vue.
 
-Optional natural voices, added 2026-12-21. content/kokoro/ bundles kokoro-js 1.2.1
+Optional natural voices, added 2026-12-21. content/speech/ bundles kokoro-js 1.2.1
 by Joshua Lochner (Apache-2.0, licenses/KokoroJS.txt), Transformers.js 3.8.1 by
 Hugging Face (Apache-2.0, licenses/Transformers.js.txt), phonemizer 1.2.1
-(Apache-2.0, licenses/Phonemizer.txt; includes eSpeak NG, GPL-3.0) and the ONNX
-Runtime Web 1.22 WebAssembly runtime by Microsoft (MIT, licenses/ONNXRuntime.txt).
+(Apache-2.0, licenses/Phonemizer.txt; includes eSpeak NG, GPL-3.0) and the JavaScript part of
+ONNX Runtime Web 1.22 by Microsoft (MIT, licenses/ONNXRuntime.txt). Its WebAssembly file is
+downloaded on first use from https://github.com/Dagwbl/typepapers
 The Kokoro-82M model and voices (Apache-2.0, hexgrad) download on first use from
 https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX and are not included.
 content/voices/heart.mp3 is a short sample made with the Kokoro-82M voice Heart.
 See src/kokoro-worker.js and src/natural.js.
 
-Listening in Speak, added 2026-12-22. content/listener/ bundles Transformers.js 3.8.1
+Listening in Speak, added 2026-12-22. content/speech/ shares Transformers.js 3.8.1
 and uses the ONNX Runtime above. Two models download on first use and are not included:
 Moonshine base by Useful Sensors (MIT), https://huggingface.co/onnx-community/moonshine-base-ONNX
 and Silero VAD by the Silero Team (MIT), https://huggingface.co/onnx-community/silero-vad
 See src/listen-worker.js and src/ear.js.
 
-Grammar check, added 2026-12-23. content/listener/grammar.js uses Transformers.js and the ONNX
+Grammar check, added 2026-12-23. content/speech/grammar.js uses Transformers.js and the ONNX
 Runtime above. Its model downloads when the reader asks for it and is not included:
 gec-t5_small by Unbabel (Apache-2.0), https://huggingface.co/Unbabel/gec-t5_small, in the 8-bit
 form from https://huggingface.co/JonaWhisper/jonawhisper-gec-t5-small-onnx

@@ -40,7 +40,7 @@ function connect() {
   window.addEventListener('pagehide', () => { for (const w of workers) w.worker.terminate() }, {once: true})
 }
 function addWorker() {
-  const slot = {worker: new Worker(new URL('kokoro/worker.js', document.baseURI), {type: 'module'}), ready: false, job: null}
+  const slot = {worker: new Worker(new URL('speech/voice.js', document.baseURI), {type: 'module'}), ready: false, job: null}
   workers.push(slot)
   slot.worker.onmessage = ({data}) => {
     if (data.type === 'cache') {

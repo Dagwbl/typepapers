@@ -17,7 +17,7 @@ const NAP = 3 * 60000  // the microphone is not left on when nobody speaks
 let worker, loaded = false, asked = false, wish = null, mic = null, round = 0, muted = false, unmute, heardAt = 0, ended = null
 function connect() {
   if (worker) return
-  worker = new Worker(new URL('listener/worker.js', document.baseURI), {type: 'module'})
+  worker = new Worker(new URL('speech/listener.js', document.baseURI), {type: 'module'})
   worker.onmessage = ({data}) => {
     if (data.type === 'cache') answerCache(worker, data)
     else if (data.type === 'progress') ear.percent = data.percent
@@ -197,7 +197,6 @@ function stopDictation(again) {
   computer = null
   dictation.state = 'off'
 }
-export function retryEar() { return wish ? startEar(wish) : (ear.state = 'off') }
 export function expectEar(sentences) {
   if (!wish) return
   wish.expect = sentences
