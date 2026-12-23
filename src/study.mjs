@@ -89,10 +89,10 @@ export function interval(card,grade,now=Date.now()){
 export function dayKey(date=new Date()){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 }
-export function recentDays(now=new Date()){
-  return Array.from({length:7},(_,i)=>{
+export function recentDays(now=new Date(),count=7){
+  return Array.from({length:count},(_,i)=>{
     const date=new Date(now)
-    date.setDate(date.getDate()+i-6)
+    date.setDate(date.getDate()+i-count+1)
     return dayKey(date)
   })
 }
@@ -116,6 +116,19 @@ export function week(read,now=new Date()){
   })
   const before=totals(days.slice(0,-1)),all=totals(days)
   return {days,sentences:all.sentences,ms:all.ms,usual:{speed:speedOf(before.hits,before.ms),accuracy:accuracyOf(before.hits,before.attempts)}}
+}
+// What the report leads with: the last seven days, and the seven before them to compare with.
+// entries: the journal's saved patterns and sentences. Each new sentence written with a pattern is one of its uses.
+export function progress(read,entries={},now=new Date()){
+  const dates=recentDays(now,14),patterns=Object.values(entries).filter(e=>e?.kind==='pattern')
+  const span=days=>{
+    const sum={recalled:0,recallTried:0,heard:0,heardTried:0}
+    for(const date of days){const d=read(date)||{};for(const k in sum)sum[k]+=d[k]||0}
+    const uses=patterns.map(p=>(p.uses||[]).filter(u=>days.includes(dayKey(new Date(u.at)))).length).filter(Boolean)
+    return {...sum,patterns:uses.length,sentences:uses.reduce((a,b)=>a+b,0),
+      caught:sum.heardTried?Math.round(100*sum.heard/sum.heardTried):null}
+  }
+  return {saved:patterns.length,now:span(dates.slice(7)),before:span(dates.slice(0,7))}
 }
 export function totals(records){
   const result={sentences:0,attempts:0,hits:0,ms:0,cloze:0,correct:0,reviews:0}

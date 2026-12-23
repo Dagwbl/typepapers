@@ -177,7 +177,11 @@ Other writing tools:
 
 ## Track progress across papers
 
-- Click the time, speed and accuracy in the bottom bar, or press **Alt + B**, to open the practice report. It compares your speed and accuracy with your last attempt at the passage, or with your previous six days. Below are today's goals, charts of the last seven days (point at a day for its details), the words you missed, sentences to revisit, and your finished attempts. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
+- Click the time, speed and accuracy in the bottom bar, or press **Alt + B**, to open the practice report. It opens with three numbers from the last seven days, across all your papers, next to the week before:
+  - **Patterns used:** different patterns you wrote a new sentence with.
+  - **Words remembered:** words you got right in a review, out of all the words you had met before and reviewed.
+  - **Caught on first hearing:** words you typed right in dictation before the sentence was played again. A word you revealed or typed wrong is not counted as caught, and a typing slip cannot be told from a word you misheard.
+- Below them in the report are today's goals, the words you missed and sentences to revisit. Typing speed, accuracy and their charts come after that (point at a day for its details), compared with your last attempt at the passage or with your previous six days, and then your finished attempts. Finishing a passage records one attempt, and dictation attempts are compared only with earlier dictation attempts.
 - **Alt + Q** builds a reading queue from selected items or a collection. You can ask for the same section in every paper. Papers without a matching heading fall back to the whole text. Use **Next paper** in the report to move on.
 
 ## Translate (optional, online)

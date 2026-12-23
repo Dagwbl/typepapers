@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {extractPattern,makeCloze,matchesAnswer,schedule,interval,dayKey,recentDays,totals,week,glance,clock} from '../src/study.mjs'
+import {extractPattern,makeCloze,matchesAnswer,schedule,interval,dayKey,recentDays,totals,week,glance,clock,progress} from '../src/study.mjs'
 
 test('patterns preserve connectors and separate contrasting clauses',()=>{
   const contrast=extractPattern('Although outcomes varied, most participants improved.')
@@ -66,6 +66,18 @@ test('the report week keeps empty days and leaves today out of the usual speed',
   assert.deepEqual([sentences,ms],[6,156000])
   assert.deepEqual(usual,{speed:48,accuracy:96})
   assert.deepEqual(week(()=>({}),now).usual,{speed:null,accuracy:null})
+})
+test('the report leads with the last seven days and compares them with the seven before',()=>{
+  const now=new Date(2027,0,2,9),at=(m,d)=>new Date(2026,m,d,23,30).getTime()
+  const data={'2027-01-02':{recalled:3,recallTried:4,heard:9,heardTried:10},'2026-12-27':{recalled:1,recallTried:1},
+    '2026-12-26':{heard:1,heardTried:2,recalled:5,recallTried:9},'2026-12-19':{recalled:99,recallTried:99}}
+  const entries={a:{kind:'pattern',uses:[{text:'x',at:at(11,27)},{text:'y',at:at(11,31)}]},b:{kind:'pattern',uses:[{text:'z',at:at(11,26)}]},
+    c:{kind:'pattern',uses:[]},d:{text:'a saved sentence'}}
+  const p=progress(k=>data[k],entries,now)
+  assert.equal(p.saved,3)
+  assert.deepEqual(p.now,{recalled:4,recallTried:5,heard:9,heardTried:10,patterns:1,sentences:2,caught:90})
+  assert.deepEqual(p.before,{recalled:5,recallTried:9,heard:1,heardTried:2,patterns:1,sentences:1,caught:50})
+  assert.equal(progress(()=>null,undefined,now).now.caught,null)
 })
 test('live numbers keep their digits, and 100.0% means no slips',()=>{
   assert.deepEqual(glance(0,0,0),{speed:'–',accuracy:'–'})
