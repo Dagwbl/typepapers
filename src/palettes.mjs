@@ -13,7 +13,7 @@ export const PALETTES=[
   // deeper here, because #4072e5 is too light for small text on Zotero's grays.
   {id:'zotero',name:'Zotero',
     light:set('#f2f2f2 #ffffff #262626 #666666 #9a9a9a #808080 #dadada #e6e6e6 #3b63bd #3e68c6 #b81d29 #fce8ea #6d6d6d #ffffff #f9f9f9 #f2f2f2 #f2f2f2 #e4e4e4'),
-    dark: set('#1e1e1e #272727 #e8e8e8 #b0b0b0 #6d6d6d #8f8f8f #404040 #3c3c3c #8fb0f5 #3f6bd1 #ff8a90 #40191c #939393 #1e1e1e #272727 #303030 #2b2b2b #1e1e1e')},
+    dark: set('#1e1e1e #272727 #e8e8e8 #b0b0b0 #6d6d6d #8f8f8f #404040 #3c3c3c #8fb0f5 #3f6bd1 #ee9a9f #453336 #939393 #1e1e1e #272727 #303030 #2b2b2b #1e1e1e')},
   {id:'slate',name:'Slate', // blue-gray
     light:set('#f5f6f8 #ffffff #20262e #5b6572 #979a9e #76808d #d8dde4 #dde5ee #3f5d80 #456487 #b23a48 #fae4e6 #686d74 #ffffff #f7f9fb #eef1f5 #eef2f6 #dfe4ea'),
     dark: set('#16191e #1f2329 #e4e7eb #a5adb8 #676a6f #8b94a1 #3a414b #354253 #9db7d6 #46658a #f0929b #4a2c31 #8e9297 #16191e #1f2329 #282d35 #252a31 #16191e')},
