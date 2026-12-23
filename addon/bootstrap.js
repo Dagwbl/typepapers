@@ -679,12 +679,6 @@ function libraryBridge(win,pdf,journal){
       }
       return [...result.values()];
     },
-    // Other papers to look for examples in: the practice queue, then the collections this paper is in.
-    nearby:async function(){
-      const queue=read("queue",[]),near=new Set();
-      for(const id of (pdf.parentItem||pdf).getCollections())for(const {key} of await this.list(id))near.add(key);
-      return [...new Set([...queue,...near])].filter(key=>key!==pdf.key);
-    },
     open:(keys,key,section)=>{
       const item=find(key);
       if(!item||item.deleted)throw Error("Missing paper");

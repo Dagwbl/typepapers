@@ -154,19 +154,9 @@ A saved pattern returns two days later. **Review** (Alt + Y) then shows it among
 
 Your first try at rebuilding decides the next date, with the same schedule as words. All parts right brings the pattern back after a growing number of days. **First letters** or a missed part shortens the wait, and a pattern you mostly forgot returns the next day. Each pattern in the list shows when it comes back. Practicing it earlier does not change its date.
 
-### Write first, then see how authors say it
-
-Under **Patterns**, choose **Write first, then see how authors say it**.
-
-1. **What to say.** Choose a purpose, such as *Say what is not known yet* or *Explain a result*. Each shows how many examples your papers have. Without one, you see two general patterns instead.
-2. **Your words.** Write one sentence about your own work. No examples are shown yet.
-3. **Compare.** See up to five sentences with the same purpose, each from a different paper when possible. Choose one to use its pattern, or improve your sentence in your own way.
-
-The examples come from the current paper, then the practice queue, then other papers in the same Zotero collections. Type Papers reads up to 15 of them. If your sentence uses a pattern, the pattern is saved too and comes back for review like any other.
-
 ### Check your grammar
 
-When you save a sentence of your own, Type Papers can check its grammar. The first time, click **Download** below your sentence (96 MB, once). After that it works offline, and your sentences stay on your computer.
+When you save your sentence in step 3 of a pattern, Type Papers can check its grammar. The first time, click **Download** below your sentence (96 MB, once). After that it works offline, and your sentences stay on your computer.
 
 If the check finds something, you see the changes in your sentence. Click a change to leave it out, then choose **Save with changes**, or **Save mine** to keep your own version. It only suggests small words and other forms of your own words, so it never swaps a technical term or a number. It misses some mistakes and sometimes changes a sentence that was already right, so read each change.
 
@@ -185,7 +175,7 @@ A point counts as mentioned when at least one of its cue words was heard, so you
 The workspace has five tabs.
 
 - **Review** shows unfinished exercises, drafts, due cards, and due patterns. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy in the bottom bar, or press **Alt + B**).
-- **Patterns** lists your own patterns with the sentences you wrote for them, and the sentences you wrote without a pattern. Below, it finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
+- **Patterns** lists your own patterns with the sentences you wrote for them, and any sentences you wrote without one in version 1.5.0. Below, it finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
 - **Talk** is described above.
 - **Notebook** (Alt + N) keeps saved sentences and mistakes, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
 - **Words** (Alt + U) is described above.
