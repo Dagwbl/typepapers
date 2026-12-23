@@ -1,21 +1,23 @@
 <script setup>
 import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
-import {CalendarCheck,BookMarked,Layers,SpellCheck,X,Star,ExternalLink} from 'lucide-vue-next'
+import {CalendarCheck,BookMarked,Layers,SpellCheck,X,Star,ExternalLink,Presentation} from 'lucide-vue-next'
 import DeckPractice from './DeckPractice.vue'
 import PatternLoop from './PatternLoop.vue'
 import {isPattern} from './patterns.mjs'
 import ReadingCheck from './ReadingCheck.vue'
+import TalkPractice from './TalkPractice.vue'
+import {isTalk} from './talks.mjs'
 import {flow,wordFlow,dailyWords,due,patternGroups,sourceID} from './learning.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 import {aggregate} from './academic.mjs'
 import {buildNotebook,THRESHOLD,GREY} from './notebook.mjs'
 const props=defineProps({bridge:Object,passages:Array,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String,options:Object,speaking:Boolean})
 const emit=defineEmits(['focus','pause','speak','stop','flash','manage','settings'])
-const pages=[['Review',CalendarCheck],['Patterns',Layers],['Notebook',BookMarked],['Words',SpellCheck]]
+const pages=[['Review',CalendarCheck],['Patterns',Layers],['Talk',Presentation],['Notebook',BookMarked],['Words',SpellCheck]]
 const lib=computed(()=>props.bridge.library),store=computed(()=>lib.value.journal)
 const panel=ref(),deck=ref(),page=ref('Review'),message=ref(''),failure=ref(''),loading=ref(false)
 const goals=ref({}),now=ref(Date.now()),resumeList=ref([])
-const words=ref([]),phrases=ref([]),entries=ref([]),patterns=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
+const words=ref([]),phrases=ref([]),entries=ref([]),patterns=ref([]),talks=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
 const drafts=ref([]),marks=shallowRef([])
 // Why the word is kept decides its card: misspoken words are said, words only mistyped are spelled by ear.
 const wordCard=v=>({id:'word/'+v.word,kind:'word',answer:v.word,src:v.sources?.[0],source:v.sources?.[0]?.title,state:v.state,comment:v.comment||'',spoken:(v.missed||0)>0&&v.missed>=(v.slips??v.errors??0),typed:!v.marks&&!v.saved&&(v.errors||0)>0&&(v.errors||0)>(v.missed||0),...(v.example?{context:v.example}:{})})
@@ -41,6 +43,7 @@ function refresh(){
   const kept=Object.values(s.read('entries')).sort((a,b)=>b.updated-a.updated)
   entries.value=kept.filter(e=>!e.kind)
   patterns.value=kept.filter(isPattern)
+  talks.value=kept.filter(isTalk)
   drafts.value=Object.values(s.read('drafts')).filter(v=>v.draft?.trim()).sort((a,b)=>b.updated-a.updated)
   resumeList.value=Object.values(s.read('sessions')).filter(c=>c.index<c.items.length)
   for(const phrase of phrases.value)phrase.state=props.bridge.study.read('card.'+phrase.key)
@@ -92,8 +95,9 @@ function removeEntry(item){
 }
 function navigate(name){
   if(page.value==='Session')deck.value.suspend()
-  loop.value?.flush();reading.value?.flush()
-  if(name==='Review'||name==='Patterns'||name==='Notebook'||name==='Words')refresh()
+  loop.value?.flush()
+  talk.value?.flush();reading.value?.flush()
+  if(name==='Review'||name==='Patterns'||name==='Talk'||name==='Notebook'||name==='Words')refresh()
   emit('stop')
   message.value=''
   page.value=name
@@ -112,11 +116,11 @@ function open(name='Review',row){
 }
 function suspend(){
   if(page.value==='Session')deck.value?.save()
-  loop.value?.flush();reading.value?.flush()
+  loop.value?.flush();talk.value?.flush();reading.value?.flush()
 }
 function close(){
   clearInterval(clock);generation++;scan++;scanning.value=false
-  deck.value?.suspend();loop.value?.flush();reading.value?.flush();page.value='Review';emit('stop');emit('focus')
+  deck.value?.suspend();loop.value?.flush();talk.value?.flush();reading.value?.flush();page.value='Review';emit('stop');emit('focus')
 }
 window.addEventListener('pagehide',suspend)
 onBeforeUnmount(()=>{window.removeEventListener('pagehide',suspend);close()})
@@ -180,7 +184,7 @@ function practiceGroup(g){
   start('patterns','Pattern recall',g.examples.map((r,i)=>({id:r.id+'/'+i,answer:extractPattern(r.text).phrase,context:r.text,source:r.title,kind:'pattern',step:'cloze'})))
 }
 // Practicing one pattern: PatternLoop.vue, on a sentence of any paper.
-const loop=ref(),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
+const loop=ref(),talk=ref(),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
 const currentID=computed(()=>props.row&&asSource(props.row).id)
 function practicePattern(row,step=1){
   if(!row)return
@@ -194,6 +198,8 @@ function practicePattern(row,step=1){
 // Checking what was understood: ReadingCheck.vue, on the parts of this paper. It hides the page behind while you recall.
 const reading=ref(),covered=ref(false)
 function loopDone(note){panel.value.close();if(note)emit('flash',note)}
+// Newest first: sentences written with a pattern can go into a talk.
+const mySentences=computed(()=>patterns.value.flatMap(p=>p.uses).sort((a,b)=>b.at-a.at).map(u=>u.text))
 const myPatterns=computed(()=>{
   const q=search.value.trim().toLowerCase()
   return patterns.value.filter(p=>(!category.value||p.category===category.value)&&
@@ -291,6 +297,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
     <template v-if="page==='Reading'">
       <ReadingCheck ref="reading" :bridge="bridge" :sections="passages" :row="row" :title="title" :options="options" @cover="covered=$event" @stop="emit('stop')" @done="panel.close()"/>
     </template>
+    <TalkPractice v-if="page==='Talk'" ref="talk" :bridge="bridge" :talks="talks" :mine="mySentences" :options="options" @stop="emit('stop')" @changed="refresh"/>
     <template v-if="page==='Words'">
       <div class="line9"><h2>Vocabulary practice</h2><button @click="panel.close();emit('manage')">Open word notebook</button></div>
       <div class="line9"><input type="search" v-model="wordQuery" placeholder="Filter notebook words">

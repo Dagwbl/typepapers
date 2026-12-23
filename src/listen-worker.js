@@ -3,7 +3,7 @@
 // and again, so words appear early and may still change. After a pause it is final.
 import {MoonshineForConditionalGeneration, AutoModel, AutoProcessor, AutoTokenizer, Tensor, LogitsProcessor, LogitsProcessorList} from '@huggingface/transformers'
 import {env, answered} from './worker-cache.js'
-import {resampler, segmenter, continuations, looping, withoutNumbering, RATE, FRAME} from './hearing.mjs'
+import {resampler, segmenter, pauseCounter, continuations, looping, withoutNumbering, RATE, FRAME} from './hearing.mjs'
 import {SPEECH, VOICE} from './listener-models.js'
 
 const onnx = env.backends.onnx
@@ -78,6 +78,7 @@ async function voiceIn(frame) {
 }
 
 let change, rest = new Float32Array(0), frames = [], written = [], partial = '', tried = 0, busy = false
+let pauses = pauseCounter(), ending = false
 let round = 0  // a new round forgets everything heard before
 const stretch = segmenter()
 function forget() {
@@ -87,6 +88,8 @@ function forget() {
   partial = ''
   tried = 0
   memory = null
+  pauses = pauseCounter()
+  ending = false
   rest = new Float32Array(0)
   stretch.reset()
 }
@@ -109,6 +112,7 @@ async function work() {
         const frame = frames.shift(), last = stretch.last
         const p = await voiceIn(frame)
         if (mine !== round) break
+        if (pauses.add(p)) self.postMessage({type: 'pauses', round, pauses: pauses.pauses})
         const sound = stretch.add(frame, p)
         if (!sound) {
           if (!stretch.open && !last) partial = ''
@@ -130,9 +134,17 @@ async function work() {
           tell()
         }
       }
+      // The speaker has finished: what is still open will not go on, so it is written down now.
+      if (mine === round && ending && !frames.length) {
+        if (stretch.open) {
+          const text = await recognize(stretch.sound())
+          if (mine === round) { written.push(text); partial = ''; tell() }
+        }
+        if (mine === round) { ending = false; stretch.reset(); self.postMessage({type: 'ended', round}) }
+      }
       // Sound that arrived during the work is waiting as messages.
       await new Promise(done => setTimeout(done))
-      if (!frames.length) break
+      if (!frames.length && !ending) break
     }
   } catch (err) {
     self.postMessage({type: 'failed', message: String(err?.message || err)})
@@ -144,6 +156,7 @@ self.onmessage = ({data}) => {
   if (data.type === 'load') load().catch(err => self.postMessage({type: 'failed', message: String(err?.message || err)}))
   else if (data.type === 'start') { forget(); round = data.round; change = resampler(data.rate) }
   else if (data.type === 'stop') { forget(); round = -1 }
+  else if (data.type === 'end' && data.round === round) { ending = true; work() }
   else if (data.type === 'expect') wanted = data.sentences
   else if (data.type === 'sound' && change && data.round === round) { take(data.sound); work() }
 }

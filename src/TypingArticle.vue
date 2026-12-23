@@ -12,7 +12,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, Eye, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, Presentation } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
@@ -1153,6 +1153,7 @@ const moreTools=computed(()=>[
   null,
   ['Practice report','Alt+B',ChartColumn,showReport],
   ['Writing practice','Alt+A',GraduationCap,()=>study('Patterns')],
+  ...(bridge.value.library?.journal?[['Practice a talk','',Presentation,()=>openWorkspace('Talk')]]:[]),
   ...(bridge.value.library?[['Practice queue','Alt+Q',Library,showQueue]]:[]),
   null,
   ['Keyboard shortcuts','Alt+K',Keyboard,()=>help.value.showModal()]

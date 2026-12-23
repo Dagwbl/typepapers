@@ -787,6 +787,21 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .loop-pattern{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:16px 0}
 .workspace9 .loop-pattern p{font:17px/1.6 var(--serif);margin:3px 0 0}
 .workspace9 .loop-pattern .loop-source{font-size:15px;color:var(--soft);margin-top:8px}
+.loop-pattern{position:relative}
+.loop-pattern:has(.loop-dice){padding-right:58px}
+.workspace9 .loop-pattern .loop-play{font-size:19px}
+.loop .idea{color:var(--accent);white-space:normal}
+.loop .idea i{font-style:normal;margin-right:.25em}
+.loop-play .idea{display:inline-block;animation:idea-in .28s ease-out}
+.loop-dice{position:absolute;top:50%;right:12px;transform:translateY(-50%);padding:8px;border-radius:8px;color:var(--accent);line-height:0}
+.loop-dice:hover{background:var(--tint)}
+.loop-dice svg{width:22px;height:22px}
+.loop .lucide-dices{animation:dice-roll .35s ease-out}
+@keyframes idea-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes dice-roll{from{transform:rotate(-120deg)}}
+@media (prefers-reduced-motion:reduce){.loop-play .idea,.loop .lucide-dices{animation:none}}
+.workspace9 .loop-text.own input::placeholder{color:var(--accent);opacity:.75}
+.workspace9 .loop-source{font:15px/1.6 var(--serif);color:var(--soft);margin:8px 0 0}
 .loop-link{display:inline-flex;align-items:center;margin:6px 0 -4px -8px;padding:5px 8px;font-size:13px;color:var(--accent)}
 .loop-link svg{width:15px;height:15px}
 .loop-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
@@ -830,3 +845,40 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
   .reading-mine{display:contents}
   .reading-judge{order:1}
 }
+/* Practicing a talk. */
+.loop .line9 .primary,.loop-actions .primary{display:flex;align-items:center}
+.loop .line9 .primary svg{width:17px;height:17px}
+.talk-item{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+.talk-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.talk-item small{flex:none}
+.workspace9 .loop label{display:block;margin-top:12px}
+.workspace9 #talk-script{font:17px/1.7 var(--serif)}
+.talk-mine{display:flex;flex-direction:column;align-items:flex-start;margin-top:16px}
+.talk-mine button{display:flex;align-items:baseline;text-align:left;font:15px/1.5 var(--serif);padding:6px 8px;margin-left:-8px}
+.talk-mine svg{width:14px;height:14px;flex:none;color:var(--accent);align-self:center}
+.talk-points{padding-left:1.4em;margin:14px 0;color:var(--soft)}
+.workspace9 .talk-points .loop-text{font-size:18px;line-height:1.75;margin:10px 0}
+.talk-head{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
+.talk-clock{font:600 36px/1 var(--ui);font-variant-numeric:tabular-nums}
+.talk-clock.over{color:var(--red)}
+.talk-cues{list-style:none;counter-reset:cue;margin:18px 0;padding:0}
+.talk-cues li{counter-increment:cue;position:relative;padding:9px 34px 9px 2.2em;border-bottom:1px solid var(--line)}
+.talk-cues li:before{content:counter(cue);position:absolute;left:0;top:13px;font:13px var(--ui);color:var(--soft)}
+.cue-list{display:flex;flex-wrap:wrap;gap:2px 20px;font:20px/1.5 var(--serif)}
+.cue-list b{font-weight:600}
+.talk-cues .heard{color:var(--soft);font-weight:400}
+.talk-cues.done b{font-weight:400;color:var(--soft)}
+.talk-cues.done b:not(.heard){font-weight:600;color:var(--ink)}
+.cue-ok{position:absolute;right:6px;top:15px;width:17px;height:17px;color:var(--accent)}
+.workspace9 .talk-cues p{font:15px/1.5 var(--serif);color:var(--soft);margin:2px 0 0}
+.talk-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.talk-tiles div{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.talk-tiles b{display:block;font-size:24px;line-height:1.3;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.talk-tiles{grid-template-columns:1fr 1fr}}
+.talk-live{display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;font:600 14px var(--ui);color:var(--soft)}
+.workspace9 .talk-heard p{font:16px/1.65 var(--serif)}
+.workspace9 .talk-said{font-size:15px;resize:none}
+.talk-past{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:28px}
+.talk-past th{font-size:12px;font-weight:500;color:var(--soft)}
+.talk-past :is(th,td){padding:7px 0 7px 10px;text-align:right;border-bottom:1px solid var(--line)}
+.talk-past :is(th,td):first-child{text-align:left;padding-left:0}
