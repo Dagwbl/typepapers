@@ -635,7 +635,11 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .report-head>div{min-width:0}
 .report-head h2{margin:0;outline:none}
 .report-head p{margin:2px 0 0}
-.report-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.report-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.report-tiles.typing{grid-template-columns:repeat(4,1fr)}
+.report-tiles.typing b{font-size:18px}
+.report .report-lead{margin-top:0;padding-top:0;border-top:none}
+.report-week{margin:10px 0 0}
 .report-tiles>div{display:flex;flex-direction:column;padding:13px 15px;background:var(--bg);border-radius:12px}
 .report-tiles b{font-size:25px;line-height:1.4;letter-spacing:-.5px}
 .report-tiles b span{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
@@ -679,7 +683,7 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .report :is(th,td){padding:7px 0 7px 14px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 .report :is(th,td):first-child{padding-left:0;text-align:left;white-space:normal;width:40%}
 .report tr:last-child td{border-bottom:none}
-@media(max-width:640px){.study-dialog.report{padding:0 16px 20px}.report-head{margin:0 -16px;padding:16px 16px 10px}.report-tiles{grid-template-columns:1fr 1fr}.report-charts,.report-goals{grid-template-columns:1fr;gap:14px}.report :is(th,td):nth-child(3),.report :is(th,td):nth-child(6){display:none}}
+@media(max-width:640px){.study-dialog.report{padding:0 16px 20px}.report-head{margin:0 -16px;padding:16px 16px 10px}.report-tiles{grid-template-columns:1fr}.report-tiles.typing{grid-template-columns:1fr 1fr}.report-lead .report-tiles>div{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}.report-lead .report-tiles b{grid-area:1/2/3/3}.report-charts,.report-goals{grid-template-columns:1fr;gap:14px}.report :is(th,td):nth-child(3),.report :is(th,td):nth-child(6){display:none}}
 /* Speak: the field that the computer's dictation writes into. Its height never changes. */
 .speak-bar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--bar);border-top:1px solid var(--line);color:var(--soft)}
 .speak-bar .segmented{flex:none}
