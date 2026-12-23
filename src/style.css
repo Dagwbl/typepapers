@@ -78,13 +78,28 @@ main{overflow-anchor:none}
 .english{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:10px}
 .shortcut{padding:6px 0}
 kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 7px;font:13px system-ui}
-.sentence-translate{display:block;font:15px/1.55 var(--ui);color:var(--soft);margin-top:8px;cursor:default}
-.sentence-translate button.provider{padding:2px 4px;margin-left:2px;background:none;color:var(--soft);opacity:0;vertical-align:middle;transition:opacity .15s}
-.sentence-translate button.provider svg{display:block;width:14px;height:14px}
-.sentence:hover button.provider,.sentence-translate button.provider:focus-visible{opacity:1}
-@media(hover:none){.sentence-translate button.provider{opacity:1}}
-.sentence-translate.error{color:var(--red)}
-.sentence-translate button{display:inline;padding:2px 8px}
+.translation{display:block;font:15px/1.55 var(--ui);color:var(--soft);cursor:default;overflow-wrap:anywhere}
+.line .translation{margin-top:4px;min-height:1.55em}
+.context .translation{font-size:14px;margin:2px 0 8px}
+.translation.error{color:var(--red)}
+.translation.ask{font-size:13.5px}
+.translation button{display:inline;padding:2px 6px;font-size:inherit;color:var(--accent)}
+.translation-note{position:fixed;z-index:10;width:max-content;max-width:min(420px,94vw);max-height:50vh;overflow:auto;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #11214422}
+.translation-note .translation.done{color:var(--ink)}
+/* The translation switch and the menu that opens above it */
+.translate{position:relative;display:flex;border-radius:9px}
+.dock .translate button{background:none}
+.dock .translate>button:hover{background:var(--tint)}
+.dock #translate-options{min-width:18px;width:18px;padding:0;color:var(--soft)}
+#translate-options svg{width:12px;height:12px}
+.translate-menu{position:absolute;z-index:8;bottom:calc(100% + 10px);left:50%;translate:-50% 0;width:212px;padding:6px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 34px #11214426}
+.dock .translate-menu button{width:100%;padding:0 10px;justify-content:flex-start;gap:9px;font-weight:500;font-size:13.5px;color:var(--ink)}
+.dock .translate-menu button:is(:hover,:focus-visible){background:var(--tint)}
+.translate-menu button svg{width:16px;height:16px;visibility:hidden}
+.translate-menu [aria-checked=true] svg{visibility:visible;color:var(--accent)}
+.translate-menu hr{height:1px;margin:6px 10px;border:0;background:var(--line)}
+.translate-menu label{justify-content:space-between;padding:4px 10px 6px;font-size:13px;color:var(--soft)}
+.translate-menu select{width:124px;padding:5px 7px;font:500 13px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px}
 @media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}}
 @media(max-width:440px){.hint{font-size:12px}}
 
