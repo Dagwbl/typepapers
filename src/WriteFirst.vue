@@ -97,7 +97,7 @@ function commit(final){
   const r=used.value.some(p=>p.used)?model.value:null,old=store.read('entries',r?patternID(r.id):OWN)
   const base=old||(r?patternEntry(r,r.keep,null):ownEntry()),next=addUse(base,text.value,false,Date.now(),own.value)
   if(next!==old&&!store.put('entries',next.id,next)){failure.value='Could not save your sentence.';return}
-  if(next!==base)props.bridge.study.count(dayKey(),{written:1,...(r?{imitation:1}:{})})
+  if(next!==base)props.bridge.study.count(dayKey(),{imitation:1})
   saved.value=r?'Saved. This pattern comes back '+comesBack(next):'Saved'
   delete words[category.value]
   dirty=true;flush();emit('saved');settle()

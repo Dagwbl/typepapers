@@ -13,7 +13,7 @@ import {plain} from './academic.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 import GrammarCheck from './GrammarCheck.vue'
 import {checker,checkedHint} from './checker.js'
-const props=defineProps({bridge:Object,source:Object,step:Number,options:Object,startSpeaking:Boolean,review:Boolean,left:Number,saved:Boolean})
+const props=defineProps({bridge:Object,source:Object,step:Number,options:Object,startSpeaking:Boolean,review:Boolean,left:Number})
 const emit=defineEmits(['speak','stop','done','saved','next'])
 const store=computed(()=>props.bridge.library.journal)
 const text=props.source.text
@@ -158,7 +158,7 @@ async function commit(final){
   const next=props.review&&!rated?reviewed(added,recall):added
   if(next!==base){
     if(!store.value.put('entries',next.id,next)){failure.value='Could not save your sentence.';return}
-    props.bridge.study.count(dayKey(),{imitation:1,...(props.saved?{used:1}:{}),...(props.review&&!rated?{reviews:1}:{})})
+    props.bridge.study.count(dayKey(),{imitation:1,...(props.review&&!rated?{reviews:1}:{})})
   }
   entry.value=next
   clearTimeout(timer);dirty=false

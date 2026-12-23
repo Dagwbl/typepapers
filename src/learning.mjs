@@ -59,7 +59,7 @@ export function streak(read,now=new Date()){
   let count=0
   for(let i=0;i<3660;i++){
     const d=read(dayKey(date))||{}
-    if(d.sentences||d.cloze||d.reviews||d.imitation||d.readings||d.cards||d.listened||d.said)count++
+    if(d.sentences||d.cloze||d.reviews||d.imitation||d.readings||d.cards)count++
     else if(i)break
     date.setDate(date.getDate()-1)
   }

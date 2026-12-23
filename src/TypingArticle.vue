@@ -13,7 +13,7 @@ import Report from './Report.vue'
 import {firstHearing,played,misheard,caughtWords} from './first-hearing.mjs'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, CalendarCheck } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, Presentation } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
@@ -50,7 +50,6 @@ import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
 import {listen as listenTo,follow,tokens} from './speaking.mjs'
 import {minutesLeft} from './keywords.mjs'
-import {STEPS,listeningEnd} from './today.mjs'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
@@ -99,7 +98,7 @@ const saying=ref(false),transcript=ref(''),spokenFrom=ref(0),saidIt=ref(false),v
 const ready=computed(()=>saying.value?saidIt.value:done.value)
 const final=computed(()=>index.value===sentences.value.length-1)
 const workspace=ref()
-function openWorkspace(name='Today',row){
+function openWorkspace(name='Review',row){
   savePracticeData()
   workspace.value?.open(name,row)
 }
@@ -509,68 +508,6 @@ function toggleConciseMode(){
   focus()
   nextTick(()=>positionSentence())
 }
-// A step of Today that happens on this page: listening, typing by ear, or saying sentences from memory.
-// It sets the page up, counts, puts the page back as it was, and returns to Today.
-const task=ref(null)
-function startTask(id){
-  leaveTask()
-  const {counter,goal}=STEPS[id],n=bridge.value.study?.read('day.'+dayKey())?.[counter]||0
-  const before={cover:covered.value,through:options.speakThrough,index:index.value}
-  if(saying.value)toggleSpeak()
-  // A finished sentence is behind you.
-  if(done.value&&!final.value)go(index.value+1,false)
-  setCover(options,id==='hear'?'':'dictation')
-  task.value={id,goal,n:n<goal?n:0,before,to:null}
-  // The page may still be letting go of the last practice, which would end this one.
-  nextTick(()=>{
-    if(task.value?.id!==id)return
-    if(id==='hear')return listen()
-    go(index.value,false)
-    if(id==='say')toggleSpeak()
-    task.value.began=true
-  })
-}
-function countTask(id){
-  bridge.value.study?.count(dayKey(),{[STEPS[id].counter]:1})
-  if(task.value?.id===id&&++task.value.n>=task.value.goal)finishTask()
-}
-function leaveTask(){
-  if(!task.value)return
-  const {id,before}=task.value
-  task.value=null
-  if(id==='hear')return reader.end()
-  clearTimeout(advanceTimer)
-  if(saying.value)toggleSpeak()
-  setCover(options,before.cover)
-  options.speakThrough=before.through
-  // Speaking does not move your place in the paper.
-  if(id==='say')go(before.index,false),save(before.index)
-}
-// The step ends after the key or the word that finished it has been handled.
-function finishTask(){
-  const ended=task.value
-  nextTick(()=>{
-    if(task.value!==ended)return
-    leaveTask()
-    // At the end of the passage the report is open already.
-    if(!document.querySelector('dialog[open]'))openWorkspace()
-  })
-}
-watch(readingAt,(at,last)=>{
-  const t=task.value
-  if(t?.id!=='hear')return
-  if(at>=0)t.to??=listeningEnd(sourceRows.value,at)
-  if(t.to==null)return
-  if(at>t.to||at<0&&last===t.to&&last===sentences.value.length-1)countTask('hear')
-  else if(at<0)task.value=null
-})
-// Showing the text, or changing between typing and speaking, is the end of a step.
-watch([covered,saying],([way,voice])=>{
-  const t=task.value
-  if(!t?.began||way==='dictation'&&voice===(t.id==='say'))return
-  task.value=null
-  if(way==='dictation')setCover(options,t.before.cover)
-})
 function pausePractice(){
   stopAudio()
   closeWordLookup()
@@ -796,7 +733,6 @@ const hinted=(offset=typed.value.length)=>hearing?.missed.add(offset)
 function recordCompletion(){
   if(recorded)return
   recorded=true
-  if(hearing&&mask.value)countTask('type')
   if(info.value?.kind!=='custom')rememberDone(target.value)
   if(!mark(run.value,index.value,!run.value.partial))return
   bridge.value.study?.count(dayKey(),{sentences:1,attempts:attempts.value-baseline.attempts,hits:hits.value-baseline.hits,ms:elapsed.value-baseline.ms,
@@ -1068,7 +1004,6 @@ function hearSentence(){
   if(current.complete){
     settle([])
     saidIt.value=true
-    if(mask.value)countTask('say')
     if(final.value)return finishSpeaking()
     if(options.speakThrough)return moveOn(1)
     if(options.autoAdvance)advanceTimer=setTimeout(moveOn,500,1)
@@ -1238,7 +1173,7 @@ function findSentence(){
   picker.value.showModal()
 }
 const shortcuts=[
-  ['Alt+Y','Today: what to practice',()=>openWorkspace()],
+  ['Alt+Y','Review and notebook',()=>openWorkspace()],
   ['Alt+N','Sentence notebook',()=>openWorkspace('Notebook')],
   ['Alt+I','Practice the pattern of this sentence',()=>openWorkspace('Pattern',patternRow())],
   ['Alt+U','Vocabulary practice',()=>openWorkspace('Words')],
@@ -1272,10 +1207,12 @@ const shortcuts=[
 ]
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
+  ...(bridge.value.library?.journal?[['Check your reading','Alt+C',BookOpen,checkReading]]:[]),
   ['Edit text','Alt+E',PencilLine,edit],
   null,
   ['Practice report','Alt+B',ChartColumn,showReport],
   ['Writing practice','Alt+A',GraduationCap,()=>study('Patterns')],
+  ...(bridge.value.library?.journal?[['Practice a talk','',Presentation,()=>openWorkspace('Talk')]]:[]),
   ...(bridge.value.library?[['Practice queue','Alt+Q',Library,showQueue]]:[]),
   null,
   ['Keyboard shortcuts','Alt+K',Keyboard,()=>help.value.showModal()]
@@ -1323,7 +1260,6 @@ function apply(){
 <header class="toolbar">
   <div class="brand"><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Type Papers"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--fill)"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="#fff" fill="none"/><path stroke="#fff" stroke-opacity=".65" d="M17.5 12v6"/></svg><div class="where"><b :title="title">{{title}}</b><small v-if="target">{{sourceName}}</small></div></div>
   <nav aria-label="Tools">
-    <button v-if="bridge.library?.journal" id="today" :class="{selected:task}" :disabled="!target" :title="task?STEPS[task.id].title+'. Click to go back to Today (Alt + Y)':'What to practice today (Alt + Y)'" @click="openWorkspace()"><CalendarCheck/><span>{{task?.goal>1?task.n+' / '+task.goal:'Today'}}</span></button>
     <div class="tool-group" role="group" aria-label="Text">
       <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
       <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
@@ -1476,7 +1412,7 @@ function apply(){
 </PracticeLayout>
 <div v-if="notice" class="notice" role="status">{{notice}}</div>
 <ArticleList v-if="bridge.library" ref="queue" :library="bridge.library" :section="currentRow?.section" @pause="pausePractice" @focus="focus"/>
-<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" :bridge="bridge" @review="openWorkspace()" @pause="pausePractice" @focus="focus" @restart="restart" @dictate="dictatePassage" :dictation="mask" @resume="firstUnfinished" @go="go" @vocab="openNotebook" @next="queue.next()"/>
+<Report :passage="passage" ref="report" :next-section="nextSection" @section="pickSection(nextSection)" :stats="stats" :title="title" :sentences="sentences" :scope="scope" :library="bridge.library" :run="run" :bridge="bridge" @review="openWorkspace('Review')" @pause="pausePractice" @focus="focus" @restart="restart" @dictate="dictatePassage" :dictation="mask" @resume="firstUnfinished" @go="go" @vocab="openNotebook" @next="queue.next()"/>
 <dialog ref="analysis" class="study-dialog" @close="focus">
   <h2>Sentence analysis<button title="Close" @click="analysis.close()"><X/></button></h2>
   <div class="example">{{sample}}</div>
@@ -1487,7 +1423,7 @@ function apply(){
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
 <WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash" @settings="settings.open('words')"/>
-<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :task="task" @task="startTask" :bridge="bridge" :row="currentRow" :passages="readingSections" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" :speaking="saying" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
+<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :passages="readingSections" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" :speaking="saying" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
 <WordLookupPopover @play="playWordAudio"/>
