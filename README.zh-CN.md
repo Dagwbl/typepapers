@@ -21,7 +21,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typing-dark.webp">
-  <img src="docs/images/typing-light.webp" width="860" alt="在 Type Papers 里打论文：打对的字母变绿，打错的字母留红，打完一句自动进入下一句。左侧是论文大纲，右侧是这句话里的单词">
+  <img src="docs/images/typing-light.webp" width="860" alt="在 Type Papers 里打论文：打过的字母由灰变黑，打错的字母留红，打完一句自动进入下一句。左侧是论文大纲，右侧是这句话里的单词">
 </picture>
 
 </div>
@@ -31,11 +31,11 @@
 ## 功能
 
 <p align="center">
-<a href="docs/guide.md#type-the-paper"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/type-dark.webp"><img src="docs/images/features/zh/type-light.webp" width="400" alt="把论文一句句打出来。照着原文逐句输入。打对的字母变绿，打错的留红，不会打断你的节奏。"></picture></a>
+<a href="docs/guide.md#type-the-paper"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/type-dark.webp"><img src="docs/images/features/zh/type-light.webp" width="400" alt="把论文一句句打出来。照着原文逐句输入。打过的文字像落墨一样变清晰，打错的留红，不会打断你的节奏。"></picture></a>
 <a href="docs/guide.md#learn-writing-patterns"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/patterns-dark.webp"><img src="docs/images/features/zh/patterns-light.webp" width="400" alt="学会论文的写法。看作者怎样指出研究空白、描述方法、报告结果，再仿写出自己的句子。"></picture></a>
 <a href="docs/guide.md#word-notebook"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/notebook-dark.webp"><img src="docs/images/features/zh/notebook-light.webp" width="400" alt="积累自己的生词本。常打错的词，还有你在 Zotero 里高亮的词，都会收进生词本，并配有复习卡片。"></picture></a>
 <a href="docs/guide.md#listen-and-take-dictation"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/listen-dark.webp"><img src="docs/images/features/zh/listen-light.webp" width="400" alt="每一句都能听。自然的英文朗读，离线也能用。也可以隐藏原文，边听边默写。"></picture></a>
-<a href="docs/guide.md#speak-instead-of-typing"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/speak-dark.webp"><img src="docs/images/features/zh/speak-light.webp" width="400" alt="开口练一练。大声朗读论文，读对的词会逐个变绿。漏读的词会变红，方便你再读一遍。"></picture></a>
+<a href="docs/guide.md#speak-instead-of-typing"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/speak-dark.webp"><img src="docs/images/features/zh/speak-light.webp" width="400" alt="开口练一练。大声朗读论文，读对的词会逐个变清晰。漏读的词会变红，方便你再读一遍。"></picture></a>
 <a href="docs/guide.md#open-a-paper"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/zh/sidebar-dark.webp"><img src="docs/images/features/zh/sidebar-light.webp" width="400" alt="进度一目了然。在 Zotero 侧边栏里接着上次的位置继续练，进度会在你的几台电脑之间同步。"></picture></a>
 </p>
 
