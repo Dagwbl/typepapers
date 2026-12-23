@@ -110,13 +110,12 @@ export function patternEntry(source,keep,prior,now=Date.now()){
   return {uses:[],created:now,...prior,kind:'pattern',id:patternID(id),source:{id,text,title,pdf,page,key,label,section},keep:[...keep],
     pattern:template(text,keep),category:extractPattern(text)?.category||'',updated:now}
 }
-// first: the reader's own wording before seeing how authors say it.
 const tidy=text=>text.trim().replace(/\s+/g,' ')
 export const hasUse=(entry,text)=>entry.uses.some(u=>u.text===tidy(text))
-export function addUse(entry,text,spoken,now=Date.now(),first=''){
-  const clean=tidy(text),before=tidy(first)
+export function addUse(entry,text,spoken,now=Date.now()){
+  const clean=tidy(text)
   if(hasUse(entry,clean))return entry
-  return {...entry,uses:[...entry.uses,{text:clean,at:now,...(spoken?{spoken:true}:{}),...(before&&before!==clean?{first:before}:{})}],updated:now}
+  return {...entry,uses:[...entry.uses,{text:clean,at:now,...(spoken?{spoken:true}:{})}],updated:now}
 }
 
 // A saved pattern comes back two days later, and then whenever it would soon be forgotten (FSRS, as for words).
@@ -138,57 +137,5 @@ export function comesBack(entry,now=Date.now()){
   return days<1?'later today':days===1?'tomorrow':days<60?'in '+days+' days':'in '+Math.round(days/30)+' months'
 }
 
-// Write first, then see how authors do it: what a sentence is for, in plain words.
-export const PURPOSES=[
-  ['Research gap','Say what is not known yet'],['Purpose','State the aim of your study'],['Motivation','Say why you did something'],
-  ['Prior work','Report what others found'],['Methods','Describe what you did'],['Findings','Report a result'],
-  ['Comparison','Compare two results'],['Contrast','Contrast two facts'],['Interpretation','Explain a result'],
-  ['Condition','Say when it is true'],['Limitations','Admit a limit of your work'],['Implications','Say what follows from it'],
-]
-// Plain model sentences for a purpose that no paper has an example of.
-export const GENERAL={
-  'Research gap':['Little is known about how [A] affects [B].','It is still unclear whether [A] can [B].'],
-  Purpose:['The aim of this study was to determine how [A] affects [B].','In this paper, we examine whether [A] can [B].'],
-  Motivation:['To reduce the effect of [A], we [B].','We chose [A] because it [B].'],
-  'Prior work':['Previous studies have shown that [A].','[A] reported that [B] increases with [C].'],
-  Methods:['[A] was measured using [B].','Three samples were tested for each [A].'],
-  Findings:['[A] increased by [B] when [C].','The results show that [A].'],
-  Comparison:['[A] was [B] higher than that of [C].','Compared with [A], [B] showed a lower [C].'],
-  Contrast:['Although [A], [B].','[A] increased, whereas [B] stayed almost the same.'],
-  Interpretation:['This may be due to [A].','One possible explanation is that [A].'],
-  Condition:['When [A] exceeds [B], [C].','This is true only if [A].'],
-  Limitations:['One limitation of this study is that [A].','These results should be interpreted with caution because [A].'],
-  Implications:['These findings suggest that [A] should be considered in [B].','Future work should examine [A].']
-}
-// More ways to say these things. They only find examples: they are too common to suggest as patterns while typing.
-const ALSO=[
-  ['Purpose',/\b(?:this|the present) (?:study|paper|work|research|review) (?:therefore |thus |also )?(?:investigate|examine|explore|evaluate|assesse|present|focuse|compare|propose|describe)[sd]\b/i],
-  ['Contrast',/^(?:however|nevertheless|in contrast|conversely),|\bwhereas\b/i],
-  ['Findings',/\b(?:increased|decreased|fell|dropped|rose|improved|declined) (?:\w+ly )?(?:by|with|as|from|when|at)\b/i],
-  ['Interpretation',/\b(?:which|this) (?:suggests|indicates|implies) that\b|\b(?:is|was|were|are) (?:mainly |likely |probably )?due to\b/i],
-  ['Methods',/\b(?:was|were) (?:then |first |\w+ly )?(?:measured|determined|tested|prepared|cast|cured|mixed|blended|heated|collected|recorded|used|added|analy[sz]ed|calculated|performed|conducted|replaced|selected|stored)\b/i]
-]
-function purposeOf(text){
-  const match=extractPattern(text)
-  if(match)return match
-  for(const [category,re] of ALSO){const m=text.match(re);if(m)return {category,phrase:m[0]}}
-  return null
-}
-// The rows that can serve as an example, each with its purpose and its pattern.
-export const examplesIn=rows=>rows.flatMap(row=>{
-  const match=purposeOf(row.text),length=row.text.split(/\s+/).length
-  if(!match||length<7||length>45)return []
-  const keep=suggestKeep(row.text,match.phrase)
-  return usable(pieces(row.text,keep))?[{...row,purpose:match.category,phrase:match.phrase,keep,pattern:template(row.text,keep)}]:[]
-})
-// Examples with one purpose, one from each paper. Only when all papers were read may a paper speak twice, to reach three.
-export function authorsOn(examples,purpose,all=true,most=5,least=3){
-  const texts=new Set(),papers=new Set()
-  const fits=examples.filter(r=>r.purpose===purpose&&!texts.has(r.text)&&texts.add(r.text))
-  const first=fits.filter(r=>!papers.has(r.pdf)&&papers.add(r.pdf)).slice(0,most)
-  return all?[...first,...fits.filter(r=>!first.includes(r)).slice(0,Math.max(0,least-first.length))]:first
-}
-
-// Sentences saved without an author's pattern. Nothing about them comes back for review.
+// Sentences written without a pattern, from an exercise of version 1.5.0. They stay readable.
 export const OWN='own-sentences'
-export const ownEntry=()=>({kind:'own',id:OWN,uses:[]})

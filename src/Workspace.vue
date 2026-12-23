@@ -3,7 +3,6 @@ import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
 import {CalendarCheck,BookMarked,Layers,SpellCheck,X,Star,ExternalLink,Presentation} from 'lucide-vue-next'
 import DeckPractice from './DeckPractice.vue'
 import PatternLoop from './PatternLoop.vue'
-import WriteFirst from './WriteFirst.vue'
 import {OWN,isPattern,duePatterns,patternDue,comesBack} from './patterns.mjs'
 import ReadingCheck from './ReadingCheck.vue'
 import TalkPractice from './TalkPractice.vue'
@@ -99,7 +98,7 @@ function removeEntry(item){
 function navigate(name){
   if(page.value==='Session')deck.value.suspend()
   loop.value?.flush()
-  talk.value?.flush();reading.value?.flush();first.value?.flush()
+  talk.value?.flush();reading.value?.flush()
   if(name==='Review'||name==='Patterns'||name==='Talk'||name==='Notebook'||name==='Words')refresh()
   emit('stop')
   message.value=''
@@ -119,11 +118,11 @@ function open(name='Review',row){
 }
 function suspend(){
   if(page.value==='Session')deck.value?.save()
-  loop.value?.flush();talk.value?.flush();reading.value?.flush();first.value?.flush()
+  loop.value?.flush();talk.value?.flush();reading.value?.flush()
 }
 function close(){
   clearInterval(clock);generation++;scan++;scanning.value=false
-  deck.value?.suspend();loop.value?.flush();talk.value?.flush();reading.value?.flush();first.value?.flush();page.value='Review';emit('stop');emit('focus')
+  deck.value?.suspend();loop.value?.flush();talk.value?.flush();reading.value?.flush();page.value='Review';emit('stop');emit('focus')
 }
 window.addEventListener('pagehide',suspend)
 onBeforeUnmount(()=>{window.removeEventListener('pagehide',suspend);close()})
@@ -187,7 +186,7 @@ function practiceGroup(g){
   start('patterns','Pattern recall',g.examples.map((r,i)=>({id:r.id+'/'+i,answer:extractPattern(r.text).phrase,context:r.text,source:r.title,kind:'pattern',step:'cloze'})))
 }
 // Practicing one pattern: PatternLoop.vue, on a sentence of any paper.
-const loop=ref(),talk=ref(),first=ref(),loopReview=ref(false),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
+const loop=ref(),talk=ref(),loopReview=ref(false),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
 const currentID=computed(()=>props.row&&asSource(props.row).id)
 function practicePattern(row,step=1,review=false){
   if(!row)return
@@ -222,7 +221,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
 <dialog ref="panel" class="workspace9" :class="{covered}" @close="close">
   <div class="top9">
     <b>Type Papers</b>
-    <button v-for="[key,icon] in pages" :key="key" :class="{selected:key===page||key==='Patterns'&&['Pattern','Write'].includes(page)}" @click="navigate(key)"><component :is="icon"/>{{key}}</button>
+    <button v-for="[key,icon] in pages" :key="key" :class="{selected:key===page||key==='Patterns'&&page==='Pattern'}" @click="navigate(key)"><component :is="icon"/>{{key}}</button>
     <button title="Close workspace" @click="panel.close()"><X/></button>
   </div>
   <div class="body9">
@@ -257,7 +256,6 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <details v-if="own.length" class="card9 my-pattern"><summary>Sentences without a pattern · {{own.length}}</summary>
         <p v-for="u in own.slice().reverse()" :key="u.at" class="my-use">{{u.text}}</p>
       </details>
-      <div class="card9 line9 write-first"><span><b>Write first, then see how authors say it</b><small>Say it in your own words. Then compare with sentences from your papers.</small></span><button id="write-first" class="primary" @click="navigate('Write')">Start</button></div>
       <div class="line9"><h2>Find patterns in papers</h2><small>{{groups.length}} expressions</small></div>
       <div class="line9">
         <select aria-label="Pattern source" v-model="source" :disabled="scanning" @change="indexPapers">
@@ -310,7 +308,6 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <ReadingCheck ref="reading" :bridge="bridge" :sections="passages" :row="row" :title="title" :options="options" @cover="covered=$event" @stop="emit('stop')" @done="panel.close()"/>
     </template>
     <TalkPractice v-if="page==='Talk'" ref="talk" :bridge="bridge" :talks="talks" :mine="mySentences" :options="options" @stop="emit('stop')" @changed="refresh"/>
-    <WriteFirst v-if="page==='Write'" ref="first" :bridge="bridge" :rows="currentRows" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="loopDone"/>
     <template v-if="page==='Words'">
       <div class="line9"><h2>Vocabulary practice</h2><button @click="panel.close();emit('manage')">Open word notebook</button></div>
       <div class="line9"><input type="search" v-model="wordQuery" placeholder="Filter notebook words">
