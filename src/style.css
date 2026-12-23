@@ -1,5 +1,5 @@
 /* The other colors come from the chosen theme: see palettes.mjs. */
-:root{--ui:"Inter Variable","Segoe UI",system-ui,sans-serif;--serif:"Source Serif 4 Variable",Georgia,serif;color-scheme:light dark;--spoken-done:light-dark(#4a8cc4,#8cc3ef);--spoken:light-dark(#b4540a,#f5b545)}
+:root{--ui:"Inter Variable","Segoe UI",system-ui,sans-serif;--serif:"Source Serif 4 Variable",Georgia,serif;color-scheme:light dark}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 var(--ui)}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -161,8 +161,9 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .typewriter .typing-article{padding-bottom:58vh}
 .concise .typewriter .typing-article{margin-top:42vh}
 .notice{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:9px 16px;background:var(--ink);color:var(--bg);border-radius:10px;z-index:9}
-.article-content .section .line.spoken,.article-content .section .line.spoken .ln::before{color:var(--spoken-done);opacity:1}
-.article-content .section .line.reading,.article-content .section .line.reading .ln::before{color:var(--spoken);opacity:1}
+.article-content .section .line.spoken,.article-content .section .line.spoken .ln::before{color:var(--ink);opacity:1}
+.article-content .section .line.reading,.article-content .section .line.reading .ln::before{color:var(--accent);opacity:1}
+.article-content .section .line.reading.context{background:var(--tint);box-shadow:0 0 0 .16em var(--tint);border-radius:4px}
 .reading-mode .line.context{cursor:pointer}
 .mx-context-menu{font:14px var(--ui);border-radius:12px}
 .mx-context-menu .mx-context-menu-item{padding:7px 12px}
@@ -273,28 +274,28 @@ header.toolbar nav button span{white-space:nowrap}
 @media(max-width:560px){header.toolbar{flex-wrap:wrap;gap:6px}header.toolbar nav{gap:2px}.tool-group+.tool-group{padding-left:2px}header.toolbar nav button{min-width:30px;height:30px;padding:0 5px}}
 
 /* Reading column: one sentence per line, numbered in the margin like a review manuscript,
-   with a blank line between paragraphs. Green marks what has been typed. */
+   with a blank line between paragraphs. Typed text turns black, like ink. */
 .section{position:relative;z-index:0}
 .section .para{margin:0 0 var(--para-gap,1em)}
 .section .line{position:relative;display:block;width:100%;margin:0 0 var(--sentence-gap,.18em);padding:0;font:inherit;line-height:inherit;text-align:left;overflow-wrap:anywhere}
 .section .para>.line:last-child{margin-bottom:0}
 .section .context{color:var(--ahead);cursor:pointer;border-radius:6px;transition:color .12s}
-.section .context.typed{color:var(--typed-past)}
+.section .context.typed{color:var(--ink)}
 .section .context:hover{color:var(--accent)}
 .ln{position:absolute;right:100%;top:0;padding-right:clamp(14px,1.6vw,26px);line-height:inherit;user-select:none;pointer-events:none;white-space:nowrap}
 .ln:before{content:attr(data-n);font:500 12px var(--ui);font-variant-numeric:tabular-nums;color:var(--muted);opacity:.75}
-.context.typed .ln:before{content:"✓ " attr(data-n);color:var(--typed-past);opacity:1}
+.context.typed .ln:before{content:"✓ " attr(data-n);color:var(--soft);opacity:1}
 .sentence .ln:before{color:var(--accent);font-weight:700;opacity:1}
 .invalid .ln:before{color:var(--red)}
 /* The line being typed sits on a strip of paper. */
 .sentence:before{content:"";position:absolute;z-index:-1;inset:-.3em -.7em -.3em calc(-1 * clamp(14px,1.6vw,26px) - 2.1em);background:var(--now);border-radius:10px;box-shadow:0 1px 2px #14295408,0 8px 24px #1a2b5a0c}
 .sentence .ln{font-size:inherit}
 .sentence .word-end{color:var(--next)}
-.sentence.reading .word :is(.word-end,.word-complete,.input-right){color:var(--spoken)}
-.sentence .input-right,.sentence .word-complete{color:var(--typed)}
+.sentence.reading .word :is(.word-end,.word-complete,.input-right){color:var(--accent)}
+.sentence .input-right,.sentence .word-complete{color:var(--ink)}
 .input-wrong{color:var(--paper);background:var(--red);border-radius:.18em;padding:0 .03em;box-shadow:0 0 0 1px var(--red);animation:nudge .16s ease-out}
 .input-wrong.blank{display:inline-block;min-width:.42em}
-.section .input-missed{color:var(--red);text-decoration:underline 2px;text-underline-offset:.18em}
+.section .input-missed{color:var(--red)}
 .hide{opacity:0}
 @keyframes nudge{30%{transform:translateX(-.06em)}70%{transform:translateX(.06em)}}
 @media(prefers-reduced-motion:reduce){.input-wrong{animation:none}.section .context{transition:none}}
@@ -521,7 +522,7 @@ aside.notes{width:clamp(248px,20vw,320px);border-left:1px solid var(--line);font
 .notes-word small{font:12px "Lucida Sans Unicode","Segoe UI",system-ui}
 .notes-word span{color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .notes-add,.notes-saved{flex-shrink:0;display:grid;place-items:center;width:28px;height:28px;padding:0;margin-top:3px;border-radius:7px;color:var(--soft)}
-.notes-saved{color:var(--typed)}
+.notes-saved{color:var(--accent)}
 .notes-add svg,.notes-saved svg{width:15px;height:15px}
 .notes-missed{display:flex;flex-wrap:wrap;gap:6px}
 .notes-missed button{padding:3px 9px;gap:4px;font-size:12.5px;font-weight:500;color:var(--red);background:var(--bad);border-radius:7px}
@@ -595,6 +596,18 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .themes i:before,.themes i:after{content:"";height:3px;border-radius:2px;background:var(--a)}
 .themes i:before{width:60%}
 .themes i:after{background:var(--b)}
+.main-colors{display:flex;align-items:center;justify-content:space-between}
+.main-colors button{width:26px;height:26px;padding:3px;border:2px solid transparent;border-radius:50%;--c:none;background:var(--c) content-box}
+.main-colors button:hover:enabled{background:var(--c) content-box}
+.main-colors button:hover:enabled:not([aria-pressed=true]){border-color:var(--line)}
+.main-colors button[aria-pressed=true]{border-color:var(--accent)}
+.main-colors .any-color{--c:conic-gradient(#c05a4a,#a8842c,#4d8f4f,#2f8a94,#4a6fc4,#8a5cbb,#b9517f,#c05a4a)}
+.main-color-own{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:12px;margin-top:8px}
+.main-color-own input[type=range]{appearance:none;width:100%;height:10px;margin:0;padding:0;border:0;border-radius:5px;background:linear-gradient(90deg,#b52121,#b5b521,#21b521,#21b5b5,#2121b5,#b521b5,#b52121)}
+.main-color-own input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2px solid #fff;border-radius:50%;background:var(--fill);box-shadow:0 0 0 1px #0004}
+.main-color-own input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:var(--fill);box-shadow:0 0 0 1px #0004}
+.main-color-own input[type=text]{width:100%;padding:5px 8px;border-radius:7px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.main-color-own input[aria-invalid=true]{border-color:var(--red)}
 .themes button[aria-pressed=true]{color:var(--ink);font-weight:650}
 .themes button[aria-pressed=true] i{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 

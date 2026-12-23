@@ -15,7 +15,7 @@ export function useTheme(options){
     const root=globalThis.document?.documentElement
     if(!root)return
     root.style.colorScheme=options.theme==='system'?'light dark':options.theme
-    for(const [name,value] of Object.entries(paletteVariables(options.palette)))root.style.setProperty(name,value)
+    for(const [name,value] of Object.entries(paletteVariables(options.palette,options.mainColor)))root.style.setProperty(name,value)
     root.dataset.theme=dark.value?'dark':'light'
   })
   function toggleTheme(){
