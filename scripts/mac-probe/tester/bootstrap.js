@@ -46,10 +46,14 @@ async function run(){
   const at=n=>say(((Date.now()-T0)/1000).toFixed(1)+" "+(Date.now()/1000%1000).toFixed(1),n,!!field(),field()?.value,ev.splice(0))
   const click=async(n,ms)=>{d.getElementById("speak").click();await at(n);await wait(ms)}
 
-  await click("on",6000);await IOUtils.writeUTF8(F+"play","1");await wait(9000);await at("spoken");await shot("spoken")
-  for(let n=2;n<6;n++){await click("off",n%2?300:2500);await click("on "+n,n===5?6000:4000)}
-  await IOUtils.writeUTF8(F+"away","1");await wait(4500);await at("away and back");await click("one click",4500);await at("end");await shot("end")
-  await click("off",2000);await shot("off");win.clearInterval(timer)
+
+  await click("on",3500);await shot("asked");await IOUtils.writeUTF8(F+"ok","1");await wait(6000);await at("after OK");await shot("answered")
+  await IOUtils.writeUTF8(F+"away","1");await wait(4500);await at("away and back")
+  if(d.querySelector("#speak").className.includes("selected"))await click("off",1500)
+  else {await click("restart",2500);await click("off",1500)}
+  for(let n=1;n<6;n++){await click("ROUND "+n,n%2?2500:4000);await click("off",n%2?300:2000)}
+  await click("on",2500);d.getElementById("listen-options").click();await wait(300);await shot("gear")
+  d.dispatchEvent(new w.KeyboardEvent("keydown",{key:"Escape",bubbles:true}));await at("after gear");await click("off",1500);win.clearInterval(timer)
  }catch(e){await say("ERROR",String(e),e.stack||"")}
  try{await IOUtils.writeUTF8(F+"errors.txt",Zotero.getErrors(true).join("\n---\n"))}catch{}
  await IOUtils.writeUTF8(F+"done","1")
