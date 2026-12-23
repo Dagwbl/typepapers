@@ -21,7 +21,7 @@ A free plugin for Zotero 10 and 11 that turns any PDF into sentence-by-sentence 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typing-dark.webp">
-  <img src="docs/images/typing-light.webp" width="860" alt="Typing a paper in Type Papers: typed letters turn green, a wrong letter stays red, and the next sentence starts when one is finished. The outline is on the left and the sentence's words are on the right">
+  <img src="docs/images/typing-light.webp" width="860" alt="Typing a paper in Type Papers: typed letters turn from gray to black, a wrong letter stays red, and the next sentence starts when one is finished. The outline is on the left and the sentence's words are on the right">
 </picture>
 
 </div>
@@ -31,7 +31,7 @@ Reading a good paper shows you what strong academic writing looks like. Typing i
 ## Features
 
 <p align="center">
-<a href="docs/guide.md#type-the-paper"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/type-dark.webp"><img src="docs/images/features/type-light.webp" width="400" alt="Type real papers. Copy a paper sentence by sentence. Correct letters turn green, and mistakes stay red without stopping you."></picture></a>
+<a href="docs/guide.md#type-the-paper"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/type-dark.webp"><img src="docs/images/features/type-light.webp" width="400" alt="Type real papers. Copy a paper sentence by sentence. What you type fills in like ink, and mistakes stay red without stopping you."></picture></a>
 <a href="docs/guide.md#learn-writing-patterns"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/patterns-dark.webp"><img src="docs/images/features/patterns-light.webp" width="400" alt="Learn how papers are written. Find the phrases authors use to state a gap, describe a method or report a result, then write your own."></picture></a>
 <a href="docs/guide.md#word-notebook"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/notebook-dark.webp"><img src="docs/images/features/notebook-light.webp" width="400" alt="Build your own vocabulary. Words you mistype and words you highlight in Zotero become one notebook, with review cards."></picture></a>
 <a href="docs/guide.md#listen-and-take-dictation"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/listen-dark.webp"><img src="docs/images/features/listen-light.webp" width="400" alt="Hear every sentence. Follow along with natural voices that work offline, or hide the text and type what you hear."></picture></a>

@@ -46,7 +46,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 ## Listen and take dictation
 
-<img src="images/read-aloud.gif" width="860" alt="Read aloud: the sentence being spoken is orange, and the highlight moves down the paper">
+<img src="images/read-aloud.gif" width="860" alt="Read aloud: the sentence being spoken is blue, and the highlight moves down the paper">
 
 - By default, each sentence is read aloud once you start typing. You can turn this off, or have the first sentence play right away, in **Settings → Speech**. **Ctrl + Space** replays it, and **Esc** stops audio. With a natural voice, about the next half minute of speech is prepared while you type, and always at least two sentences, so a short sentence does not leave you waiting for the next one.
 - **Alt + D** hides the sentence and the text ahead for dictation. Sentences you have typed in this attempt stay visible. Hover or press **Alt + H** to reveal the current word.
@@ -58,7 +58,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 ## Speak instead of typing
 
-<img src="images/speak.gif" width="860" alt="Speaking three sentences: the words turn green as they are heard, and one misheard word stays red">
+<img src="images/speak.gif" width="860" alt="Speaking three sentences: the words turn black as they are heard, and one misheard word stays red">
 
 - Press **Alt + Enter** or the microphone button. Then just talk. The microphone button is highlighted while it listens. Press it again to go back to typing.
 - **On Windows and Linux**, Type Papers listens by itself, so no other window appears. The first time, it asks to download a speech model (about 65 MB). The microphone button fills softly as you speak. It knows the sentences on the page, which helps it recognize technical terms. The microphone turns off when you leave Speak, or after three minutes without speech. Press the button to listen again. If Windows blocks the microphone, Type Papers shows a button that opens the right page of Windows settings: turn on **Let desktop apps access your microphone**. If your Windows computer is slow, or you do not want the download, choose **Windows** under **Settings → Speech → Listen with**. Windows then shows its own window while it listens, and sends your voice to Microsoft.
@@ -96,7 +96,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 ## Word notebook
 
-<img src="images/word-notebook.gif" width="860" alt="The word notebook with meanings and source sentences, then a review card that asks for a missing word">
+<img src="images/word-notebook.gif" width="860" alt="The word notebook with meanings and source sentences, then a review card that asks you to type a word">
 
 The notebook button in the toolbar (**Alt + P**) opens one list of the words worth learning across your Zotero library. It has two sources.
 
