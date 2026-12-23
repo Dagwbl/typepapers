@@ -14,22 +14,27 @@ export const PALETTES=[
   {id:'zotero',name:'Zotero',
     light:set('#f2f2f2 #ffffff #262626 #666666 #9a9a9a #808080 #dadada #e6e6e6 #3b63bd #3e68c6 #b81d29 #fce8ea #6d6d6d #ffffff #f9f9f9 #f2f2f2 #f2f2f2 #e4e4e4'),
     dark: set('#1e1e1e #272727 #e8e8e8 #b0b0b0 #6d6d6d #8f8f8f #404040 #3c3c3c #8fb0f5 #3f6bd1 #ee9a9f #453336 #939393 #1e1e1e #272727 #303030 #2b2b2b #1e1e1e')},
-  {id:'slate',name:'Slate', // blue-gray
-    light:set('#f5f6f8 #ffffff #20262e #5b6572 #979a9e #76808d #d8dde4 #dde5ee #3f5d80 #456487 #b23a48 #fae4e6 #686d74 #ffffff #f7f9fb #eef1f5 #eef2f6 #dfe4ea'),
-    dark: set('#16191e #1f2329 #e4e7eb #a5adb8 #676a6f #8b94a1 #3a414b #354253 #9db7d6 #46658a #f0929b #4a2c31 #8e9297 #16191e #1f2329 #282d35 #252a31 #16191e')},
-  {id:'graphite',name:'Graphite', // neutral grays without a main color
-    light:set('#f6f6f6 #ffffff #222222 #626262 #9a9a9a #7a7a7a #d8d8d8 #e0e0e0 #3d3d3d #444444 #ad3b44 #f8e4e5 #6b6b6b #ffffff #f8f8f8 #efefef #f1f1f1 #e1e1e1'),
-    dark: set('#181818 #212121 #e6e6e6 #ababab #696969 #8e8e8e #3e3e3e #3d3d3d #d2d2d2 #5a5a5a #ec9299 #482d2f #8f8f8f #181818 #212121 #2a2a2a #272727 #181818')},
-  {id:'ivory',name:'Ivory', // warm paper for long reading
-    light:set('#f6f3ea #fdfbf5 #2e2a22 #675f4e #9a968e #7b7262 #ddd3bd #e7dbbf #73562a #7a5c2f #a83f35 #f5e0d8 #6e695e #fdfaf1 #f8f3e6 #f2ebda #f3ecda #e6dcc5'),
-    dark: set('#1c1a16 #26231d #e8e2d5 #b2a996 #6e6a62 #978e7c #463f33 #4a3f2a #d6b987 #7d6237 #e99a8c #4b2f28 #959086 #1c1a16 #26231d #302c25 #2c2821 #1c1a16')},
-  {id:'sage',name:'Sage', // gray-green
-    light:set('#f3f6f3 #fdfefd #222a25 #5a675e #969a97 #717e74 #d2dcd4 #d8e4da #456650 #4a6c56 #af3d47 #f8e4e4 #676e69 #fdfefd #f5f9f5 #eaf0eb #ecf2ed #dae3db'),
-    dark: set('#161a17 #1f2521 #e2e8e3 #a4b0a7 #666a67 #8a968d #3b453e #374a3d #a3c6ae #4c6e58 #ec9499 #482d2f #8e948f #161a17 #1f2521 #29302b #252c27 #161a17')},
-  {id:'plum',name:'Plum', // muted purple
-    light:set('#f7f5f7 #fffefe #2a242a #6a5f69 #9c999c #807480 #dfd5dd #e8dae5 #72506c #785672 #b03a45 #fae4e5 #706a6f #fffeff #faf6f9 #f3edf2 #f4eef3 #e7dde5'),
-    dark: set('#1a171a #242024 #e9e4e8 #b1a7b0 #6c686b #968b95 #453d44 #4b3b49 #d0aeca #775871 #ef949a #4b2c31 #928d92 #1a171a #242024 #2e292e #2a252a #1a171a')}
+  // Published themes that people already read and write in, with their own colors. Links and licenses are in
+  // addon/NOTICE.txt. Most are made for code, so a text color is moved a little darker or lighter where it
+  // would be too faint for reading sentences.
+  {id:'flexoki',name:'Flexoki', // printing ink on warm paper, by Steph Ango
+    light:set('#f2f0e5 #fffcf0 #100f0f #575653 #9a9892 #6f6e69 #dad8ce #e6e4d9 #1c6c66 #24837b #af3029 #ffe1d5 #6e6d68 #fffcf0 #f2f0e5 #f2f0e5 #f2f0e5 #e6e4d9'),
+    dark: set('#100f0f #1c1b1a #cecdc3 #9f9d96 #6f6e69 #6f6e69 #343331 #282726 #3aa99f #24837b #e8705f #3e1715 #9f9d96 #100f0f #1c1b1a #1c1b1a #282726 #100f0f')},
+  {id:'solarized',name:'Solarized', // low glare on cream or deep teal, by Ethan Schoonover
+    light:set('#eee8d5 #fdf6e3 #073642 #53676e #839496 #657b83 #caccc0 #dbe5e0 #1d689e #217ab9 #bf2c29 #f9ddcc #566c73 #fdf6e3 #eee8d5 #eee8d5 #eee8d5 #e5e1d0'),
+    dark: set('#002b36 #073642 #eee8d5 #93a1a1 #5a6f76 #839496 #30525c #0a435d #6bb0e0 #217ab9 #e87674 #372d34 #93a1a1 #002b36 #073642 #073642 #073642 #002b36')},
+  {id:'everforest',name:'Everforest', // soft forest greens, by Sainnhe Park
+    light:set('#f4f0d9 #fdf6e3 #2d353b #58666d #8c978a #708089 #e0dcc7 #eaedc8 #616f01 #6e7e01 #b83f3d #fde3da #5c6a72 #fdf6e3 #f4f0d9 #efebd4 #f4f0d9 #e6e2cc'),
+    dark: set('#232a2e #343f44 #d3c6aa #9faba2 #7a8478 #859289 #475258 #3c4841 #a7c080 #6b7b52 #ea9193 #493b40 #9faba2 #2d353b #232a2e #232a2e #343f44 #2d353b')},
+  {id:'nord',name:'Nord', // cool arctic blue-grays, by Sven Greb and Arctic Ice Studio
+    light:set('#e5e9f0 #eceff4 #2e3440 #4c566a #888f9e #757e8f #cdd3df #d3e3eb #496586 #5778a0 #974d54 #e7dee3 #4c566a #eceff4 #e5e9f0 #e5e9f0 #dfe4ed #d8dee9'),
+    dark: set('#2e3440 #3b4252 #eceff4 #b5bcc9 #6f788a #99a1b0 #4c566a #414c60 #8fc4d3 #5778a0 #d89fa4 #3f3945 #a7aebb #2e3440 #3b4252 #3b4252 #3b4252 #2e3440')},
+  {id:'rosepine',name:'Rosé Pine', // muted mauve on rose white, by the Rosé Pine authors
+    light:set('#f2e9e1 #fffaf3 #464261 #625f77 #9590a2 #797593 #dfdad9 #ede5e5 #726086 #826e98 #995468 #f3e6e2 #6a6781 #faf4ed #fffaf3 #f4ede8 #f2e9e1 #e4ddd9'),
+    dark: set('#191724 #1f1d2e #e0def4 #908caa #6e6a86 #6e6a86 #403d52 #3b344b #c4a7e7 #826e98 #eb7294 #43293a #908caa #191724 #1f1d2e #1f1d2e #26233a #191724')}
 ]
+// The themes that these replaced, for settings saved before.
+export const RENAMED={slate:'nord',graphite:'zotero',ivory:'flexoki',sage:'everforest',plum:'rosepine'}
 export const paletteOf=id=>PALETTES.find(p=>p.id===id)||PALETTES[0]
 
 // The reader's own main color, in place of the theme's. Any color works: it is made darker or lighter

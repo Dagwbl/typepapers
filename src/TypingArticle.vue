@@ -7,6 +7,7 @@ import {passageKey} from './learning.mjs'
 import {Sun,Moon} from 'lucide-vue-next'
 import {useReadAloud} from './readAloud.mjs'
 import {useTheme} from './theme.mjs'
+import {RENAMED} from './palettes.mjs'
 import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {extractPattern} from './study.mjs'
@@ -70,6 +71,7 @@ function configure(json,remember){
   if(json&&!/"layout":[3-9]/.test(json)&&options.size===20)options.size=DEFAULTS.size
   // Layout 4 (2026-12-22) made Zotero's own colors the default; move the old default, Slate, to them.
   if(json&&!/"layout":[4-9]/.test(json)&&options.palette==='slate')options.palette=DEFAULTS.palette
+  options.palette=RENAMED[options.palette]||options.palette
   options.layout=DEFAULTS.layout
   saveOptions=remember
 }

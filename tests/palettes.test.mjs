@@ -1,23 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PALETTES,MAIN_COLORS,paletteOf,paletteVariables,withMainColor,contrast,fromHue,hueOf} from '../src/palettes.mjs'
+import {PALETTES,RENAMED,MAIN_COLORS,paletteOf,paletteVariables,withMainColor,contrast,fromHue,hueOf} from '../src/palettes.mjs'
 import {DEFAULTS} from '../src/settings.mjs'
 
 for(const palette of PALETTES)for(const mode of ['light','dark'])test(`${palette.name} ${mode} is readable`,()=>{
-  const c=palette[mode]
+  const c=palette[mode],body=palette.id==='zotero'?10:6 // the published themes are softer by design
   const check=(front,back,least)=>{
     const got=contrast(c[front]||front,c[back])
     assert.ok(got>=least,`${front} on ${back}: ${got.toFixed(2)}, needs ${least}`)
   }
   for(const back of ['bg','paper']){
-    check('ink',back,10)
+    check('ink',back,body)
     for(const front of ['soft','accent','red'])check(front,back,4.5)
     check('muted',back,3)
   }
   // The same text on the page, the strip under the current sentence, the bars and the side panels.
   for(const back of ['page','now'])for(const front of ['accent','red'])check(front,back,4.5)
   // The letters to type next stay easy to read. Text ahead is light on purpose.
-  check('ink','now',10)
+  check('ink','now',body)
   check('next','now',4.5)
   check('ahead','page',2.75)
   for(const back of ['bar','side'])for(const front of ['soft','accent','red'])check(front,back,4.5)
@@ -34,7 +34,11 @@ test('there are six themes, Zotero first, and an unknown name falls back to the 
   assert.equal(PALETTES.length,6)
   assert.equal(PALETTES[0].id,'zotero')
   assert.equal(paletteOf('gone').id,DEFAULTS.palette)
-  assert.match(paletteVariables('sage')['--accent'],/^light-dark\(#\w{6},#\w{6}\)$/)
+  assert.match(paletteVariables('nord')['--accent'],/^light-dark\(#\w{6},#\w{6}\)$/)
+})
+test('every replaced theme points to one that exists',()=>{
+  const ids=PALETTES.map(p=>p.id)
+  for(const [old,id] of Object.entries(RENAMED)){assert.ok(!ids.includes(old));assert.ok(ids.includes(id))}
 })
 test('any main color stays readable on every theme',()=>{
   for(const {light,dark} of PALETTES)for(const [colors,isDark] of [[light,false],[dark,true]])
