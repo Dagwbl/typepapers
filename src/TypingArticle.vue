@@ -100,6 +100,9 @@ function patternRow(){
   const untouched=saying.value?!heard.value.said:typed.value.length<=advance(ranges.value,0)
   return sourceRows.value[i&&untouched&&!ready.value&&before.includes(i-1)?i-1:i]
 }
+// Reading for the main point works on the paper's sections, or on the text you pasted.
+const readingSections=computed(()=>info.value?.kind==='custom'?[{name:scope.value,rows:sourceRows.value}]:sections.value)
+function checkReading(){if(target.value)openWorkspace('Reading')}
 function favorite(row){
   if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
   workspace.value?.saveEntry(row)
@@ -1131,7 +1134,7 @@ const shortcuts=[
   ['Alt+W','Look up current word',lookupCurrent],
   ['Alt+T','Show or hide translations',toggle],
   ['Alt+A','Writing patterns',()=>study('Patterns')],
-  ['Alt+C','Cloze current sentence',()=>study('Cloze')],
+  ['Alt+C','Check your reading',checkReading],
   ['Alt+V','Review phrases',()=>study('Review')],
   ['Alt+G','Learning statistics',()=>study('Statistics')],
   ['Alt+S','Choose a section or highlights',()=>chooseSource()],
@@ -1145,7 +1148,7 @@ const shortcuts=[
 ]
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
-  ['Look up current word','Alt+W',BookOpen,lookupCurrent],
+  ...(bridge.value.library?.journal?[['Check your reading','Alt+C',BookOpen,checkReading]]:[]),
   ['Edit text','Alt+E',PencilLine,edit],
   null,
   ['Practice report','Alt+B',ChartColumn,showReport],
@@ -1358,7 +1361,7 @@ function apply(){
   <button v-if="bridge.library" @click="grammar">Copy and open Enpuz ↗</button>
 </dialog>
 <WordNotebook v-if="bridge.library" ref="notebook" :library="bridge.library" :options="options" :example="example" :copy="text=>bridge.copy?bridge.copy(text):navigator.clipboard.writeText(text)" @practice="practiceMistakes" @speak="playWordAudio" @pause="pausePractice" @focus="focus" @flash="flash" @settings="settings.open('words')"/>
-<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" :speaking="saying" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
+<Workspace @settings="settings.open('words')" :audio-error="audioError" v-if="bridge.library?.journal" ref="workspace" :bridge="bridge" :row="currentRow" :passages="readingSections" :rows="sourceRows" :title="title" :example="example" :custom="info?.kind==='custom'" @manage="openNotebook" :options="options" :speaking="saying" @pause="pausePractice" @stop="stopAudio" @focus="focus" @flash="flash" @speak="text=>playSentenceAudio({sentence:text,handle:true,word:isTerm(text)})"/>
 <WritingStudio @review="items=>workspace.reviewNotes(items)" @library="openWorkspace('Patterns')" ref="studio" :rows="sourceRows" :index="index" :bridge="bridge" @pause="stopAudio();closeWordLookup()" @focus="focus" @collect="p=>paperTools.collect(p)"/>
 <PaperTools ref="paperTools" :sections="sections" :row="currentRow" :bridge="bridge" @practice="practiceRows" @focus="focus" @pause="stopAudio();closeWordLookup()"/>
 <WordLookupPopover @play="playWordAudio"/>

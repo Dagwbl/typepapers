@@ -4,11 +4,12 @@ import {CalendarCheck,BookMarked,Layers,SpellCheck,X,Star,ExternalLink} from 'lu
 import DeckPractice from './DeckPractice.vue'
 import PatternLoop from './PatternLoop.vue'
 import {isPattern} from './patterns.mjs'
+import ReadingCheck from './ReadingCheck.vue'
 import {flow,wordFlow,dailyWords,due,patternGroups,sourceID} from './learning.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 import {aggregate} from './academic.mjs'
 import {buildNotebook,THRESHOLD,GREY} from './notebook.mjs'
-const props=defineProps({bridge:Object,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String,options:Object,speaking:Boolean})
+const props=defineProps({bridge:Object,passages:Array,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String,options:Object,speaking:Boolean})
 const emit=defineEmits(['focus','pause','speak','stop','flash','manage','settings'])
 const pages=[['Review',CalendarCheck],['Patterns',Layers],['Notebook',BookMarked],['Words',SpellCheck]]
 const lib=computed(()=>props.bridge.library),store=computed(()=>lib.value.journal)
@@ -38,7 +39,7 @@ function refresh(){
   const s=store.value
   if(s.error())failure.value='Learning data cannot be saved. Check your Zotero profile and disk space.'
   const kept=Object.values(s.read('entries')).sort((a,b)=>b.updated-a.updated)
-  entries.value=kept.filter(e=>!isPattern(e))
+  entries.value=kept.filter(e=>!e.kind)
   patterns.value=kept.filter(isPattern)
   drafts.value=Object.values(s.read('drafts')).filter(v=>v.draft?.trim()).sort((a,b)=>b.updated-a.updated)
   resumeList.value=Object.values(s.read('sessions')).filter(c=>c.index<c.items.length)
@@ -91,7 +92,7 @@ function removeEntry(item){
 }
 function navigate(name){
   if(page.value==='Session')deck.value.suspend()
-  loop.value?.flush()
+  loop.value?.flush();reading.value?.flush()
   if(name==='Review'||name==='Patterns'||name==='Notebook'||name==='Words')refresh()
   emit('stop')
   message.value=''
@@ -111,11 +112,11 @@ function open(name='Review',row){
 }
 function suspend(){
   if(page.value==='Session')deck.value?.save()
-  loop.value?.flush()
+  loop.value?.flush();reading.value?.flush()
 }
 function close(){
   clearInterval(clock);generation++;scan++;scanning.value=false
-  deck.value?.suspend();loop.value?.flush();page.value='Review';emit('stop');emit('focus')
+  deck.value?.suspend();loop.value?.flush();reading.value?.flush();page.value='Review';emit('stop');emit('focus')
 }
 window.addEventListener('pagehide',suspend)
 onBeforeUnmount(()=>{window.removeEventListener('pagehide',suspend);close()})
@@ -190,6 +191,8 @@ function practicePattern(row,step=1){
   page.value='Pattern'
   nextTick(()=>{panel.value.scrollTop=0})
 }
+// Checking what was understood: ReadingCheck.vue, on the parts of this paper. It hides the page behind while you recall.
+const reading=ref(),covered=ref(false)
 function loopDone(note){panel.value.close();if(note)emit('flash',note)}
 const myPatterns=computed(()=>{
   const q=search.value.trim().toLowerCase()
@@ -203,7 +206,7 @@ function removePattern(p){
 defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
 </script>
 <template>
-<dialog ref="panel" class="workspace9" @close="close">
+<dialog ref="panel" class="workspace9" :class="{covered}" @close="close">
   <div class="top9">
     <b>Type Papers</b>
     <button v-for="[key,icon] in pages" :key="key" :class="{selected:key===page||key==='Patterns'&&page==='Pattern'}" @click="navigate(key)"><component :is="icon"/>{{key}}</button>
@@ -284,6 +287,9 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
     <template v-if="page==='Pattern'&&model">
       <div class="line9 loop-from"><small>{{model.title}}</small><button v-if="row&&model.id!==currentID" @click="practicePattern(row)">Use the current sentence instead</button></div>
       <PatternLoop ref="loop" :key="model.id+loopTurn" :bridge="bridge" :source="model" :step="loopStep" :options="options" :start-speaking="speaking" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="loopDone"/>
+    </template>
+    <template v-if="page==='Reading'">
+      <ReadingCheck ref="reading" :bridge="bridge" :sections="passages" :row="row" :title="title" :options="options" @cover="covered=$event" @stop="emit('stop')" @done="panel.close()"/>
     </template>
     <template v-if="page==='Words'">
       <div class="line9"><h2>Vocabulary practice</h2><button @click="panel.close();emit('manage')">Open word notebook</button></div>

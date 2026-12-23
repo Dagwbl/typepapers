@@ -59,8 +59,7 @@ function open(name='Patterns'){
   panel.value.showModal()
   clearInterval(timer)
   timer=setInterval(()=>{now.value=Date.now()},30000)
-  if(name==='Cloze')practiceCurrent()
-  else selectTab(name)
+  selectTab(name)
 }
 function close(){
   clearInterval(timer)
