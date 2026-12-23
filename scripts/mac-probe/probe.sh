@@ -17,3 +17,8 @@ for i in $(seq 1 700); do
 [ -f run/done ] || shot stuck
 cat run/log.txt; find prof/typepapers-microphone | head -20; pkill -f Zotero.app/Contents/MacOS/zotero; sleep 12; echo "after quitting: processes $(pgrep -f 'MacOS/Type Papers' | wc -l) folders $(ls -d $TMPDIR/typepapers-microphone* 2>/dev/null | wc -l)"
 grep -i "type papers\|typepapers\|microphone" run/errors.txt | head
+
+echo "== why"; A="/tmp/tp/prof/typepapers-microphone/Type Papers.app"; codesign -dvv "$A" 2>&1 | head -8; plutil -p "$A/Contents/Info.plist" | grep -i "mic\|Exec\|Identifier\|UIEl"
+log show --last 3m --predicate 'process=="tccd" and eventMessage contains "typepapers"' --style compact 2>/dev/null | cut -c1-600 | head -30
+try(){ echo "== shell $1"; tccutil reset Microphone org.typepapers.microphone; F=/tmp/tp/f$1; mkdir -p $F; touch $F/alive; shift; open "$@" --args $F; for i in 1 2 3 4 5 6; do sleep 1; touch $F/alive; cat $F/state; echo; done; osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to get name of every button of window 1' 2>&1;  osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' 2>&1; sleep 1; cat $F/state; ls $F; }
+try 1 -g -n "$A"; sleep 11; try 2 -g "$A"

@@ -34,7 +34,7 @@ async function run(){
   const field=()=>d.getElementById("speak-input"),live=()=>d.querySelector("#speak.live")
   const show=()=>[line(),cnt(),field()?.value,red().join(" "),live()?"live":d.querySelector(".ear-setup")?.innerText||field()?.placeholder].join(" | ")
   d.getElementById("speak").click()
-  await step("model",async()=>{(await until(()=>d.getElementById("ear-download"))).click();const t=Date.now();await until(()=>/asking|Allow/.test(field()?.placeholder)||live()||/failed|could not/.test(show()),70000);return [show(),Date.now()-t]})
+  await step("model",async()=>{(await until(()=>d.getElementById("ear-download"))).click();const t=Date.now();await until(()=>/asking|Allow/.test(field()?.placeholder)||live()||/failed|could not|does not let/.test(show()),70000);return [show(),Date.now()-t]})
   if(!live()){await IOUtils.writeUTF8(F+"click","1");await step("allowed",async()=>{await until(live,15000);return show()})}
   await IOUtils.writeUTF8(F+"play","1");let last="",t0=Date.now()
   while(Date.now()-t0<22000){const now=show();if(now!==last){await say(((Date.now()-t0)/1000).toFixed(1),now);last=now}await wait(150)}
