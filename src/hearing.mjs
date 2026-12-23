@@ -92,6 +92,28 @@ export function segmenter() {
   }
 }
 
+// Counts the long silences between two moments of speech. A talk is quiet before its first word
+// and after its last one, and those are not pauses.
+export function pauseCounter(shortest = 2) {
+  let quiet = 0, before = 0, started = false
+  const pauses = []
+  return {
+    pauses,
+    // Returns true when a long pause has just ended.
+    add(p) {
+      const voiced = p >= .5, sure = voiced && before >= .5  // one frame alone is a click
+      before = p
+      if (!voiced) { quiet++; return false }
+      if (!sure) return false
+      const seconds = quiet * FRAME / RATE, long = started && seconds >= shortest
+      if (long) pauses.push(Math.round(seconds * 10) / 10)
+      started = true
+      quiet = 0
+      return long
+    },
+  }
+}
+
 // The word pieces that would continue the expected text after what was heard so far.
 // starts(id) tells whether a piece begins a new word. openings are the first pieces of the sentences. The recognizer prefers these a little, which is
 // enough for "metakaolin" over "metacalin", but not for a word that was not said.

@@ -1,8 +1,8 @@
-const bo = /* @__PURE__ */ new Map(), lr = [], nf = (o, t, e) => {
+const yo = /* @__PURE__ */ new Map(), cr = [], df = (o, t, e) => {
   if (t && typeof t.init == "function" && typeof t.createInferenceSessionHandler == "function") {
-    const r = bo.get(o);
+    const r = yo.get(o);
     if (r === void 0)
-      bo.set(o, { backend: t, priority: e });
+      yo.set(o, { backend: t, priority: e });
     else {
       if (r.priority > e)
         return;
@@ -10,20 +10,20 @@ const bo = /* @__PURE__ */ new Map(), lr = [], nf = (o, t, e) => {
         throw new Error(`cannot register backend "${o}" using priority ${e}`);
     }
     if (e >= 0) {
-      const n = lr.indexOf(o);
-      n !== -1 && lr.splice(n, 1);
-      for (let h = 0; h < lr.length; h++)
-        if (bo.get(lr[h]).priority <= e) {
-          lr.splice(h, 0, o);
+      const n = cr.indexOf(o);
+      n !== -1 && cr.splice(n, 1);
+      for (let h = 0; h < cr.length; h++)
+        if (yo.get(cr[h]).priority <= e) {
+          cr.splice(h, 0, o);
           return;
         }
-      lr.push(o);
+      cr.push(o);
     }
     return;
   }
   throw new TypeError("not a valid backend");
-}, af = async (o) => {
-  const t = bo.get(o);
+}, uf = async (o) => {
+  const t = yo.get(o);
   if (!t)
     return "backend not found.";
   if (t.initialized)
@@ -40,45 +40,45 @@ const bo = /* @__PURE__ */ new Map(), lr = [], nf = (o, t, e) => {
       delete t.initPromise;
     }
   }
-}, lf = async (o) => {
-  const t = o.executionProviders || [], e = t.map((c) => typeof c == "string" ? c : c.name), r = e.length === 0 ? lr : e;
+}, _f = async (o) => {
+  const t = o.executionProviders || [], e = t.map((c) => typeof c == "string" ? c : c.name), r = e.length === 0 ? cr : e;
   let n;
   const h = [], w = /* @__PURE__ */ new Set();
   for (const c of r) {
-    const m = await af(c);
-    typeof m == "string" ? h.push({ name: c, err: m }) : (n || (n = m), n === m && w.add(c));
+    const _ = await uf(c);
+    typeof _ == "string" ? h.push({ name: c, err: _ }) : (n || (n = _), n === _ && w.add(c));
   }
   if (!n)
     throw new Error(`no available backend found. ERR: ${h.map((c) => `[${c.name}] ${c.err}`).join(", ")}`);
-  for (const { name: c, err: m } of h)
-    e.includes(c) && console.warn(`removing requested execution provider "${c}" from session options because it is not available: ${m}`);
+  for (const { name: c, err: _ } of h)
+    e.includes(c) && console.warn(`removing requested execution provider "${c}" from session options because it is not available: ${_}`);
   const u = t.filter((c) => w.has(typeof c == "string" ? c : c.name));
   return [
     n,
     new Proxy(o, {
-      get: (c, m) => m === "executionProviders" ? u : Reflect.get(c, m)
+      get: (c, _) => _ === "executionProviders" ? u : Reflect.get(c, _)
     })
   ];
-}, cf = "1.21.0";
-let Rm = "warning";
+}, mf = "1.21.0";
+let Um = "warning";
 const Es = {
   wasm: {},
   webgl: {},
   webgpu: {},
-  versions: { common: cf },
+  versions: { common: mf },
   set logLevel(o) {
     if (o !== void 0) {
       if (typeof o != "string" || ["verbose", "info", "warning", "error", "fatal"].indexOf(o) === -1)
         throw new Error(`Unsupported logging level: ${o}`);
-      Rm = o;
+      Um = o;
     }
   },
   get logLevel() {
-    return Rm;
+    return Um;
   }
 };
 Object.defineProperty(Es, "logLevel", { enumerable: !0 });
-const df = Es, uf = (o, t) => {
+const hf = Es, pf = (o, t) => {
   const e = typeof document < "u" ? document.createElement("canvas") : new OffscreenCanvas(1, 1);
   e.width = o.dims[3], e.height = o.dims[2];
   const r = e.getContext("2d");
@@ -86,14 +86,14 @@ const df = Es, uf = (o, t) => {
     let n, h;
     t?.tensorLayout !== void 0 && t.tensorLayout === "NHWC" ? (n = o.dims[2], h = o.dims[3]) : (n = o.dims[3], h = o.dims[2]);
     const w = t?.format !== void 0 ? t.format : "RGB", u = t?.norm;
-    let c, m;
-    u === void 0 || u.mean === void 0 ? c = [255, 255, 255, 255] : typeof u.mean == "number" ? c = [u.mean, u.mean, u.mean, u.mean] : (c = [u.mean[0], u.mean[1], u.mean[2], 0], u.mean[3] !== void 0 && (c[3] = u.mean[3])), u === void 0 || u.bias === void 0 ? m = [0, 0, 0, 0] : typeof u.bias == "number" ? m = [u.bias, u.bias, u.bias, u.bias] : (m = [u.bias[0], u.bias[1], u.bias[2], 0], u.bias[3] !== void 0 && (m[3] = u.bias[3]));
+    let c, _;
+    u === void 0 || u.mean === void 0 ? c = [255, 255, 255, 255] : typeof u.mean == "number" ? c = [u.mean, u.mean, u.mean, u.mean] : (c = [u.mean[0], u.mean[1], u.mean[2], 0], u.mean[3] !== void 0 && (c[3] = u.mean[3])), u === void 0 || u.bias === void 0 ? _ = [0, 0, 0, 0] : typeof u.bias == "number" ? _ = [u.bias, u.bias, u.bias, u.bias] : (_ = [u.bias[0], u.bias[1], u.bias[2], 0], u.bias[3] !== void 0 && (_[3] = u.bias[3]));
     const p = h * n;
     let d = 0, a = p, y = p * 2, T = -1;
     w === "RGBA" ? (d = 0, a = p, y = p * 2, T = p * 3) : w === "RGB" ? (d = 0, a = p, y = p * 2) : w === "RBG" && (d = 0, y = p, a = p * 2);
     for (let A = 0; A < h; A++)
       for (let K = 0; K < n; K++) {
-        const v = (o.data[d++] - m[0]) * c[0], x = (o.data[a++] - m[1]) * c[1], L = (o.data[y++] - m[2]) * c[2], b = T === -1 ? 255 : (o.data[T++] - m[3]) * c[3];
+        const v = (o.data[d++] - _[0]) * c[0], x = (o.data[a++] - _[1]) * c[1], L = (o.data[y++] - _[2]) * c[2], b = T === -1 ? 255 : (o.data[T++] - _[3]) * c[3];
         r.fillStyle = "rgba(" + v + "," + x + "," + L + "," + b + ")", r.fillRect(K, A, 1, 1);
       }
     if ("toDataURL" in e)
@@ -101,15 +101,15 @@ const df = Es, uf = (o, t) => {
     throw new Error("toDataURL is not supported");
   } else
     throw new Error("Can not access image data");
-}, _f = (o, t) => {
+}, ff = (o, t) => {
   const e = typeof document < "u" ? document.createElement("canvas").getContext("2d") : new OffscreenCanvas(1, 1).getContext("2d");
   let r;
   if (e != null) {
     let n, h, w;
     t?.tensorLayout !== void 0 && t.tensorLayout === "NHWC" ? (n = o.dims[2], h = o.dims[1], w = o.dims[3]) : (n = o.dims[3], h = o.dims[2], w = o.dims[1]);
     const u = t !== void 0 && t.format !== void 0 ? t.format : "RGB", c = t?.norm;
-    let m, p;
-    c === void 0 || c.mean === void 0 ? m = [255, 255, 255, 255] : typeof c.mean == "number" ? m = [c.mean, c.mean, c.mean, c.mean] : (m = [c.mean[0], c.mean[1], c.mean[2], 255], c.mean[3] !== void 0 && (m[3] = c.mean[3])), c === void 0 || c.bias === void 0 ? p = [0, 0, 0, 0] : typeof c.bias == "number" ? p = [c.bias, c.bias, c.bias, c.bias] : (p = [c.bias[0], c.bias[1], c.bias[2], 0], c.bias[3] !== void 0 && (p[3] = c.bias[3]));
+    let _, p;
+    c === void 0 || c.mean === void 0 ? _ = [255, 255, 255, 255] : typeof c.mean == "number" ? _ = [c.mean, c.mean, c.mean, c.mean] : (_ = [c.mean[0], c.mean[1], c.mean[2], 255], c.mean[3] !== void 0 && (_[3] = c.mean[3])), c === void 0 || c.bias === void 0 ? p = [0, 0, 0, 0] : typeof c.bias == "number" ? p = [c.bias, c.bias, c.bias, c.bias] : (p = [c.bias[0], c.bias[1], c.bias[2], 0], c.bias[3] !== void 0 && (p[3] = c.bias[3]));
     const d = h * n;
     if (t !== void 0 && (t.format !== void 0 && w === 4 && t.format !== "RGBA" || w === 3 && t.format !== "RGB" && t.format !== "BGR"))
       throw new Error("Tensor format doesn't match input tensor dims");
@@ -117,11 +117,11 @@ const df = Es, uf = (o, t) => {
     let y = 0, T = 1, A = 2, K = 3, v = 0, x = d, L = d * 2, b = -1;
     u === "RGBA" ? (v = 0, x = d, L = d * 2, b = d * 3) : u === "RGB" ? (v = 0, x = d, L = d * 2) : u === "RBG" && (v = 0, L = d, x = d * 2), r = e.createImageData(n, h);
     for (let P = 0; P < h * n; y += a, T += a, A += a, K += a, P++)
-      r.data[y] = (o.data[v++] - p[0]) * m[0], r.data[T] = (o.data[x++] - p[1]) * m[1], r.data[A] = (o.data[L++] - p[2]) * m[2], r.data[K] = b === -1 ? 255 : (o.data[b++] - p[3]) * m[3];
+      r.data[y] = (o.data[v++] - p[0]) * _[0], r.data[T] = (o.data[x++] - p[1]) * _[1], r.data[A] = (o.data[L++] - p[2]) * _[2], r.data[K] = b === -1 ? 255 : (o.data[b++] - p[3]) * _[3];
   } else
     throw new Error("Can not access image data");
   return r;
-}, va = (o, t) => {
+}, Fa = (o, t) => {
   if (o === void 0)
     throw new Error("Image buffer must be defined");
   if (t.height === void 0 || t.width === void 0)
@@ -131,13 +131,13 @@ const df = Es, uf = (o, t) => {
   const { height: e, width: r } = t, n = t.norm ?? { mean: 255, bias: 0 };
   let h, w;
   typeof n.mean == "number" ? h = [n.mean, n.mean, n.mean, n.mean] : h = [n.mean[0], n.mean[1], n.mean[2], n.mean[3] ?? 255], typeof n.bias == "number" ? w = [n.bias, n.bias, n.bias, n.bias] : w = [n.bias[0], n.bias[1], n.bias[2], n.bias[3] ?? 0];
-  const u = t.format !== void 0 ? t.format : "RGBA", c = t.tensorFormat !== void 0 && t.tensorFormat !== void 0 ? t.tensorFormat : "RGB", m = e * r, p = c === "RGBA" ? new Float32Array(m * 4) : new Float32Array(m * 3);
-  let d = 4, a = 0, y = 1, T = 2, A = 3, K = 0, v = m, x = m * 2, L = -1;
-  u === "RGB" && (d = 3, a = 0, y = 1, T = 2, A = -1), c === "RGBA" ? L = m * 3 : c === "RBG" ? (K = 0, x = m, v = m * 2) : c === "BGR" && (x = 0, v = m, K = m * 2);
-  for (let P = 0; P < m; P++, a += d, T += d, y += d, A += d)
+  const u = t.format !== void 0 ? t.format : "RGBA", c = t.tensorFormat !== void 0 && t.tensorFormat !== void 0 ? t.tensorFormat : "RGB", _ = e * r, p = c === "RGBA" ? new Float32Array(_ * 4) : new Float32Array(_ * 3);
+  let d = 4, a = 0, y = 1, T = 2, A = 3, K = 0, v = _, x = _ * 2, L = -1;
+  u === "RGB" && (d = 3, a = 0, y = 1, T = 2, A = -1), c === "RGBA" ? L = _ * 3 : c === "RBG" ? (K = 0, x = _, v = _ * 2) : c === "BGR" && (x = 0, v = _, K = _ * 2);
+  for (let P = 0; P < _; P++, a += d, T += d, y += d, A += d)
     p[K++] = (o[a] + w[0]) / h[0], p[v++] = (o[y] + w[1]) / h[1], p[x++] = (o[T] + w[2]) / h[2], L !== -1 && A !== -1 && (p[L++] = (o[A] + w[3]) / h[3]);
-  return c === "RGBA" ? new _s("float32", p, [1, 4, e, r]) : new _s("float32", p, [1, 3, e, r]);
-}, mf = async (o, t) => {
+  return c === "RGBA" ? new hs("float32", p, [1, 4, e, r]) : new hs("float32", p, [1, 3, e, r]);
+}, gf = async (o, t) => {
   const e = typeof HTMLImageElement < "u" && o instanceof HTMLImageElement, r = typeof ImageData < "u" && o instanceof ImageData, n = typeof ImageBitmap < "u" && o instanceof ImageBitmap, h = typeof o == "string";
   let w, u = t ?? {};
   const c = () => {
@@ -146,11 +146,11 @@ const df = Es, uf = (o, t) => {
     if (typeof OffscreenCanvas < "u")
       return new OffscreenCanvas(1, 1);
     throw new Error("Canvas is not supported");
-  }, m = (p) => typeof HTMLCanvasElement < "u" && p instanceof HTMLCanvasElement || p instanceof OffscreenCanvas ? p.getContext("2d") : null;
+  }, _ = (p) => typeof HTMLCanvasElement < "u" && p instanceof HTMLCanvasElement || p instanceof OffscreenCanvas ? p.getContext("2d") : null;
   if (e) {
     const p = c();
     p.width = o.width, p.height = o.height;
-    const d = m(p);
+    const d = _(p);
     if (d != null) {
       let a = o.height, y = o.width;
       if (t !== void 0 && t.resizedHeight !== void 0 && t.resizedWidth !== void 0 && (a = t.resizedHeight, y = t.resizedWidth), t !== void 0) {
@@ -167,7 +167,7 @@ const df = Es, uf = (o, t) => {
     if (t !== void 0 && t.resizedWidth !== void 0 && t.resizedHeight !== void 0 ? (p = t.resizedHeight, d = t.resizedWidth) : (p = o.height, d = o.width), t !== void 0 && (u = t), u.format = "RGBA", u.height = p, u.width = d, t !== void 0) {
       const a = c();
       a.width = d, a.height = p;
-      const y = m(a);
+      const y = _(a);
       if (y != null)
         y.putImageData(o, 0, 0), w = y.getImageData(0, 0, d, p).data;
       else
@@ -179,40 +179,40 @@ const df = Es, uf = (o, t) => {
       throw new Error("Please provide image config with format for Imagebitmap");
     const p = c();
     p.width = o.width, p.height = o.height;
-    const d = m(p);
+    const d = _(p);
     if (d != null) {
       const a = o.height, y = o.width;
-      return d.drawImage(o, 0, 0, y, a), w = d.getImageData(0, 0, y, a).data, u.height = a, u.width = y, va(w, u);
+      return d.drawImage(o, 0, 0, y, a), w = d.getImageData(0, 0, y, a).data, u.height = a, u.width = y, Fa(w, u);
     } else
       throw new Error("Can not access image data");
   } else {
     if (h)
       return new Promise((p, d) => {
-        const a = c(), y = m(a);
+        const a = c(), y = _(a);
         if (!o || !y)
           return d();
         const T = new Image();
         T.crossOrigin = "Anonymous", T.src = o, T.onload = () => {
           a.width = T.width, a.height = T.height, y.drawImage(T, 0, 0, a.width, a.height);
           const A = y.getImageData(0, 0, a.width, a.height);
-          u.height = a.height, u.width = a.width, p(va(A.data, u));
+          u.height = a.height, u.width = a.width, p(Fa(A.data, u));
         };
       });
     throw new Error("Input data provided is not supported - aborted tensor creation");
   }
   if (w !== void 0)
-    return va(w, u);
+    return Fa(w, u);
   throw new Error("Input data provided is not supported - aborted tensor creation");
-}, hf = (o, t) => {
+}, Mf = (o, t) => {
   const { width: e, height: r, download: n, dispose: h } = t, w = [1, r, e, 4];
-  return new _s({ location: "texture", type: "float32", texture: o, dims: w, download: n, dispose: h });
-}, pf = (o, t) => {
+  return new hs({ location: "texture", type: "float32", texture: o, dims: w, download: n, dispose: h });
+}, wf = (o, t) => {
   const { dataType: e, dims: r, download: n, dispose: h } = t;
-  return new _s({ location: "gpu-buffer", type: e ?? "float32", gpuBuffer: o, dims: r, download: n, dispose: h });
-}, ff = (o, t) => {
+  return new hs({ location: "gpu-buffer", type: e ?? "float32", gpuBuffer: o, dims: r, download: n, dispose: h });
+}, Pf = (o, t) => {
   const { dataType: e, dims: r, download: n, dispose: h } = t;
-  return new _s({ location: "ml-tensor", type: e ?? "float32", mlTensor: o, dims: r, download: n, dispose: h });
-}, gf = (o, t, e) => new _s({ location: "cpu-pinned", type: o, data: t, dims: e ?? [t.length] }), Sr = /* @__PURE__ */ new Map([
+  return new hs({ location: "ml-tensor", type: e ?? "float32", mlTensor: o, dims: r, download: n, dispose: h });
+}, Tf = (o, t, e) => new hs({ location: "cpu-pinned", type: o, data: t, dims: e ?? [t.length] }), Lr = /* @__PURE__ */ new Map([
   ["float32", Float32Array],
   ["uint8", Uint8Array],
   ["int8", Int8Array],
@@ -224,7 +224,7 @@ const df = Es, uf = (o, t) => {
   ["uint32", Uint32Array],
   ["int4", Uint8Array],
   ["uint4", Uint8Array]
-]), yo = /* @__PURE__ */ new Map([
+]), vo = /* @__PURE__ */ new Map([
   [Float32Array, "float32"],
   [Uint8Array, "uint8"],
   [Int8Array, "int8"],
@@ -234,14 +234,14 @@ const df = Es, uf = (o, t) => {
   [Float64Array, "float64"],
   [Uint32Array, "uint32"]
 ]);
-let Nm = !1;
-const Mf = () => {
-  if (!Nm) {
-    Nm = !0;
+let Wm = !1;
+const Ef = () => {
+  if (!Wm) {
+    Wm = !0;
     const o = typeof BigInt64Array < "u" && BigInt64Array.from, t = typeof BigUint64Array < "u" && BigUint64Array.from, e = globalThis.Float16Array, r = typeof e < "u" && e.from;
-    o && (Sr.set("int64", BigInt64Array), yo.set(BigInt64Array, "int64")), t && (Sr.set("uint64", BigUint64Array), yo.set(BigUint64Array, "uint64")), r ? (Sr.set("float16", e), yo.set(e, "float16")) : Sr.set("float16", Uint16Array);
+    o && (Lr.set("int64", BigInt64Array), vo.set(BigInt64Array, "int64")), t && (Lr.set("uint64", BigUint64Array), vo.set(BigUint64Array, "uint64")), r ? (Lr.set("float16", e), vo.set(e, "float16")) : Lr.set("float16", Uint16Array);
   }
-}, wf = (o) => {
+}, bf = (o) => {
   let t = 1;
   for (let e = 0; e < o.length; e++) {
     const r = o[e];
@@ -252,33 +252,33 @@ const Mf = () => {
     t *= r;
   }
   return t;
-}, Pf = (o, t) => {
+}, yf = (o, t) => {
   switch (o.location) {
     case "cpu":
-      return new _s(o.type, o.data, t);
+      return new hs(o.type, o.data, t);
     case "cpu-pinned":
-      return new _s({
+      return new hs({
         location: "cpu-pinned",
         data: o.data,
         type: o.type,
         dims: t
       });
     case "texture":
-      return new _s({
+      return new hs({
         location: "texture",
         texture: o.texture,
         type: o.type,
         dims: t
       });
     case "gpu-buffer":
-      return new _s({
+      return new hs({
         location: "gpu-buffer",
         gpuBuffer: o.gpuBuffer,
         type: o.type,
         dims: t
       });
     case "ml-tensor":
-      return new _s({
+      return new hs({
         location: "ml-tensor",
         mlTensor: o.mlTensor,
         type: o.type,
@@ -288,17 +288,17 @@ const Mf = () => {
       throw new Error(`tensorReshape: tensor location ${o.location} is not supported`);
   }
 };
-let _s = class {
+let hs = class {
   /**
    * implementation.
    */
   constructor(t, e, r) {
-    Mf();
+    Ef();
     let n, h;
     if (typeof t == "object" && "location" in t)
       switch (this.dataLocation = t.location, n = t.type, h = t.dims, t.location) {
         case "cpu-pinned": {
-          const u = Sr.get(n);
+          const u = Lr.get(n);
           if (!u)
             throw new TypeError(`unsupported type "${n}" to create tensor from pinned buffer`);
           if (!(t.data instanceof u))
@@ -335,42 +335,42 @@ let _s = class {
             throw new TypeError("A string tensor's data must be a string array.");
           u = e;
         } else {
-          const m = Sr.get(t);
-          if (m === void 0)
+          const _ = Lr.get(t);
+          if (_ === void 0)
             throw new TypeError(`Unsupported tensor type: ${t}.`);
           if (Array.isArray(e)) {
-            if (t === "float16" && m === Uint16Array || t === "uint4" || t === "int4")
-              throw new TypeError(`Creating a ${t} tensor from number array is not supported. Please use ${m.name} as data.`);
-            t === "uint64" || t === "int64" ? u = m.from(e, BigInt) : u = m.from(e);
-          } else if (e instanceof m)
+            if (t === "float16" && _ === Uint16Array || t === "uint4" || t === "int4")
+              throw new TypeError(`Creating a ${t} tensor from number array is not supported. Please use ${_.name} as data.`);
+            t === "uint64" || t === "int64" ? u = _.from(e, BigInt) : u = _.from(e);
+          } else if (e instanceof _)
             u = e;
           else if (e instanceof Uint8ClampedArray)
             if (t === "uint8")
               u = Uint8Array.from(e);
             else
               throw new TypeError("A Uint8ClampedArray tensor's data must be type of uint8");
-          else if (t === "float16" && e instanceof Uint16Array && m !== Uint16Array)
+          else if (t === "float16" && e instanceof Uint16Array && _ !== Uint16Array)
             u = new globalThis.Float16Array(e.buffer, e.byteOffset, e.length);
           else
-            throw new TypeError(`A ${n} tensor's data must be type of ${m}`);
+            throw new TypeError(`A ${n} tensor's data must be type of ${_}`);
         }
       else if (c = e, Array.isArray(t)) {
         if (t.length === 0)
           throw new TypeError("Tensor type cannot be inferred from an empty array.");
-        const m = typeof t[0];
-        if (m === "string")
+        const _ = typeof t[0];
+        if (_ === "string")
           n = "string", u = t;
-        else if (m === "boolean")
+        else if (_ === "boolean")
           n = "bool", u = Uint8Array.from(t);
         else
-          throw new TypeError(`Invalid element type of data array: ${m}.`);
+          throw new TypeError(`Invalid element type of data array: ${_}.`);
       } else if (t instanceof Uint8ClampedArray)
         n = "uint8", u = Uint8Array.from(t);
       else {
-        const m = yo.get(t.constructor);
-        if (m === void 0)
+        const _ = vo.get(t.constructor);
+        if (_ === void 0)
           throw new TypeError(`Unsupported type for tensor data: ${t.constructor}.`);
-        n = m, u = t;
+        n = _, u = t;
       }
       if (c === void 0)
         c = [u.length];
@@ -378,7 +378,7 @@ let _s = class {
         throw new TypeError("A tensor's dims must be a number array");
       h = c, this.cpuData = u, this.dataLocation = "cpu";
     }
-    const w = wf(h);
+    const w = bf(h);
     if (this.cpuData && w !== this.cpuData.length && !((n === "uint4" || n === "int4") && Math.ceil(w / 2) === this.cpuData.length))
       throw new Error(`Tensor's size(${w}) does not match data length(${this.cpuData.length}).`);
     this.type = n, this.dims = h, this.size = w;
@@ -386,27 +386,27 @@ let _s = class {
   // #endregion
   // #region factory
   static async fromImage(t, e) {
-    return mf(t, e);
+    return gf(t, e);
   }
   static fromTexture(t, e) {
-    return hf(t, e);
+    return Mf(t, e);
   }
   static fromGpuBuffer(t, e) {
-    return pf(t, e);
+    return wf(t, e);
   }
   static fromMLTensor(t, e) {
-    return ff(t, e);
+    return Pf(t, e);
   }
   static fromPinnedBuffer(t, e, r) {
-    return gf(t, e, r);
+    return Tf(t, e, r);
   }
   // #endregion
   // #region conversions
   toDataURL(t) {
-    return uf(this, t);
+    return pf(this, t);
   }
   toImageData(t) {
-    return _f(this, t);
+    return ff(this, t);
   }
   // #endregion
   // #region properties
@@ -473,67 +473,67 @@ let _s = class {
   reshape(t) {
     if (this.ensureValid(), this.downloader || this.disposer)
       throw new Error("Cannot reshape a tensor that owns GPU resource.");
-    return Pf(this, t);
+    return yf(this, t);
   }
 };
-const xr = _s, _h = (o, t) => {
+const Cr = hs, ph = (o, t) => {
   (typeof Es.trace > "u" ? !Es.wasm.trace : !Es.trace) || console.timeStamp(`${o}::ORT::${t}`);
-}, mh = (o, t) => {
+}, fh = (o, t) => {
   const e = new Error().stack?.split(/\r\n|\r|\n/g) || [];
   let r = !1;
   for (let n = 0; n < e.length; n++) {
     if (r && !e[n].includes("TRACE_FUNC")) {
       let h = `FUNC_${o}::${e[n].trim().split(" ")[1]}`;
-      t && (h += `::${t}`), _h("CPU", h);
+      t && (h += `::${t}`), ph("CPU", h);
       return;
     }
     e[n].includes("TRACE_FUNC") && (r = !0);
   }
-}, Ga = (o) => {
-  (typeof Es.trace > "u" ? !Es.wasm.trace : !Es.trace) || mh("BEGIN", o);
-}, $a = (o) => {
-  (typeof Es.trace > "u" ? !Es.wasm.trace : !Es.trace) || mh("END", o);
+}, Xa = (o) => {
+  (typeof Es.trace > "u" ? !Es.wasm.trace : !Es.trace) || fh("BEGIN", o);
+}, Ja = (o) => {
+  (typeof Es.trace > "u" ? !Es.wasm.trace : !Es.trace) || fh("END", o);
 };
-let Tf = class hh {
+let vf = class gh {
   constructor(t) {
     this.handler = t;
   }
   async run(t, e, r) {
-    Ga();
+    Xa();
     const n = {};
     let h = {};
-    if (typeof t != "object" || t === null || t instanceof xr || Array.isArray(t))
+    if (typeof t != "object" || t === null || t instanceof Cr || Array.isArray(t))
       throw new TypeError("'feeds' must be an object that use input names as keys and OnnxValue as corresponding values.");
     let w = !0;
     if (typeof e == "object") {
       if (e === null)
         throw new TypeError("Unexpected argument[1]: cannot be null.");
-      if (e instanceof xr)
+      if (e instanceof Cr)
         throw new TypeError("'fetches' cannot be a Tensor");
       if (Array.isArray(e)) {
         if (e.length === 0)
           throw new TypeError("'fetches' cannot be an empty array.");
         w = !1;
-        for (const m of e) {
-          if (typeof m != "string")
+        for (const _ of e) {
+          if (typeof _ != "string")
             throw new TypeError("'fetches' must be a string array or an object.");
-          if (this.outputNames.indexOf(m) === -1)
-            throw new RangeError(`'fetches' contains invalid output name: ${m}.`);
-          n[m] = null;
+          if (this.outputNames.indexOf(_) === -1)
+            throw new RangeError(`'fetches' contains invalid output name: ${_}.`);
+          n[_] = null;
         }
         if (typeof r == "object" && r !== null)
           h = r;
         else if (typeof r < "u")
           throw new TypeError("'options' must be an object.");
       } else {
-        let m = !1;
+        let _ = !1;
         const p = Object.getOwnPropertyNames(e);
         for (const d of this.outputNames)
           if (p.indexOf(d) !== -1) {
             const a = e[d];
-            (a === null || a instanceof xr) && (m = !0, w = !1, n[d] = a);
+            (a === null || a instanceof Cr) && (_ = !0, w = !1, n[d] = a);
           }
-        if (m) {
+        if (_) {
           if (typeof r == "object" && r !== null)
             h = r;
           else if (typeof r < "u")
@@ -543,25 +543,25 @@ let Tf = class hh {
       }
     } else if (typeof e < "u")
       throw new TypeError("Unexpected argument[1]: must be 'fetches' or 'options'.");
-    for (const m of this.inputNames)
-      if (typeof t[m] > "u")
-        throw new Error(`input '${m}' is missing in 'feeds'.`);
+    for (const _ of this.inputNames)
+      if (typeof t[_] > "u")
+        throw new Error(`input '${_}' is missing in 'feeds'.`);
     if (w)
-      for (const m of this.outputNames)
-        n[m] = null;
+      for (const _ of this.outputNames)
+        n[_] = null;
     const u = await this.handler.run(t, n, h), c = {};
-    for (const m in u)
-      if (Object.hasOwnProperty.call(u, m)) {
-        const p = u[m];
-        p instanceof xr ? c[m] = p : c[m] = new xr(p.type, p.data, p.dims);
+    for (const _ in u)
+      if (Object.hasOwnProperty.call(u, _)) {
+        const p = u[_];
+        p instanceof Cr ? c[_] = p : c[_] = new Cr(p.type, p.data, p.dims);
       }
-    return $a(), c;
+    return Ja(), c;
   }
   async release() {
     return this.handler.dispose();
   }
   static async create(t, e, r, n) {
-    Ga();
+    Xa();
     let h, w = {};
     if (typeof t == "string") {
       if (h = t, typeof e == "object" && e !== null)
@@ -599,8 +599,8 @@ let Tf = class hh {
       h = new Uint8Array(p, d, a);
     } else
       throw new TypeError("Unexpected argument[0]: must be 'path' or 'buffer'.");
-    const [u, c] = await lf(w), m = await u.createInferenceSessionHandler(h, c);
-    return $a(), new hh(m);
+    const [u, c] = await _f(w), _ = await u.createInferenceSessionHandler(h, c);
+    return Ja(), new gh(_);
   }
   startProfiling() {
     this.handler.startProfiling();
@@ -615,29 +615,29 @@ let Tf = class hh {
     return this.handler.outputNames;
   }
 };
-const Ef = Tf, bf = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const xf = vf, Cf = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  InferenceSession: Ef,
-  TRACE: _h,
-  TRACE_FUNC_BEGIN: Ga,
-  TRACE_FUNC_END: $a,
-  Tensor: xr,
-  env: df,
-  registerBackend: nf
+  InferenceSession: xf,
+  TRACE: ph,
+  TRACE_FUNC_BEGIN: Xa,
+  TRACE_FUNC_END: Ja,
+  Tensor: Cr,
+  env: hf,
+  registerBackend: df
 }, Symbol.toStringTag, { value: "Module" }));
-var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Object.getOwnPropertyNames, xf = Object.prototype.hasOwnProperty, Cf = ((o) => typeof require < "u" ? require : typeof Proxy < "u" ? new Proxy(o, { get: (t, e) => (typeof require < "u" ? require : t)[e] }) : o)(function(o) {
+var oi = Object.defineProperty, Ff = Object.getOwnPropertyDescriptor, Af = Object.getOwnPropertyNames, Sf = Object.prototype.hasOwnProperty, Lf = ((o) => typeof require < "u" ? require : typeof Proxy < "u" ? new Proxy(o, { get: (t, e) => (typeof require < "u" ? require : t)[e] }) : o)(function(o) {
   if (typeof require < "u") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + o + '" is not supported');
-}), ft = (o, t) => () => (o && (t = o(o = 0)), t), qa = (o, t) => {
-  for (var e in t) Za(o, e, { get: t[e], enumerable: !0 });
-}, Ff = (o, t, e, r) => {
-  if (t && typeof t == "object" || typeof t == "function") for (let n of vf(t)) !xf.call(o, n) && n !== e && Za(o, n, { get: () => t[n], enumerable: !(r = yf(t, n)) || r.enumerable });
+}), ft = (o, t) => () => (o && (t = o(o = 0)), t), ni = (o, t) => {
+  for (var e in t) oi(o, e, { get: t[e], enumerable: !0 });
+}, Df = (o, t, e, r) => {
+  if (t && typeof t == "object" || typeof t == "function") for (let n of Af(t)) !Sf.call(o, n) && n !== e && oi(o, n, { get: () => t[n], enumerable: !(r = Ff(t, n)) || r.enumerable });
   return o;
-}, ph = (o) => Ff(Za({}, "__esModule", { value: !0 }), o), Rr, Ws, Kr, zm, fh, gh = ft(() => {
-  Rr = /* @__PURE__ */ new Map(), Ws = [], Kr = (o, t, e) => {
+}, Mh = (o) => Df(oi({}, "__esModule", { value: !0 }), o), Nr, Ws, Hr, Gm, wh, Ph = ft(() => {
+  Nr = /* @__PURE__ */ new Map(), Ws = [], Hr = (o, t, e) => {
     if (t && typeof t.init == "function" && typeof t.createInferenceSessionHandler == "function") {
-      let r = Rr.get(o);
-      if (r === void 0) Rr.set(o, { backend: t, priority: e });
+      let r = Nr.get(o);
+      if (r === void 0) Nr.set(o, { backend: t, priority: e });
       else {
         if (r.priority > e) return;
         if (r.priority === e && r.backend !== t) throw new Error(`cannot register backend "${o}" using priority ${e}`);
@@ -645,7 +645,7 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
       if (e >= 0) {
         let n = Ws.indexOf(o);
         n !== -1 && Ws.splice(n, 1);
-        for (let h = 0; h < Ws.length; h++) if (Rr.get(Ws[h]).priority <= e) {
+        for (let h = 0; h < Ws.length; h++) if (Nr.get(Ws[h]).priority <= e) {
           Ws.splice(h, 0, o);
           return;
         }
@@ -654,8 +654,8 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
       return;
     }
     throw new TypeError("not a valid backend");
-  }, zm = async (o) => {
-    let t = Rr.get(o);
+  }, Gm = async (o) => {
+    let t = Nr.get(o);
     if (!t) return "backend not found.";
     if (t.initialized) return t.backend;
     if (t.aborted) return t.error;
@@ -669,87 +669,87 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
         delete t.initPromise;
       }
     }
-  }, fh = async (o) => {
+  }, wh = async (o) => {
     let t = o.executionProviders || [], e = t.map((c) => typeof c == "string" ? c : c.name), r = e.length === 0 ? Ws : e, n, h = [], w = /* @__PURE__ */ new Set();
     for (let c of r) {
-      let m = await zm(c);
-      typeof m == "string" ? h.push({ name: c, err: m }) : (n || (n = m), n === m && w.add(c));
+      let _ = await Gm(c);
+      typeof _ == "string" ? h.push({ name: c, err: _ }) : (n || (n = _), n === _ && w.add(c));
     }
     if (!n) throw new Error(`no available backend found. ERR: ${h.map((c) => `[${c.name}] ${c.err}`).join(", ")}`);
-    for (let { name: c, err: m } of h) e.includes(c) && console.warn(`removing requested execution provider "${c}" from session options because it is not available: ${m}`);
+    for (let { name: c, err: _ } of h) e.includes(c) && console.warn(`removing requested execution provider "${c}" from session options because it is not available: ${_}`);
     let u = t.filter((c) => w.has(typeof c == "string" ? c : c.name));
-    return [n, new Proxy(o, { get: (c, m) => m === "executionProviders" ? u : Reflect.get(c, m) })];
+    return [n, new Proxy(o, { get: (c, _) => _ === "executionProviders" ? u : Reflect.get(c, _) })];
   };
-}), Af = ft(() => {
-  gh();
-}), Mh, Sf = ft(() => {
-  Mh = "1.22.0-dev.20250409-89f8206ba4";
-}), xa, us, wh = ft(() => {
-  Sf(), xa = "warning", us = { wasm: {}, webgl: {}, webgpu: {}, versions: { common: Mh }, set logLevel(o) {
+}), If = ft(() => {
+  Ph();
+}), Th, kf = ft(() => {
+  Th = "1.22.0-dev.20250409-89f8206ba4";
+}), Aa, ms, Eh = ft(() => {
+  kf(), Aa = "warning", ms = { wasm: {}, webgl: {}, webgpu: {}, versions: { common: Th }, set logLevel(o) {
     if (o !== void 0) {
       if (typeof o != "string" || ["verbose", "info", "warning", "error", "fatal"].indexOf(o) === -1) throw new Error(`Unsupported logging level: ${o}`);
-      xa = o;
+      Aa = o;
     }
   }, get logLevel() {
-    return xa;
-  } }, Object.defineProperty(us, "logLevel", { enumerable: !0 });
-}), Ft, Lf = ft(() => {
-  wh(), Ft = us;
-}), Ph, Th, Df = ft(() => {
-  Ph = (o, t) => {
+    return Aa;
+  } }, Object.defineProperty(ms, "logLevel", { enumerable: !0 });
+}), Ft, Of = ft(() => {
+  Eh(), Ft = ms;
+}), bh, yh, jf = ft(() => {
+  bh = (o, t) => {
     let e = typeof document < "u" ? document.createElement("canvas") : new OffscreenCanvas(1, 1);
     e.width = o.dims[3], e.height = o.dims[2];
     let r = e.getContext("2d");
     if (r != null) {
       let n, h;
       t?.tensorLayout !== void 0 && t.tensorLayout === "NHWC" ? (n = o.dims[2], h = o.dims[3]) : (n = o.dims[3], h = o.dims[2]);
-      let w = t?.format !== void 0 ? t.format : "RGB", u = t?.norm, c, m;
-      u === void 0 || u.mean === void 0 ? c = [255, 255, 255, 255] : typeof u.mean == "number" ? c = [u.mean, u.mean, u.mean, u.mean] : (c = [u.mean[0], u.mean[1], u.mean[2], 0], u.mean[3] !== void 0 && (c[3] = u.mean[3])), u === void 0 || u.bias === void 0 ? m = [0, 0, 0, 0] : typeof u.bias == "number" ? m = [u.bias, u.bias, u.bias, u.bias] : (m = [u.bias[0], u.bias[1], u.bias[2], 0], u.bias[3] !== void 0 && (m[3] = u.bias[3]));
+      let w = t?.format !== void 0 ? t.format : "RGB", u = t?.norm, c, _;
+      u === void 0 || u.mean === void 0 ? c = [255, 255, 255, 255] : typeof u.mean == "number" ? c = [u.mean, u.mean, u.mean, u.mean] : (c = [u.mean[0], u.mean[1], u.mean[2], 0], u.mean[3] !== void 0 && (c[3] = u.mean[3])), u === void 0 || u.bias === void 0 ? _ = [0, 0, 0, 0] : typeof u.bias == "number" ? _ = [u.bias, u.bias, u.bias, u.bias] : (_ = [u.bias[0], u.bias[1], u.bias[2], 0], u.bias[3] !== void 0 && (_[3] = u.bias[3]));
       let p = h * n, d = 0, a = p, y = p * 2, T = -1;
       w === "RGBA" ? (d = 0, a = p, y = p * 2, T = p * 3) : w === "RGB" ? (d = 0, a = p, y = p * 2) : w === "RBG" && (d = 0, y = p, a = p * 2);
       for (let A = 0; A < h; A++) for (let K = 0; K < n; K++) {
-        let v = (o.data[d++] - m[0]) * c[0], x = (o.data[a++] - m[1]) * c[1], L = (o.data[y++] - m[2]) * c[2], b = T === -1 ? 255 : (o.data[T++] - m[3]) * c[3];
+        let v = (o.data[d++] - _[0]) * c[0], x = (o.data[a++] - _[1]) * c[1], L = (o.data[y++] - _[2]) * c[2], b = T === -1 ? 255 : (o.data[T++] - _[3]) * c[3];
         r.fillStyle = "rgba(" + v + "," + x + "," + L + "," + b + ")", r.fillRect(K, A, 1, 1);
       }
       if ("toDataURL" in e) return e.toDataURL();
       throw new Error("toDataURL is not supported");
     } else throw new Error("Can not access image data");
-  }, Th = (o, t) => {
+  }, yh = (o, t) => {
     let e = typeof document < "u" ? document.createElement("canvas").getContext("2d") : new OffscreenCanvas(1, 1).getContext("2d"), r;
     if (e != null) {
       let n, h, w;
       t?.tensorLayout !== void 0 && t.tensorLayout === "NHWC" ? (n = o.dims[2], h = o.dims[1], w = o.dims[3]) : (n = o.dims[3], h = o.dims[2], w = o.dims[1]);
-      let u = t !== void 0 && t.format !== void 0 ? t.format : "RGB", c = t?.norm, m, p;
-      c === void 0 || c.mean === void 0 ? m = [255, 255, 255, 255] : typeof c.mean == "number" ? m = [c.mean, c.mean, c.mean, c.mean] : (m = [c.mean[0], c.mean[1], c.mean[2], 255], c.mean[3] !== void 0 && (m[3] = c.mean[3])), c === void 0 || c.bias === void 0 ? p = [0, 0, 0, 0] : typeof c.bias == "number" ? p = [c.bias, c.bias, c.bias, c.bias] : (p = [c.bias[0], c.bias[1], c.bias[2], 0], c.bias[3] !== void 0 && (p[3] = c.bias[3]));
+      let u = t !== void 0 && t.format !== void 0 ? t.format : "RGB", c = t?.norm, _, p;
+      c === void 0 || c.mean === void 0 ? _ = [255, 255, 255, 255] : typeof c.mean == "number" ? _ = [c.mean, c.mean, c.mean, c.mean] : (_ = [c.mean[0], c.mean[1], c.mean[2], 255], c.mean[3] !== void 0 && (_[3] = c.mean[3])), c === void 0 || c.bias === void 0 ? p = [0, 0, 0, 0] : typeof c.bias == "number" ? p = [c.bias, c.bias, c.bias, c.bias] : (p = [c.bias[0], c.bias[1], c.bias[2], 0], c.bias[3] !== void 0 && (p[3] = c.bias[3]));
       let d = h * n;
       if (t !== void 0 && (t.format !== void 0 && w === 4 && t.format !== "RGBA" || w === 3 && t.format !== "RGB" && t.format !== "BGR")) throw new Error("Tensor format doesn't match input tensor dims");
       let a = 4, y = 0, T = 1, A = 2, K = 3, v = 0, x = d, L = d * 2, b = -1;
       u === "RGBA" ? (v = 0, x = d, L = d * 2, b = d * 3) : u === "RGB" ? (v = 0, x = d, L = d * 2) : u === "RBG" && (v = 0, L = d, x = d * 2), r = e.createImageData(n, h);
-      for (let P = 0; P < h * n; y += a, T += a, A += a, K += a, P++) r.data[y] = (o.data[v++] - p[0]) * m[0], r.data[T] = (o.data[x++] - p[1]) * m[1], r.data[A] = (o.data[L++] - p[2]) * m[2], r.data[K] = b === -1 ? 255 : (o.data[b++] - p[3]) * m[3];
+      for (let P = 0; P < h * n; y += a, T += a, A += a, K += a, P++) r.data[y] = (o.data[v++] - p[0]) * _[0], r.data[T] = (o.data[x++] - p[1]) * _[1], r.data[A] = (o.data[L++] - p[2]) * _[2], r.data[K] = b === -1 ? 255 : (o.data[b++] - p[3]) * _[3];
     } else throw new Error("Can not access image data");
     return r;
   };
-}), Mo, Eh, bh, yh, vh, xh, If = ft(() => {
-  ei(), Mo = (o, t) => {
+}), wo, vh, xh, Ch, Fh, Ah, Bf = ft(() => {
+  ai(), wo = (o, t) => {
     if (o === void 0) throw new Error("Image buffer must be defined");
     if (t.height === void 0 || t.width === void 0) throw new Error("Image height and width must be defined");
     if (t.tensorLayout === "NHWC") throw new Error("NHWC Tensor layout is not supported yet");
     let { height: e, width: r } = t, n = t.norm ?? { mean: 255, bias: 0 }, h, w;
     typeof n.mean == "number" ? h = [n.mean, n.mean, n.mean, n.mean] : h = [n.mean[0], n.mean[1], n.mean[2], n.mean[3] ?? 255], typeof n.bias == "number" ? w = [n.bias, n.bias, n.bias, n.bias] : w = [n.bias[0], n.bias[1], n.bias[2], n.bias[3] ?? 0];
-    let u = t.format !== void 0 ? t.format : "RGBA", c = t.tensorFormat !== void 0 && t.tensorFormat !== void 0 ? t.tensorFormat : "RGB", m = e * r, p = c === "RGBA" ? new Float32Array(m * 4) : new Float32Array(m * 3), d = 4, a = 0, y = 1, T = 2, A = 3, K = 0, v = m, x = m * 2, L = -1;
-    u === "RGB" && (d = 3, a = 0, y = 1, T = 2, A = -1), c === "RGBA" ? L = m * 3 : c === "RBG" ? (K = 0, x = m, v = m * 2) : c === "BGR" && (x = 0, v = m, K = m * 2);
-    for (let b = 0; b < m; b++, a += d, T += d, y += d, A += d) p[K++] = (o[a] + w[0]) / h[0], p[v++] = (o[y] + w[1]) / h[1], p[x++] = (o[T] + w[2]) / h[2], L !== -1 && A !== -1 && (p[L++] = (o[A] + w[3]) / h[3]);
-    return c === "RGBA" ? new cs("float32", p, [1, 4, e, r]) : new cs("float32", p, [1, 3, e, r]);
-  }, Eh = async (o, t) => {
+    let u = t.format !== void 0 ? t.format : "RGBA", c = t.tensorFormat !== void 0 && t.tensorFormat !== void 0 ? t.tensorFormat : "RGB", _ = e * r, p = c === "RGBA" ? new Float32Array(_ * 4) : new Float32Array(_ * 3), d = 4, a = 0, y = 1, T = 2, A = 3, K = 0, v = _, x = _ * 2, L = -1;
+    u === "RGB" && (d = 3, a = 0, y = 1, T = 2, A = -1), c === "RGBA" ? L = _ * 3 : c === "RBG" ? (K = 0, x = _, v = _ * 2) : c === "BGR" && (x = 0, v = _, K = _ * 2);
+    for (let b = 0; b < _; b++, a += d, T += d, y += d, A += d) p[K++] = (o[a] + w[0]) / h[0], p[v++] = (o[y] + w[1]) / h[1], p[x++] = (o[T] + w[2]) / h[2], L !== -1 && A !== -1 && (p[L++] = (o[A] + w[3]) / h[3]);
+    return c === "RGBA" ? new us("float32", p, [1, 4, e, r]) : new us("float32", p, [1, 3, e, r]);
+  }, vh = async (o, t) => {
     let e = typeof HTMLImageElement < "u" && o instanceof HTMLImageElement, r = typeof ImageData < "u" && o instanceof ImageData, n = typeof ImageBitmap < "u" && o instanceof ImageBitmap, h = typeof o == "string", w, u = t ?? {}, c = () => {
       if (typeof document < "u") return document.createElement("canvas");
       if (typeof OffscreenCanvas < "u") return new OffscreenCanvas(1, 1);
       throw new Error("Canvas is not supported");
-    }, m = (p) => typeof HTMLCanvasElement < "u" && p instanceof HTMLCanvasElement || p instanceof OffscreenCanvas ? p.getContext("2d") : null;
+    }, _ = (p) => typeof HTMLCanvasElement < "u" && p instanceof HTMLCanvasElement || p instanceof OffscreenCanvas ? p.getContext("2d") : null;
     if (e) {
       let p = c();
       p.width = o.width, p.height = o.height;
-      let d = m(p);
+      let d = _(p);
       if (d != null) {
         let a = o.height, y = o.width;
         if (t !== void 0 && t.resizedHeight !== void 0 && t.resizedWidth !== void 0 && (a = t.resizedHeight, y = t.resizedWidth), t !== void 0) {
@@ -763,7 +763,7 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
       if (t !== void 0 && t.resizedWidth !== void 0 && t.resizedHeight !== void 0 ? (p = t.resizedHeight, d = t.resizedWidth) : (p = o.height, d = o.width), t !== void 0 && (u = t), u.format = "RGBA", u.height = p, u.width = d, t !== void 0) {
         let a = c();
         a.width = d, a.height = p;
-        let y = m(a);
+        let y = _(a);
         if (y != null) y.putImageData(o, 0, 0), w = y.getImageData(0, 0, d, p).data;
         else throw new Error("Can not access image data");
       } else w = o.data;
@@ -771,46 +771,46 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
       if (t === void 0) throw new Error("Please provide image config with format for Imagebitmap");
       let p = c();
       p.width = o.width, p.height = o.height;
-      let d = m(p);
+      let d = _(p);
       if (d != null) {
         let a = o.height, y = o.width;
-        return d.drawImage(o, 0, 0, y, a), w = d.getImageData(0, 0, y, a).data, u.height = a, u.width = y, Mo(w, u);
+        return d.drawImage(o, 0, 0, y, a), w = d.getImageData(0, 0, y, a).data, u.height = a, u.width = y, wo(w, u);
       } else throw new Error("Can not access image data");
     } else {
       if (h) return new Promise((p, d) => {
-        let a = c(), y = m(a);
+        let a = c(), y = _(a);
         if (!o || !y) return d();
         let T = new Image();
         T.crossOrigin = "Anonymous", T.src = o, T.onload = () => {
           a.width = T.width, a.height = T.height, y.drawImage(T, 0, 0, a.width, a.height);
           let A = y.getImageData(0, 0, a.width, a.height);
-          u.height = a.height, u.width = a.width, p(Mo(A.data, u));
+          u.height = a.height, u.width = a.width, p(wo(A.data, u));
         };
       });
       throw new Error("Input data provided is not supported - aborted tensor creation");
     }
-    if (w !== void 0) return Mo(w, u);
+    if (w !== void 0) return wo(w, u);
     throw new Error("Input data provided is not supported - aborted tensor creation");
-  }, bh = (o, t) => {
+  }, xh = (o, t) => {
     let { width: e, height: r, download: n, dispose: h } = t, w = [1, r, e, 4];
-    return new cs({ location: "texture", type: "float32", texture: o, dims: w, download: n, dispose: h });
-  }, yh = (o, t) => {
+    return new us({ location: "texture", type: "float32", texture: o, dims: w, download: n, dispose: h });
+  }, Ch = (o, t) => {
     let { dataType: e, dims: r, download: n, dispose: h } = t;
-    return new cs({ location: "gpu-buffer", type: e ?? "float32", gpuBuffer: o, dims: r, download: n, dispose: h });
-  }, vh = (o, t) => {
+    return new us({ location: "gpu-buffer", type: e ?? "float32", gpuBuffer: o, dims: r, download: n, dispose: h });
+  }, Fh = (o, t) => {
     let { dataType: e, dims: r, download: n, dispose: h } = t;
-    return new cs({ location: "ml-tensor", type: e ?? "float32", mlTensor: o, dims: r, download: n, dispose: h });
-  }, xh = (o, t, e) => new cs({ location: "cpu-pinned", type: o, data: t, dims: e ?? [t.length] });
-}), cr, Wr, Ca, Ch, kf = ft(() => {
-  cr = /* @__PURE__ */ new Map([["float32", Float32Array], ["uint8", Uint8Array], ["int8", Int8Array], ["uint16", Uint16Array], ["int16", Int16Array], ["int32", Int32Array], ["bool", Uint8Array], ["float64", Float64Array], ["uint32", Uint32Array], ["int4", Uint8Array], ["uint4", Uint8Array]]), Wr = /* @__PURE__ */ new Map([[Float32Array, "float32"], [Uint8Array, "uint8"], [Int8Array, "int8"], [Uint16Array, "uint16"], [Int16Array, "int16"], [Int32Array, "int32"], [Float64Array, "float64"], [Uint32Array, "uint32"]]), Ca = !1, Ch = () => {
-    if (!Ca) {
-      Ca = !0;
+    return new us({ location: "ml-tensor", type: e ?? "float32", mlTensor: o, dims: r, download: n, dispose: h });
+  }, Ah = (o, t, e) => new us({ location: "cpu-pinned", type: o, data: t, dims: e ?? [t.length] });
+}), dr, Gr, Sa, Sh, Rf = ft(() => {
+  dr = /* @__PURE__ */ new Map([["float32", Float32Array], ["uint8", Uint8Array], ["int8", Int8Array], ["uint16", Uint16Array], ["int16", Int16Array], ["int32", Int32Array], ["bool", Uint8Array], ["float64", Float64Array], ["uint32", Uint32Array], ["int4", Uint8Array], ["uint4", Uint8Array]]), Gr = /* @__PURE__ */ new Map([[Float32Array, "float32"], [Uint8Array, "uint8"], [Int8Array, "int8"], [Uint16Array, "uint16"], [Int16Array, "int16"], [Int32Array, "int32"], [Float64Array, "float64"], [Uint32Array, "uint32"]]), Sa = !1, Sh = () => {
+    if (!Sa) {
+      Sa = !0;
       let o = typeof BigInt64Array < "u" && BigInt64Array.from, t = typeof BigUint64Array < "u" && BigUint64Array.from, e = globalThis.Float16Array, r = typeof e < "u" && e.from;
-      o && (cr.set("int64", BigInt64Array), Wr.set(BigInt64Array, "int64")), t && (cr.set("uint64", BigUint64Array), Wr.set(BigUint64Array, "uint64")), r ? (cr.set("float16", e), Wr.set(e, "float16")) : cr.set("float16", Uint16Array);
+      o && (dr.set("int64", BigInt64Array), Gr.set(BigInt64Array, "int64")), t && (dr.set("uint64", BigUint64Array), Gr.set(BigUint64Array, "uint64")), r ? (dr.set("float16", e), Gr.set(e, "float16")) : dr.set("float16", Uint16Array);
     }
   };
-}), Fh, Ah, Of = ft(() => {
-  ei(), Fh = (o) => {
+}), Lh, Dh, Nf = ft(() => {
+  ai(), Lh = (o) => {
     let t = 1;
     for (let e = 0; e < o.length; e++) {
       let r = o[e];
@@ -819,30 +819,30 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
       t *= r;
     }
     return t;
-  }, Ah = (o, t) => {
+  }, Dh = (o, t) => {
     switch (o.location) {
       case "cpu":
-        return new cs(o.type, o.data, t);
+        return new us(o.type, o.data, t);
       case "cpu-pinned":
-        return new cs({ location: "cpu-pinned", data: o.data, type: o.type, dims: t });
+        return new us({ location: "cpu-pinned", data: o.data, type: o.type, dims: t });
       case "texture":
-        return new cs({ location: "texture", texture: o.texture, type: o.type, dims: t });
+        return new us({ location: "texture", texture: o.texture, type: o.type, dims: t });
       case "gpu-buffer":
-        return new cs({ location: "gpu-buffer", gpuBuffer: o.gpuBuffer, type: o.type, dims: t });
+        return new us({ location: "gpu-buffer", gpuBuffer: o.gpuBuffer, type: o.type, dims: t });
       case "ml-tensor":
-        return new cs({ location: "ml-tensor", mlTensor: o.mlTensor, type: o.type, dims: t });
+        return new us({ location: "ml-tensor", mlTensor: o.mlTensor, type: o.type, dims: t });
       default:
         throw new Error(`tensorReshape: tensor location ${o.location} is not supported`);
     }
   };
-}), cs, ei = ft(() => {
-  Df(), If(), kf(), Of(), cs = class {
+}), us, ai = ft(() => {
+  jf(), Bf(), Rf(), Nf(), us = class {
     constructor(o, t, e) {
-      Ch();
+      Sh();
       let r, n;
       if (typeof o == "object" && "location" in o) switch (this.dataLocation = o.location, r = o.type, n = o.dims, o.location) {
         case "cpu-pinned": {
-          let w = cr.get(r);
+          let w = dr.get(r);
           if (!w) throw new TypeError(`unsupported type "${r}" to create tensor from pinned buffer`);
           if (!(o.data instanceof w)) throw new TypeError(`buffer should be of type ${w.name}`);
           this.cpuData = o.data;
@@ -872,7 +872,7 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
           if (!Array.isArray(t)) throw new TypeError("A string tensor's data must be a string array.");
           w = t;
         } else {
-          let c = cr.get(o);
+          let c = dr.get(o);
           if (c === void 0) throw new TypeError(`Unsupported tensor type: ${o}.`);
           if (Array.isArray(t)) {
             if (o === "float16" && c === Uint16Array || o === "uint4" || o === "int4") throw new TypeError(`Creating a ${o} tensor from number array is not supported. Please use ${c.name} as data.`);
@@ -891,7 +891,7 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
           else throw new TypeError(`Invalid element type of data array: ${c}.`);
         } else if (o instanceof Uint8ClampedArray) r = "uint8", w = Uint8Array.from(o);
         else {
-          let c = Wr.get(o.constructor);
+          let c = Gr.get(o.constructor);
           if (c === void 0) throw new TypeError(`Unsupported type for tensor data: ${o.constructor}.`);
           r = c, w = o;
         }
@@ -899,30 +899,30 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
         else if (!Array.isArray(u)) throw new TypeError("A tensor's dims must be a number array");
         n = u, this.cpuData = w, this.dataLocation = "cpu";
       }
-      let h = Fh(n);
+      let h = Lh(n);
       if (this.cpuData && h !== this.cpuData.length && !((r === "uint4" || r === "int4") && Math.ceil(h / 2) === this.cpuData.length)) throw new Error(`Tensor's size(${h}) does not match data length(${this.cpuData.length}).`);
       this.type = r, this.dims = n, this.size = h;
     }
     static async fromImage(o, t) {
-      return Eh(o, t);
-    }
-    static fromTexture(o, t) {
-      return bh(o, t);
-    }
-    static fromGpuBuffer(o, t) {
-      return yh(o, t);
-    }
-    static fromMLTensor(o, t) {
       return vh(o, t);
     }
+    static fromTexture(o, t) {
+      return xh(o, t);
+    }
+    static fromGpuBuffer(o, t) {
+      return Ch(o, t);
+    }
+    static fromMLTensor(o, t) {
+      return Fh(o, t);
+    }
     static fromPinnedBuffer(o, t, e) {
-      return xh(o, t, e);
+      return Ah(o, t, e);
     }
     toDataURL(o) {
-      return Ph(this, o);
+      return bh(this, o);
     }
     toImageData(o) {
-      return Th(this, o);
+      return yh(this, o);
     }
     get data() {
       if (this.ensureValid(), !this.cpuData) throw new Error("The data is not on CPU. Use `getData()` to download GPU data to CPU, or use `texture` or `gpuBuffer` property to access the GPU data directly.");
@@ -974,36 +974,36 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
     }
     reshape(o) {
       if (this.ensureValid(), this.downloader || this.disposer) throw new Error("Cannot reshape a tensor that owns GPU resource.");
-      return Ah(this, o);
+      return Dh(this, o);
     }
   };
-}), Ts, Sh = ft(() => {
-  ei(), Ts = cs;
-}), Co, Fa, ur, _r, Lh = ft(() => {
-  wh(), Co = (o, t) => {
-    (typeof us.trace > "u" ? !us.wasm.trace : !us.trace) || console.timeStamp(`${o}::ORT::${t}`);
-  }, Fa = (o, t) => {
+}), Ts, Ih = ft(() => {
+  ai(), Ts = us;
+}), Fo, La, _r, mr, kh = ft(() => {
+  Eh(), Fo = (o, t) => {
+    (typeof ms.trace > "u" ? !ms.wasm.trace : !ms.trace) || console.timeStamp(`${o}::ORT::${t}`);
+  }, La = (o, t) => {
     let e = new Error().stack?.split(/\r\n|\r|\n/g) || [], r = !1;
     for (let n = 0; n < e.length; n++) {
       if (r && !e[n].includes("TRACE_FUNC")) {
         let h = `FUNC_${o}::${e[n].trim().split(" ")[1]}`;
-        t && (h += `::${t}`), Co("CPU", h);
+        t && (h += `::${t}`), Fo("CPU", h);
         return;
       }
       e[n].includes("TRACE_FUNC") && (r = !0);
     }
-  }, ur = (o) => {
-    (typeof us.trace > "u" ? !us.wasm.trace : !us.trace) || Fa("BEGIN", o);
   }, _r = (o) => {
-    (typeof us.trace > "u" ? !us.wasm.trace : !us.trace) || Fa("END", o);
+    (typeof ms.trace > "u" ? !ms.wasm.trace : !ms.trace) || La("BEGIN", o);
+  }, mr = (o) => {
+    (typeof ms.trace > "u" ? !ms.wasm.trace : !ms.trace) || La("END", o);
   };
-}), Dh, jf = ft(() => {
-  gh(), Sh(), Lh(), Dh = class Ih {
+}), Oh, zf = ft(() => {
+  Ph(), Ih(), kh(), Oh = class jh {
     constructor(t) {
       this.handler = t;
     }
     async run(t, e, r) {
-      ur();
+      _r();
       let n = {}, h = {};
       if (typeof t != "object" || t === null || t instanceof Ts || Array.isArray(t)) throw new TypeError("'feeds' must be an object that use input names as keys and OnnxValue as corresponding values.");
       let w = !0;
@@ -1013,39 +1013,39 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
         if (Array.isArray(e)) {
           if (e.length === 0) throw new TypeError("'fetches' cannot be an empty array.");
           w = !1;
-          for (let m of e) {
-            if (typeof m != "string") throw new TypeError("'fetches' must be a string array or an object.");
-            if (this.outputNames.indexOf(m) === -1) throw new RangeError(`'fetches' contains invalid output name: ${m}.`);
-            n[m] = null;
+          for (let _ of e) {
+            if (typeof _ != "string") throw new TypeError("'fetches' must be a string array or an object.");
+            if (this.outputNames.indexOf(_) === -1) throw new RangeError(`'fetches' contains invalid output name: ${_}.`);
+            n[_] = null;
           }
           if (typeof r == "object" && r !== null) h = r;
           else if (typeof r < "u") throw new TypeError("'options' must be an object.");
         } else {
-          let m = !1, p = Object.getOwnPropertyNames(e);
+          let _ = !1, p = Object.getOwnPropertyNames(e);
           for (let d of this.outputNames) if (p.indexOf(d) !== -1) {
             let a = e[d];
-            (a === null || a instanceof Ts) && (m = !0, w = !1, n[d] = a);
+            (a === null || a instanceof Ts) && (_ = !0, w = !1, n[d] = a);
           }
-          if (m) {
+          if (_) {
             if (typeof r == "object" && r !== null) h = r;
             else if (typeof r < "u") throw new TypeError("'options' must be an object.");
           } else h = e;
         }
       } else if (typeof e < "u") throw new TypeError("Unexpected argument[1]: must be 'fetches' or 'options'.");
-      for (let m of this.inputNames) if (typeof t[m] > "u") throw new Error(`input '${m}' is missing in 'feeds'.`);
-      if (w) for (let m of this.outputNames) n[m] = null;
+      for (let _ of this.inputNames) if (typeof t[_] > "u") throw new Error(`input '${_}' is missing in 'feeds'.`);
+      if (w) for (let _ of this.outputNames) n[_] = null;
       let u = await this.handler.run(t, n, h), c = {};
-      for (let m in u) if (Object.hasOwnProperty.call(u, m)) {
-        let p = u[m];
-        p instanceof Ts ? c[m] = p : c[m] = new Ts(p.type, p.data, p.dims);
+      for (let _ in u) if (Object.hasOwnProperty.call(u, _)) {
+        let p = u[_];
+        p instanceof Ts ? c[_] = p : c[_] = new Ts(p.type, p.data, p.dims);
       }
-      return _r(), c;
+      return mr(), c;
     }
     async release() {
       return this.handler.dispose();
     }
     static async create(t, e, r, n) {
-      ur();
+      _r();
       let h, w = {};
       if (typeof t == "string") {
         if (h = t, typeof e == "object" && e !== null) w = e;
@@ -1068,8 +1068,8 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
         } else if (typeof e < "u") throw new TypeError("'options' must be an object.");
         h = new Uint8Array(p, d, a);
       } else throw new TypeError("Unexpected argument[0]: must be 'path' or 'buffer'.");
-      let [u, c] = await fh(w), m = await u.createInferenceSessionHandler(h, c);
-      return _r(), new Ih(m);
+      let [u, c] = await wh(w), _ = await u.createInferenceSessionHandler(h, c);
+      return mr(), new jh(_);
     }
     startProfiling() {
       this.handler.startProfiling();
@@ -1090,27 +1090,27 @@ var Za = Object.defineProperty, yf = Object.getOwnPropertyDescriptor, vf = Objec
       return this.handler.outputMetadata;
     }
   };
-}), ti, Bf = ft(() => {
-  jf(), ti = Dh;
-}), Rf = ft(() => {
-}), Nf = ft(() => {
-}), zf = ft(() => {
-}), Vf = ft(() => {
-}), kh = {};
-qa(kh, { InferenceSession: () => ti, TRACE: () => Co, TRACE_FUNC_BEGIN: () => ur, TRACE_FUNC_END: () => _r, Tensor: () => Ts, env: () => Ft, registerBackend: () => Kr });
-var Dr = ft(() => {
-  Af(), Lf(), Bf(), Sh(), Rf(), Nf(), Lh(), zf(), Vf();
-}), si = ft(() => {
-}), Oh = {};
-qa(Oh, { default: () => jh });
-var Aa, Sa, jh, Uf = ft(() => {
-  Kh(), Ir(), oi(), Aa = "ort-wasm-proxy-worker", Sa = globalThis.self?.name === Aa, Sa && (self.onmessage = (o) => {
+}), ii, Vf = ft(() => {
+  zf(), ii = Oh;
+}), Uf = ft(() => {
+}), Wf = ft(() => {
+}), Gf = ft(() => {
+}), $f = ft(() => {
+}), Bh = {};
+ni(Bh, { InferenceSession: () => ii, TRACE: () => Fo, TRACE_FUNC_BEGIN: () => _r, TRACE_FUNC_END: () => mr, Tensor: () => Ts, env: () => Ft, registerBackend: () => Hr });
+var Ir = ft(() => {
+  If(), Of(), Vf(), Ih(), Uf(), Wf(), kh(), Gf(), $f();
+}), li = ft(() => {
+}), Rh = {};
+ni(Rh, { default: () => Nh });
+var Da, Ia, Nh, Kf = ft(() => {
+  Xh(), kr(), di(), Da = "ort-wasm-proxy-worker", Ia = globalThis.self?.name === Da, Ia && (self.onmessage = (o) => {
     let { type: t, in: e } = o.data;
     try {
       switch (t) {
         case "init-wasm":
-          ni(e.wasm).then(() => {
-            di(e).then(() => {
+          ui(e.wasm).then(() => {
+            fi(e).then(() => {
               postMessage({ type: t });
             }, (r) => {
               postMessage({ type: t, err: r });
@@ -1121,7 +1121,7 @@ var Aa, Sa, jh, Uf = ft(() => {
           break;
         case "init-ep": {
           let { epName: r, env: n } = e;
-          ui(n, r).then(() => {
+          gi(n, r).then(() => {
             postMessage({ type: t });
           }, (h) => {
             postMessage({ type: t, err: h });
@@ -1129,13 +1129,13 @@ var Aa, Sa, jh, Uf = ft(() => {
           break;
         }
         case "copy-from": {
-          let { buffer: r } = e, n = Ao(r);
+          let { buffer: r } = e, n = So(r);
           postMessage({ type: t, out: n });
           break;
         }
         case "create": {
           let { model: r, options: n } = e;
-          _i(r, n).then((h) => {
+          Mi(r, n).then((h) => {
             postMessage({ type: t, out: h });
           }, (h) => {
             postMessage({ type: t, err: h });
@@ -1143,103 +1143,103 @@ var Aa, Sa, jh, Uf = ft(() => {
           break;
         }
         case "release":
-          mi(e), postMessage({ type: t });
+          wi(e), postMessage({ type: t });
           break;
         case "run": {
           let { sessionId: r, inputIndices: n, inputs: h, outputIndices: w, options: u } = e;
-          hi(r, n, h, w, new Array(w.length).fill(null), u).then((c) => {
-            c.some((m) => m[3] !== "cpu") ? postMessage({ type: t, err: "Proxy does not support non-cpu tensor location." }) : postMessage({ type: t, out: c }, fi([...h, ...c]));
+          Pi(r, n, h, w, new Array(w.length).fill(null), u).then((c) => {
+            c.some((_) => _[3] !== "cpu") ? postMessage({ type: t, err: "Proxy does not support non-cpu tensor location." }) : postMessage({ type: t, out: c }, Ei([...h, ...c]));
           }, (c) => {
             postMessage({ type: t, err: c });
           });
           break;
         }
         case "end-profiling":
-          pi(e), postMessage({ type: t });
+          Ti(e), postMessage({ type: t });
           break;
         default:
       }
     } catch (r) {
       postMessage({ type: t, err: r });
     }
-  }), jh = Sa ? null : (o) => new Worker(o ?? ls, { type: "module", name: Aa });
-}), La, Vm, Um, ls, ri, wo, Wm, Gm, Da, $m, Ia, Bh, ka, Rh, oi = ft(() => {
-  si(), La = typeof location > "u" ? void 0 : location.origin, Vm = import.meta.url > "file:" && import.meta.url < "file;", Um = () => {
+  }), Nh = Ia ? null : (o) => new Worker(o ?? ds, { type: "module", name: Da });
+}), ka, $m, Km, ds, ci, Po, Hm, Qm, Oa, Xm, ja, zh, Ba, Vh, di = ft(() => {
+  li(), ka = typeof location > "u" ? void 0 : location.origin, $m = import.meta.url > "file:" && import.meta.url < "file;", Km = () => {
     {
-      if (Vm) {
+      if ($m) {
         let o = URL;
-        return new URL(new o("ort.wasm.bundle.min.mjs", import.meta.url).href, La).href;
+        return new URL(new o("ort.wasm.bundle.min.mjs", import.meta.url).href, ka).href;
       }
       return import.meta.url;
     }
-  }, ls = Um(), ri = () => {
-    if (ls && !ls.startsWith("blob:")) return ls.substring(0, ls.lastIndexOf("/") + 1);
-  }, wo = (o, t) => {
+  }, ds = Km(), ci = () => {
+    if (ds && !ds.startsWith("blob:")) return ds.substring(0, ds.lastIndexOf("/") + 1);
+  }, Po = (o, t) => {
     try {
-      let e = t ?? ls;
-      return (e ? new URL(o, e) : new URL(o)).origin === La;
+      let e = t ?? ds;
+      return (e ? new URL(o, e) : new URL(o)).origin === ka;
     } catch {
       return !1;
     }
-  }, Wm = (o, t) => {
-    let e = t ?? ls;
+  }, Hm = (o, t) => {
+    let e = t ?? ds;
     try {
       return (e ? new URL(o, e) : new URL(o)).href;
     } catch {
       return;
     }
-  }, Gm = (o, t) => `${t ?? "./"}${o}`, Da = async (o) => {
+  }, Qm = (o, t) => `${t ?? "./"}${o}`, Oa = async (o) => {
     let t = await (await fetch(o, { credentials: "same-origin" })).blob();
     return URL.createObjectURL(t);
-  }, $m = async (o) => (await import(
+  }, Xm = async (o) => (await import(
     /*webpackIgnore:true*/
     o
-  )).default, Ia = (Uf(), ph(Oh)).default, Bh = async () => {
-    if (!ls) throw new Error("Failed to load proxy worker: cannot determine the script source URL.");
-    if (wo(ls)) return [void 0, Ia()];
-    let o = await Da(ls);
-    return [o, Ia(o)];
-  }, ka = void 0, Rh = async (o, t, e) => {
-    if (!o && !t && ka && ls && wo(ls)) return [void 0, ka];
+  )).default, ja = (Kf(), Mh(Rh)).default, zh = async () => {
+    if (!ds) throw new Error("Failed to load proxy worker: cannot determine the script source URL.");
+    if (Po(ds)) return [void 0, ja()];
+    let o = await Oa(ds);
+    return [o, ja(o)];
+  }, Ba = void 0, Vh = async (o, t, e) => {
+    if (!o && !t && Ba && ds && Po(ds)) return [void 0, Ba];
     {
-      let r = "ort-wasm-simd-threaded.mjs", n = o ?? Wm(r, t), h = e && n && !wo(n, t), w = h ? await Da(n) : n ?? Gm(r, t);
-      return [h ? w : void 0, await $m(w)];
+      let r = "ort-wasm-simd-threaded.mjs", n = o ?? Hm(r, t), h = e && n && !Po(n, t), w = h ? await Oa(n) : n ?? Qm(r, t);
+      return [h ? w : void 0, await Xm(w)];
     }
   };
-}), Oa, Po, Nr, ja, Km, Hm, Qm, ni, vt, Ir = ft(() => {
-  oi(), Po = !1, Nr = !1, ja = !1, Km = () => {
+}), Ra, To, zr, Na, Jm, Ym, Zm, ui, vt, kr = ft(() => {
+  di(), To = !1, zr = !1, Na = !1, Jm = () => {
     if (typeof SharedArrayBuffer > "u") return !1;
     try {
       return typeof MessageChannel < "u" && new MessageChannel().port1.postMessage(new SharedArrayBuffer(1)), WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 5, 4, 1, 3, 1, 1, 10, 11, 1, 9, 0, 65, 0, 254, 16, 2, 0, 26, 11]));
     } catch {
       return !1;
     }
-  }, Hm = () => {
+  }, Ym = () => {
     try {
       return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 30, 1, 28, 0, 65, 0, 253, 15, 253, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 253, 186, 1, 26, 11]));
     } catch {
       return !1;
     }
-  }, Qm = () => {
+  }, Zm = () => {
     try {
       return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 19, 1, 17, 0, 65, 1, 253, 15, 65, 2, 253, 15, 65, 3, 253, 15, 253, 147, 2, 11]));
     } catch {
       return !1;
     }
-  }, ni = async (o) => {
-    if (Po) return Promise.resolve();
-    if (Nr) throw new Error("multiple calls to 'initializeWebAssembly()' detected.");
-    if (ja) throw new Error("previous call to 'initializeWebAssembly()' failed.");
-    Nr = !0;
+  }, ui = async (o) => {
+    if (To) return Promise.resolve();
+    if (zr) throw new Error("multiple calls to 'initializeWebAssembly()' detected.");
+    if (Na) throw new Error("previous call to 'initializeWebAssembly()' failed.");
+    zr = !0;
     let t = o.initTimeout, e = o.numThreads;
     if (o.simd !== !1) {
       if (o.simd === "relaxed") {
-        if (!Qm()) throw new Error("Relaxed WebAssembly SIMD is not supported in the current environment.");
-      } else if (!Hm()) throw new Error("WebAssembly SIMD is not supported in the current environment.");
+        if (!Zm()) throw new Error("Relaxed WebAssembly SIMD is not supported in the current environment.");
+      } else if (!Ym()) throw new Error("WebAssembly SIMD is not supported in the current environment.");
     }
-    let r = Km();
+    let r = Jm();
     e > 1 && !r && (typeof self < "u" && !self.crossOriginIsolated && console.warn("env.wasm.numThreads is set to " + e + ", but this will not work unless you enable crossOriginIsolated mode. See https://web.dev/cross-origin-isolation-guide/ for more info."), console.warn("WebAssembly multi-threading is not supported in the current environment. Falling back to single-threading."), o.numThreads = e = 1);
-    let n = o.wasmPaths, h = typeof n == "string" ? n : void 0, w = n?.mjs, u = w?.href ?? w, c = n?.wasm, m = c?.href ?? c, p = o.wasmBinary, [d, a] = await Rh(u, h, e > 1), y = !1, T = [];
+    let n = o.wasmPaths, h = typeof n == "string" ? n : void 0, w = n?.mjs, u = w?.href ?? w, c = n?.wasm, _ = c?.href ?? c, p = o.wasmBinary, [d, a] = await Vh(u, h, e > 1), y = !1, T = [];
     if (t > 0 && T.push(new Promise((A) => {
       setTimeout(() => {
         y = !0, A();
@@ -1247,34 +1247,34 @@ var Aa, Sa, jh, Uf = ft(() => {
     })), T.push(new Promise((A, K) => {
       let v = { numThreads: e };
       if (p) v.wasmBinary = p;
-      else if (m || h) v.locateFile = (x) => m ?? h + x;
+      else if (_ || h) v.locateFile = (x) => _ ?? h + x;
       else if (u && u.indexOf("blob:") !== 0) v.locateFile = (x) => new URL(x, u).href;
       else if (d) {
-        let x = ri();
+        let x = ci();
         x && (v.locateFile = (L) => x + L);
       }
       a(v).then((x) => {
-        Nr = !1, Po = !0, Oa = x, A(), d && URL.revokeObjectURL(d);
+        zr = !1, To = !0, Ra = x, A(), d && URL.revokeObjectURL(d);
       }, (x) => {
-        Nr = !1, ja = !0, K(x);
+        zr = !1, Na = !0, K(x);
       });
     })), await Promise.race(T), y) throw new Error(`WebAssembly backend initializing failed due to timeout: ${t}ms`);
   }, vt = () => {
-    if (Po && Oa) return Oa;
+    if (To && Ra) return Ra;
     throw new Error("WebAssembly is not initialized yet.");
   };
-}), ws, Fo, bt, ai = ft(() => {
-  Ir(), ws = (o, t) => {
+}), Ps, Ao, bt, _i = ft(() => {
+  kr(), Ps = (o, t) => {
     let e = vt(), r = e.lengthBytesUTF8(o) + 1, n = e._malloc(r);
     return e.stringToUTF8(o, n, r), t.push(n), n;
-  }, Fo = (o, t, e, r) => {
+  }, Ao = (o, t, e, r) => {
     if (typeof o == "object" && o !== null) {
       if (e.has(o)) throw new Error("Circular reference in options");
       e.add(o);
     }
     Object.entries(o).forEach(([n, h]) => {
       let w = t ? t + n : n;
-      if (typeof h == "object") Fo(h, w + ".", e, r);
+      if (typeof h == "object") Ao(h, w + ".", e, r);
       else if (typeof h == "string" || typeof h == "number") r(w, h.toString());
       else if (typeof h == "boolean") r(w, h ? "1" : "0");
       else throw new Error(`Can't handle extra config type: ${typeof h}`);
@@ -1290,8 +1290,8 @@ var Aa, Sa, jh, Uf = ft(() => {
       t.stackRestore(e);
     }
   };
-}), Nh, Wf = ft(() => {
-  Ir(), ai(), Nh = (o) => {
+}), Uh, Hf = ft(() => {
+  kr(), _i(), Uh = (o) => {
     let t = vt(), e = 0, r = [], n = o || {};
     try {
       if (o?.logSeverityLevel === void 0) n.logSeverityLevel = 2;
@@ -1300,16 +1300,16 @@ var Aa, Sa, jh, Uf = ft(() => {
       else if (typeof o.logVerbosityLevel != "number" || !Number.isInteger(o.logVerbosityLevel)) throw new Error(`log verbosity level is not valid: ${o.logVerbosityLevel}`);
       o?.terminate === void 0 && (n.terminate = !1);
       let h = 0;
-      return o?.tag !== void 0 && (h = ws(o.tag, r)), e = t._OrtCreateRunOptions(n.logSeverityLevel, n.logVerbosityLevel, !!n.terminate, h), e === 0 && bt("Can't create run options."), o?.extra !== void 0 && Fo(o.extra, "", /* @__PURE__ */ new WeakSet(), (w, u) => {
-        let c = ws(w, r), m = ws(u, r);
-        t._OrtAddRunConfigEntry(e, c, m) !== 0 && bt(`Can't set a run config entry: ${w} - ${u}.`);
+      return o?.tag !== void 0 && (h = Ps(o.tag, r)), e = t._OrtCreateRunOptions(n.logSeverityLevel, n.logVerbosityLevel, !!n.terminate, h), e === 0 && bt("Can't create run options."), o?.extra !== void 0 && Ao(o.extra, "", /* @__PURE__ */ new WeakSet(), (w, u) => {
+        let c = Ps(w, r), _ = Ps(u, r);
+        t._OrtAddRunConfigEntry(e, c, _) !== 0 && bt(`Can't set a run config entry: ${w} - ${u}.`);
       }), [e, r];
     } catch (h) {
       throw e !== 0 && t._OrtReleaseRunOptions(e), r.forEach((w) => t._free(w)), h;
     }
   };
-}), Xm, Jm, Ym, zr, Zm, zh, Gf = ft(() => {
-  Ir(), ai(), Xm = (o) => {
+}), qm, eh, th, Vr, sh, Wh, Qf = ft(() => {
+  kr(), _i(), qm = (o) => {
     switch (o) {
       case "disabled":
         return 0;
@@ -1322,7 +1322,7 @@ var Aa, Sa, jh, Uf = ft(() => {
       default:
         throw new Error(`unsupported graph optimization level: ${o}`);
     }
-  }, Jm = (o) => {
+  }, eh = (o) => {
     switch (o) {
       case "sequential":
         return 0;
@@ -1331,21 +1331,21 @@ var Aa, Sa, jh, Uf = ft(() => {
       default:
         throw new Error(`unsupported execution mode: ${o}`);
     }
-  }, Ym = (o) => {
+  }, th = (o) => {
     o.extra || (o.extra = {}), o.extra.session || (o.extra.session = {});
     let t = o.extra.session;
     t.use_ort_model_bytes_directly || (t.use_ort_model_bytes_directly = "1"), o.executionProviders && o.executionProviders.some((e) => (typeof e == "string" ? e : e.name) === "webgpu") && (o.enableMemPattern = !1);
-  }, zr = (o, t, e, r) => {
-    let n = ws(t, r), h = ws(e, r);
+  }, Vr = (o, t, e, r) => {
+    let n = Ps(t, r), h = Ps(e, r);
     vt()._OrtAddSessionConfigEntry(o, n, h) !== 0 && bt(`Can't set a session config entry: ${t} - ${e}.`);
-  }, Zm = async (o, t, e) => {
+  }, sh = async (o, t, e) => {
     for (let r of t) {
       let n = typeof r == "string" ? r : r.name, h = [];
       switch (n) {
         case "webnn":
           if (n = "WEBNN", typeof r != "string") {
             let p = r?.deviceType;
-            p && zr(o, "deviceType", p, e);
+            p && Vr(o, "deviceType", p, e);
           }
           break;
         case "webgpu":
@@ -1353,7 +1353,7 @@ var Aa, Sa, jh, Uf = ft(() => {
             let p = r;
             if (p?.preferredLayout) {
               if (p.preferredLayout !== "NCHW" && p.preferredLayout !== "NHWC") throw new Error(`preferredLayout must be either 'NCHW' or 'NHWC': ${p.preferredLayout}`);
-              zr(o, "preferredLayout", p.preferredLayout, e);
+              Vr(o, "preferredLayout", p.preferredLayout, e);
             }
           }
           break;
@@ -1363,41 +1363,41 @@ var Aa, Sa, jh, Uf = ft(() => {
         default:
           throw new Error(`not supported execution provider: ${n}`);
       }
-      let w = ws(n, e), u = h.length, c = 0, m = 0;
+      let w = Ps(n, e), u = h.length, c = 0, _ = 0;
       if (u > 0) {
-        c = vt()._malloc(u * vt().PTR_SIZE), e.push(c), m = vt()._malloc(u * vt().PTR_SIZE), e.push(m);
-        for (let p = 0; p < u; p++) vt().setValue(c + p * vt().PTR_SIZE, h[p][0], "*"), vt().setValue(m + p * vt().PTR_SIZE, h[p][1], "*");
+        c = vt()._malloc(u * vt().PTR_SIZE), e.push(c), _ = vt()._malloc(u * vt().PTR_SIZE), e.push(_);
+        for (let p = 0; p < u; p++) vt().setValue(c + p * vt().PTR_SIZE, h[p][0], "*"), vt().setValue(_ + p * vt().PTR_SIZE, h[p][1], "*");
       }
-      await vt()._OrtAppendExecutionProvider(o, w, c, m, u) !== 0 && bt(`Can't append execution provider: ${n}.`);
+      await vt()._OrtAppendExecutionProvider(o, w, c, _, u) !== 0 && bt(`Can't append execution provider: ${n}.`);
     }
-  }, zh = async (o) => {
+  }, Wh = async (o) => {
     let t = vt(), e = 0, r = [], n = o || {};
-    Ym(n);
+    th(n);
     try {
-      let h = Xm(n.graphOptimizationLevel ?? "all"), w = Jm(n.executionMode ?? "sequential"), u = typeof n.logId == "string" ? ws(n.logId, r) : 0, c = n.logSeverityLevel ?? 2;
+      let h = qm(n.graphOptimizationLevel ?? "all"), w = eh(n.executionMode ?? "sequential"), u = typeof n.logId == "string" ? Ps(n.logId, r) : 0, c = n.logSeverityLevel ?? 2;
       if (!Number.isInteger(c) || c < 0 || c > 4) throw new Error(`log serverity level is not valid: ${c}`);
-      let m = n.logVerbosityLevel ?? 0;
-      if (!Number.isInteger(m) || m < 0 || m > 4) throw new Error(`log verbosity level is not valid: ${m}`);
-      let p = typeof n.optimizedModelFilePath == "string" ? ws(n.optimizedModelFilePath, r) : 0;
-      if (e = t._OrtCreateSessionOptions(h, !!n.enableCpuMemArena, !!n.enableMemPattern, w, !!n.enableProfiling, 0, u, c, m, p), e === 0 && bt("Can't create session options."), n.executionProviders && await Zm(e, n.executionProviders, r), n.enableGraphCapture !== void 0) {
+      let _ = n.logVerbosityLevel ?? 0;
+      if (!Number.isInteger(_) || _ < 0 || _ > 4) throw new Error(`log verbosity level is not valid: ${_}`);
+      let p = typeof n.optimizedModelFilePath == "string" ? Ps(n.optimizedModelFilePath, r) : 0;
+      if (e = t._OrtCreateSessionOptions(h, !!n.enableCpuMemArena, !!n.enableMemPattern, w, !!n.enableProfiling, 0, u, c, _, p), e === 0 && bt("Can't create session options."), n.executionProviders && await sh(e, n.executionProviders, r), n.enableGraphCapture !== void 0) {
         if (typeof n.enableGraphCapture != "boolean") throw new Error(`enableGraphCapture must be a boolean value: ${n.enableGraphCapture}`);
-        zr(e, "enableGraphCapture", n.enableGraphCapture.toString(), r);
+        Vr(e, "enableGraphCapture", n.enableGraphCapture.toString(), r);
       }
       if (n.freeDimensionOverrides) for (let [d, a] of Object.entries(n.freeDimensionOverrides)) {
         if (typeof d != "string") throw new Error(`free dimension override name must be a string: ${d}`);
         if (typeof a != "number" || !Number.isInteger(a) || a < 0) throw new Error(`free dimension override value must be a non-negative integer: ${a}`);
-        let y = ws(d, r);
+        let y = Ps(d, r);
         t._OrtAddFreeDimensionOverride(e, y, a) !== 0 && bt(`Can't set a free dimension override: ${d} - ${a}.`);
       }
-      return n.extra !== void 0 && Fo(n.extra, "", /* @__PURE__ */ new WeakSet(), (d, a) => {
-        zr(e, d, a, r);
+      return n.extra !== void 0 && Ao(n.extra, "", /* @__PURE__ */ new WeakSet(), (d, a) => {
+        Vr(e, d, a, r);
       }), [e, r];
     } catch (h) {
       throw e !== 0 && t._OrtReleaseSessionOptions(e) !== 0 && bt("Can't release session options."), r.forEach((w) => t._free(w)), h;
     }
   };
-}), Cr, vo, Fr, Vh, Uh, ii, li, Wh, Gh = ft(() => {
-  Cr = (o) => {
+}), Fr, xo, Ar, Gh, $h, mi, hi, Kh, Hh = ft(() => {
+  Fr = (o) => {
     switch (o) {
       case "int8":
         return 3;
@@ -1432,7 +1432,7 @@ var Aa, Sa, jh, Uf = ft(() => {
       default:
         throw new Error(`unsupported data type: ${o}`);
     }
-  }, vo = (o) => {
+  }, xo = (o) => {
     switch (o) {
       case 3:
         return "int8";
@@ -1467,10 +1467,10 @@ var Aa, Sa, jh, Uf = ft(() => {
       default:
         throw new Error(`unsupported data type: ${o}`);
     }
-  }, Fr = (o, t) => {
+  }, Ar = (o, t) => {
     let e = [-1, 4, 1, 1, 2, 2, 4, 8, -1, 1, 2, 8, 4, 8, -1, -1, -1, -1, -1, -1, -1, 0.5, 0.5][o], r = typeof t == "number" ? t : t.reduce((n, h) => n * h, 1);
     return e > 0 ? Math.ceil(r * e) : void 0;
-  }, Vh = (o) => {
+  }, Gh = (o) => {
     switch (o) {
       case "float16":
         return typeof Float16Array < "u" && Float16Array.from ? Float16Array : Uint16Array;
@@ -1499,7 +1499,7 @@ var Aa, Sa, jh, Uf = ft(() => {
       default:
         throw new Error(`unsupported type: ${o}`);
     }
-  }, Uh = (o) => {
+  }, $h = (o) => {
     switch (o) {
       case "verbose":
         return 0;
@@ -1514,7 +1514,7 @@ var Aa, Sa, jh, Uf = ft(() => {
       default:
         throw new Error(`unsupported logging level: ${o}`);
     }
-  }, ii = (o) => o === "float32" || o === "float16" || o === "int32" || o === "int64" || o === "uint32" || o === "uint8" || o === "bool" || o === "uint4" || o === "int4", li = (o) => o === "float32" || o === "float16" || o === "int32" || o === "int64" || o === "uint32" || o === "uint64" || o === "int8" || o === "uint8" || o === "bool" || o === "uint4" || o === "int4", Wh = (o) => {
+  }, mi = (o) => o === "float32" || o === "float16" || o === "int32" || o === "int64" || o === "uint32" || o === "uint8" || o === "bool" || o === "uint4" || o === "int4", hi = (o) => o === "float32" || o === "float16" || o === "int32" || o === "int64" || o === "uint32" || o === "uint64" || o === "int8" || o === "uint8" || o === "bool" || o === "uint4" || o === "int4", Kh = (o) => {
     switch (o) {
       case "none":
         return 0;
@@ -1532,8 +1532,8 @@ var Aa, Sa, jh, Uf = ft(() => {
         throw new Error(`unsupported data location: ${o}`);
     }
   };
-}), ci, $h = ft(() => {
-  si(), ci = async (o) => {
+}), pi, Qh = ft(() => {
+  li(), pi = async (o) => {
     if (typeof o == "string") {
       let t = await fetch(o);
       if (!t.ok) throw new Error(`failed to load external data file: ${o}`);
@@ -1554,21 +1554,21 @@ var Aa, Sa, jh, Uf = ft(() => {
         for (; ; ) {
           let { done: u, value: c } = await n.read();
           if (u) break;
-          let m = c.byteLength;
-          new Uint8Array(h, w, m).set(c), w += m;
+          let _ = c.byteLength;
+          new Uint8Array(h, w, _).set(c), w += _;
         }
         return new Uint8Array(h, 0, r);
       }
     } else return o instanceof Blob ? new Uint8Array(await o.arrayBuffer()) : o instanceof Uint8Array ? o : new Uint8Array(o);
   };
-}), qm, di, ui, nr, eh, Ba, Ao, _i, mi, Ra, hi, pi, fi, Kh = ft(() => {
-  Wf(), Gf(), Gh(), Ir(), ai(), $h(), qm = (o, t) => {
+}), rh, fi, gi, ar, oh, za, So, Mi, wi, Va, Pi, Ti, Ei, Xh = ft(() => {
+  Hf(), Qf(), Hh(), kr(), _i(), Qh(), rh = (o, t) => {
     vt()._OrtInit(o, t) !== 0 && bt("Can't initialize onnxruntime.");
-  }, di = async (o) => {
-    qm(o.wasm.numThreads, Uh(o.logLevel));
-  }, ui = async (o, t) => {
+  }, fi = async (o) => {
+    rh(o.wasm.numThreads, $h(o.logLevel));
+  }, gi = async (o, t) => {
     vt().asyncInit?.();
-  }, nr = /* @__PURE__ */ new Map(), eh = (o) => {
+  }, ar = /* @__PURE__ */ new Map(), oh = (o) => {
     let t = vt(), e = t.stackSave();
     try {
       let r = t.PTR_SIZE, n = t.stackAlloc(2 * r);
@@ -1578,7 +1578,7 @@ var Aa, Sa, jh, Uf = ft(() => {
     } finally {
       t.stackRestore(e);
     }
-  }, Ba = (o, t) => {
+  }, za = (o, t) => {
     let e = vt(), r = e.stackSave(), n = 0;
     try {
       let h = e.PTR_SIZE, w = e.stackAlloc(2 * h);
@@ -1587,29 +1587,29 @@ var Aa, Sa, jh, Uf = ft(() => {
       n = Number(e.getValue(w + h, "*"));
       let c = e.HEAP32[n / 4];
       if (c === 0) return [u, 0];
-      let m = e.HEAPU32[n / 4 + 1], p = [];
-      for (let d = 0; d < m; d++) {
+      let _ = e.HEAPU32[n / 4 + 1], p = [];
+      for (let d = 0; d < _; d++) {
         let a = Number(e.getValue(n + 8 + d * h, "*"));
-        p.push(a !== 0 ? e.UTF8ToString(a) : Number(e.getValue(n + 8 + (d + m) * h, "*")));
+        p.push(a !== 0 ? e.UTF8ToString(a) : Number(e.getValue(n + 8 + (d + _) * h, "*")));
       }
       return [u, c, p];
     } finally {
       e.stackRestore(r), n !== 0 && e._OrtFree(n);
     }
-  }, Ao = (o) => {
+  }, So = (o) => {
     let t = vt(), e = t._malloc(o.byteLength);
     if (e === 0) throw new Error(`Can't create a session. failed to allocate a buffer of size ${o.byteLength}.`);
     return t.HEAPU8.set(o, e), [e, o.byteLength];
-  }, _i = async (o, t) => {
+  }, Mi = async (o, t) => {
     let e, r, n = vt();
-    Array.isArray(o) ? [e, r] = o : o.buffer === n.HEAPU8.buffer ? [e, r] = [o.byteOffset, o.byteLength] : [e, r] = Ao(o);
-    let h = 0, w = 0, u = [], c = [], m = [];
+    Array.isArray(o) ? [e, r] = o : o.buffer === n.HEAPU8.buffer ? [e, r] = [o.byteOffset, o.byteLength] : [e, r] = So(o);
+    let h = 0, w = 0, u = [], c = [], _ = [];
     try {
-      if ([w, u] = await zh(t), t?.externalData && n.mountExternalData) {
+      if ([w, u] = await Wh(t), t?.externalData && n.mountExternalData) {
         let x = [];
         for (let L of t.externalData) {
           let b = typeof L == "string" ? L : L.path;
-          x.push(ci(typeof L == "string" ? L : L.data).then((P) => {
+          x.push(pi(typeof L == "string" ? L : L.data).then((P) => {
             n.mountExternalData(b, P);
           }));
         }
@@ -1623,41 +1623,41 @@ var Aa, Sa, jh, Uf = ft(() => {
         break;
       }
       h = await n._OrtCreateSession(e, r, w), n.webgpuOnCreateSession?.(h), h === 0 && bt("Can't create a session."), n.jsepOnCreateSession?.(), n.currentContext && (n.webnnRegisterMLContext(h, n.currentContext), n.currentContext = void 0, n.shouldTransferToMLTensor = !0);
-      let [p, d] = eh(h), a = !!t?.enableGraphCapture, y = [], T = [], A = [], K = [], v = [];
+      let [p, d] = oh(h), a = !!t?.enableGraphCapture, y = [], T = [], A = [], K = [], v = [];
       for (let x = 0; x < p; x++) {
-        let [L, b, P] = Ba(h, x);
+        let [L, b, P] = za(h, x);
         L === 0 && bt("Can't get an input name."), c.push(L);
         let M = n.UTF8ToString(L);
-        y.push(M), A.push(b === 0 ? { name: M, isTensor: !1 } : { name: M, isTensor: !0, type: vo(b), shape: P });
+        y.push(M), A.push(b === 0 ? { name: M, isTensor: !1 } : { name: M, isTensor: !0, type: xo(b), shape: P });
       }
       for (let x = 0; x < d; x++) {
-        let [L, b, P] = Ba(h, x + p);
-        L === 0 && bt("Can't get an output name."), m.push(L);
+        let [L, b, P] = za(h, x + p);
+        L === 0 && bt("Can't get an output name."), _.push(L);
         let M = n.UTF8ToString(L);
-        T.push(M), K.push(b === 0 ? { name: M, isTensor: !1 } : { name: M, isTensor: !0, type: vo(b), shape: P });
+        T.push(M), K.push(b === 0 ? { name: M, isTensor: !1 } : { name: M, isTensor: !0, type: xo(b), shape: P });
       }
-      return nr.set(h, [h, c, m, null, a, !1]), [h, y, T, A, K];
+      return ar.set(h, [h, c, _, null, a, !1]), [h, y, T, A, K];
     } catch (p) {
-      throw c.forEach((d) => n._OrtFree(d)), m.forEach((d) => n._OrtFree(d)), h !== 0 && n._OrtReleaseSession(h) !== 0 && bt("Can't release session."), p;
+      throw c.forEach((d) => n._OrtFree(d)), _.forEach((d) => n._OrtFree(d)), h !== 0 && n._OrtReleaseSession(h) !== 0 && bt("Can't release session."), p;
     } finally {
       n._free(e), w !== 0 && n._OrtReleaseSessionOptions(w) !== 0 && bt("Can't release session options."), u.forEach((p) => n._free(p)), n.unmountExternalData?.();
     }
-  }, mi = (o) => {
-    let t = vt(), e = nr.get(o);
+  }, wi = (o) => {
+    let t = vt(), e = ar.get(o);
     if (!e) throw new Error(`cannot release session. invalid session id: ${o}`);
     let [r, n, h, w, u] = e;
-    w && (u && t._OrtClearBoundOutputs(w.handle) !== 0 && bt("Can't clear bound outputs."), t._OrtReleaseBinding(w.handle) !== 0 && bt("Can't release IO binding.")), t.jsepOnReleaseSession?.(o), t.webnnOnReleaseSession?.(o), t.webgpuOnReleaseSession?.(o), n.forEach((c) => t._OrtFree(c)), h.forEach((c) => t._OrtFree(c)), t._OrtReleaseSession(r) !== 0 && bt("Can't release session."), nr.delete(o);
-  }, Ra = async (o, t, e, r, n, h, w = !1) => {
+    w && (u && t._OrtClearBoundOutputs(w.handle) !== 0 && bt("Can't clear bound outputs."), t._OrtReleaseBinding(w.handle) !== 0 && bt("Can't release IO binding.")), t.jsepOnReleaseSession?.(o), t.webnnOnReleaseSession?.(o), t.webgpuOnReleaseSession?.(o), n.forEach((c) => t._OrtFree(c)), h.forEach((c) => t._OrtFree(c)), t._OrtReleaseSession(r) !== 0 && bt("Can't release session."), ar.delete(o);
+  }, Va = async (o, t, e, r, n, h, w = !1) => {
     if (!o) {
       t.push(0);
       return;
     }
-    let u = vt(), c = u.PTR_SIZE, m = o[0], p = o[1], d = o[3], a = d, y, T;
-    if (m === "string" && (d === "gpu-buffer" || d === "ml-tensor")) throw new Error("String tensor is not supported on GPU.");
+    let u = vt(), c = u.PTR_SIZE, _ = o[0], p = o[1], d = o[3], a = d, y, T;
+    if (_ === "string" && (d === "gpu-buffer" || d === "ml-tensor")) throw new Error("String tensor is not supported on GPU.");
     if (w && d !== "gpu-buffer") throw new Error(`External buffer must be provided for input/output index ${h} when enableGraphCapture is true.`);
     if (d === "gpu-buffer") {
       let v = o[2].gpuBuffer;
-      T = Fr(Cr(m), p);
+      T = Ar(Fr(_), p);
       {
         let x = u.jsepRegisterBuffer;
         if (!x) throw new Error('Tensor location "gpu-buffer" is not supported without using WebGPU.');
@@ -1665,25 +1665,25 @@ var Aa, Sa, jh, Uf = ft(() => {
       }
     } else if (d === "ml-tensor") {
       let v = o[2].mlTensor;
-      T = Fr(Cr(m), p);
+      T = Ar(Fr(_), p);
       let x = u.webnnRegisterMLTensor;
       if (!x) throw new Error('Tensor location "ml-tensor" is not supported without using WebNN.');
-      y = x(r, v, Cr(m), p);
+      y = x(r, v, Fr(_), p);
     } else {
       let v = o[2];
       if (Array.isArray(v)) {
         T = c * v.length, y = u._malloc(T), e.push(y);
         for (let x = 0; x < v.length; x++) {
           if (typeof v[x] != "string") throw new TypeError(`tensor data at index ${x} is not a string`);
-          u.setValue(y + x * c, ws(v[x], e), "*");
+          u.setValue(y + x * c, Ps(v[x], e), "*");
         }
       } else {
         let x = u.webnnIsGraphInput;
-        if (m !== "string" && x) {
+        if (_ !== "string" && x) {
           let L = u.UTF8ToString(n);
           if (x(r, L)) {
-            let b = Cr(m);
-            T = Fr(b, p), a = "ml-tensor";
+            let b = Fr(_);
+            T = Ar(b, p), a = "ml-tensor";
             let P = u.webnnCreateTemporaryTensor, M = u.webnnUploadTensor;
             if (!P || !M) throw new Error('Tensor location "ml-tensor" is not supported without using WebNN.');
             let g = await P(r, b, p);
@@ -1695,26 +1695,26 @@ var Aa, Sa, jh, Uf = ft(() => {
     let A = u.stackSave(), K = u.stackAlloc(4 * p.length);
     try {
       p.forEach((x, L) => u.setValue(K + L * c, x, c === 4 ? "i32" : "i64"));
-      let v = u._OrtCreateTensor(Cr(m), y, T, K, p.length, Wh(a));
+      let v = u._OrtCreateTensor(Fr(_), y, T, K, p.length, Kh(a));
       v === 0 && bt(`Can't create tensor for input/output. session=${r}, index=${h}.`), t.push(v);
     } finally {
       u.stackRestore(A);
     }
-  }, hi = async (o, t, e, r, n, h) => {
-    let w = vt(), u = w.PTR_SIZE, c = nr.get(o);
+  }, Pi = async (o, t, e, r, n, h) => {
+    let w = vt(), u = w.PTR_SIZE, c = ar.get(o);
     if (!c) throw new Error(`cannot run inference. invalid session id: ${o}`);
-    let m = c[0], p = c[1], d = c[2], a = c[3], y = c[4];
+    let _ = c[0], p = c[1], d = c[2], a = c[3], y = c[4];
     c[5];
     let T = t.length, A = r.length, K = 0, v = [], x = [], L = [], b = [], P = w.stackSave(), M = w.stackAlloc(T * u), g = w.stackAlloc(T * u), E = w.stackAlloc(A * u), j = w.stackAlloc(A * u);
     try {
-      [K, v] = Nh(h);
-      for (let B = 0; B < T; B++) await Ra(e[B], x, b, o, p[t[B]], t[B], y);
-      for (let B = 0; B < A; B++) await Ra(n[B], L, b, o, d[r[B]], T + r[B], y);
+      [K, v] = Uh(h);
+      for (let B = 0; B < T; B++) await Va(e[B], x, b, o, p[t[B]], t[B], y);
+      for (let B = 0; B < A; B++) await Va(n[B], L, b, o, d[r[B]], T + r[B], y);
       for (let B = 0; B < T; B++) w.setValue(M + B * u, x[B], "*"), w.setValue(g + B * u, p[t[B]], "*");
       for (let B = 0; B < A; B++) w.setValue(E + B * u, L[B], "*"), w.setValue(j + B * u, d[r[B]], "*");
-      w.jsepOnRunStart?.(m), w.webnnOnRunStart?.(m);
+      w.jsepOnRunStart?.(_), w.webnnOnRunStart?.(_);
       let D;
-      D = await w._OrtRun(m, g, M, T, j, A, E, K), D !== 0 && bt("failed to call OrtRun().");
+      D = await w._OrtRun(_, g, M, T, j, A, E, K), D !== 0 && bt("failed to call OrtRun().");
       let $ = [];
       for (let B = 0; B < A; B++) {
         let N = Number(w.getValue(E + B * u, "*"));
@@ -1731,7 +1731,7 @@ var Aa, Sa, jh, Uf = ft(() => {
           for (let re = 0; re < Q; re++) k.push(Number(w.getValue(ye + re * u, he)));
           w._OrtFree(ye) !== 0 && bt("Can't free memory for tensor dims.");
           let U = k.reduce((re, Pe) => re * Pe, 1);
-          q = vo(de);
+          q = xo(de);
           let Y = a?.outputPreferredLocations[r[B]];
           if (q === "string") {
             if (Y === "gpu-buffer" || Y === "ml-tensor") throw new Error("String tensor is not supported on GPU.");
@@ -1744,38 +1744,38 @@ var Aa, Sa, jh, Uf = ft(() => {
           } else if (Y === "gpu-buffer" && U > 0) {
             let re = w.jsepGetBuffer;
             if (!re) throw new Error('preferredLocation "gpu-buffer" is not supported without using WebGPU.');
-            let Pe = re(Z), be = Fr(de, U);
-            if (be === void 0 || !ii(q)) throw new Error(`Unsupported data type: ${q}`);
+            let Pe = re(Z), be = Ar(de, U);
+            if (be === void 0 || !mi(q)) throw new Error(`Unsupported data type: ${q}`);
             ee = !0, $.push([q, k, { gpuBuffer: Pe, download: w.jsepCreateDownloader(Pe, be, q), dispose: () => {
               w._OrtReleaseTensor(N) !== 0 && bt("Can't release tensor.");
             } }, "gpu-buffer"]);
           } else if (Y === "ml-tensor" && U > 0) {
             let re = w.webnnEnsureTensor, Pe = w.webnnIsInt64Supported;
             if (!re || !Pe) throw new Error('preferredLocation "ml-tensor" is not supported without using WebNN.');
-            if (Fr(de, U) === void 0 || !li(q)) throw new Error(`Unsupported data type: ${q}`);
+            if (Ar(de, U) === void 0 || !hi(q)) throw new Error(`Unsupported data type: ${q}`);
             if (q === "int64" && !Pe(o)) throw new Error('preferredLocation "ml-tensor" for int64 output is not supported by current WebNN Context.');
             let be = await re(o, Z, de, k, !1);
             ee = !0, $.push([q, k, { mlTensor: be, download: w.webnnCreateMLTensorDownloader(Z, q), dispose: () => {
               w.webnnReleaseTensorId(Z), w._OrtReleaseTensor(N);
             } }, "ml-tensor"]);
           } else {
-            let re = Vh(q), Pe = new re(U);
+            let re = Gh(q), Pe = new re(U);
             new Uint8Array(Pe.buffer, Pe.byteOffset, Pe.byteLength).set(w.HEAPU8.subarray(Z, Z + Pe.byteLength)), $.push([q, k, Pe, "cpu"]);
           }
         } finally {
-          w.stackRestore(J), q === "string" && Z && w._free(Z), ee || w._OrtReleaseTensor(N), w.webnnOnRunEnd?.(m);
+          w.stackRestore(J), q === "string" && Z && w._free(Z), ee || w._OrtReleaseTensor(N), w.webnnOnRunEnd?.(_);
         }
       }
-      return a && !y && (w._OrtClearBoundOutputs(a.handle) !== 0 && bt("Can't clear bound outputs."), nr.set(o, [m, p, d, a, y, !1])), $;
+      return a && !y && (w._OrtClearBoundOutputs(a.handle) !== 0 && bt("Can't clear bound outputs."), ar.set(o, [_, p, d, a, y, !1])), $;
     } finally {
       w.stackRestore(P), x.forEach((D) => w._OrtReleaseTensor(D)), L.forEach((D) => w._OrtReleaseTensor(D)), b.forEach((D) => w._free(D)), K !== 0 && w._OrtReleaseRunOptions(K), v.forEach((D) => w._free(D));
     }
-  }, pi = (o) => {
-    let t = vt(), e = nr.get(o);
+  }, Ti = (o) => {
+    let t = vt(), e = ar.get(o);
     if (!e) throw new Error("invalid session id");
     let r = e[0], n = t._OrtEndProfiling(r);
     n === 0 && bt("Can't get an profile file name."), t._OrtFree(n);
-  }, fi = (o) => {
+  }, Ei = (o) => {
     let t = [];
     for (let e of o) {
       let r = e[2];
@@ -1783,16 +1783,16 @@ var Aa, Sa, jh, Uf = ft(() => {
     }
     return t;
   };
-}), Gs, ds, vr, Vr, Ur, To, Na, Eo, ar, ir, th, Hh, Qh, Xh, Jh, Yh, Zh, qh, ep = ft(() => {
-  Dr(), Kh(), Ir(), oi(), Gs = () => !!Ft.wasm.proxy && typeof document < "u", vr = !1, Vr = !1, Ur = !1, Eo = /* @__PURE__ */ new Map(), ar = (o, t) => {
-    let e = Eo.get(o);
-    e ? e.push(t) : Eo.set(o, [t]);
-  }, ir = () => {
-    if (vr || !Vr || Ur || !ds) throw new Error("worker not ready");
-  }, th = (o) => {
+}), Gs, _s, xr, Ur, Wr, Eo, Ua, bo, ir, lr, nh, Jh, Yh, Zh, qh, ep, tp, sp, rp = ft(() => {
+  Ir(), Xh(), kr(), di(), Gs = () => !!Ft.wasm.proxy && typeof document < "u", xr = !1, Ur = !1, Wr = !1, bo = /* @__PURE__ */ new Map(), ir = (o, t) => {
+    let e = bo.get(o);
+    e ? e.push(t) : bo.set(o, [t]);
+  }, lr = () => {
+    if (xr || !Ur || Wr || !_s) throw new Error("worker not ready");
+  }, nh = (o) => {
     switch (o.data.type) {
       case "init-wasm":
-        vr = !1, o.data.err ? (Ur = !0, Na[1](o.data.err)) : (Vr = !0, Na[0]()), To && (URL.revokeObjectURL(To), To = void 0);
+        xr = !1, o.data.err ? (Wr = !0, Ua[1](o.data.err)) : (Ur = !0, Ua[0]()), Eo && (URL.revokeObjectURL(Eo), Eo = void 0);
         break;
       case "init-ep":
       case "copy-from":
@@ -1800,85 +1800,85 @@ var Aa, Sa, jh, Uf = ft(() => {
       case "release":
       case "run":
       case "end-profiling": {
-        let t = Eo.get(o.data.type);
+        let t = bo.get(o.data.type);
         o.data.err ? t.shift()[1](o.data.err) : t.shift()[0](o.data.out);
         break;
       }
     }
-  }, Hh = async () => {
-    if (!Vr) {
-      if (vr) throw new Error("multiple calls to 'initWasm()' detected.");
-      if (Ur) throw new Error("previous call to 'initWasm()' failed.");
-      if (vr = !0, Gs()) return new Promise((o, t) => {
-        ds?.terminate(), Bh().then(([e, r]) => {
+  }, Jh = async () => {
+    if (!Ur) {
+      if (xr) throw new Error("multiple calls to 'initWasm()' detected.");
+      if (Wr) throw new Error("previous call to 'initWasm()' failed.");
+      if (xr = !0, Gs()) return new Promise((o, t) => {
+        _s?.terminate(), zh().then(([e, r]) => {
           try {
-            ds = r, ds.onerror = (h) => t(h), ds.onmessage = th, Na = [o, t];
+            _s = r, _s.onerror = (h) => t(h), _s.onmessage = nh, Ua = [o, t];
             let n = { type: "init-wasm", in: Ft };
             if (!n.in.wasm.wasmPaths && e) {
-              let h = ri();
+              let h = ci();
               h && (n.in.wasm.wasmPaths = h);
             }
-            ds.postMessage(n), To = e;
+            _s.postMessage(n), Eo = e;
           } catch (n) {
             t(n);
           }
         }, t);
       });
       try {
-        await ni(Ft.wasm), await di(Ft), Vr = !0;
+        await ui(Ft.wasm), await fi(Ft), Ur = !0;
       } catch (o) {
-        throw Ur = !0, o;
+        throw Wr = !0, o;
       } finally {
-        vr = !1;
+        xr = !1;
       }
     }
-  }, Qh = async (o) => {
-    if (Gs()) return ir(), new Promise((t, e) => {
-      ar("init-ep", [t, e]);
+  }, Yh = async (o) => {
+    if (Gs()) return lr(), new Promise((t, e) => {
+      ir("init-ep", [t, e]);
       let r = { type: "init-ep", in: { epName: o, env: Ft } };
-      ds.postMessage(r);
+      _s.postMessage(r);
     });
-    await ui(Ft, o);
-  }, Xh = async (o) => Gs() ? (ir(), new Promise((t, e) => {
-    ar("copy-from", [t, e]);
+    await gi(Ft, o);
+  }, Zh = async (o) => Gs() ? (lr(), new Promise((t, e) => {
+    ir("copy-from", [t, e]);
     let r = { type: "copy-from", in: { buffer: o } };
-    ds.postMessage(r, [o.buffer]);
-  })) : Ao(o), Jh = async (o, t) => {
+    _s.postMessage(r, [o.buffer]);
+  })) : So(o), qh = async (o, t) => {
     if (Gs()) {
       if (t?.preferredOutputLocation) throw new Error('session option "preferredOutputLocation" is not supported for proxy.');
-      return ir(), new Promise((e, r) => {
-        ar("create", [e, r]);
+      return lr(), new Promise((e, r) => {
+        ir("create", [e, r]);
         let n = { type: "create", in: { model: o, options: { ...t } } }, h = [];
-        o instanceof Uint8Array && h.push(o.buffer), ds.postMessage(n, h);
+        o instanceof Uint8Array && h.push(o.buffer), _s.postMessage(n, h);
       });
-    } else return _i(o, t);
-  }, Yh = async (o) => {
-    if (Gs()) return ir(), new Promise((t, e) => {
-      ar("release", [t, e]);
+    } else return Mi(o, t);
+  }, ep = async (o) => {
+    if (Gs()) return lr(), new Promise((t, e) => {
+      ir("release", [t, e]);
       let r = { type: "release", in: o };
-      ds.postMessage(r);
+      _s.postMessage(r);
     });
-    mi(o);
-  }, Zh = async (o, t, e, r, n, h) => {
+    wi(o);
+  }, tp = async (o, t, e, r, n, h) => {
     if (Gs()) {
       if (e.some((w) => w[3] !== "cpu")) throw new Error("input tensor on GPU is not supported for proxy.");
       if (n.some((w) => w)) throw new Error("pre-allocated output tensor is not supported for proxy.");
-      return ir(), new Promise((w, u) => {
-        ar("run", [w, u]);
-        let c = e, m = { type: "run", in: { sessionId: o, inputIndices: t, inputs: c, outputIndices: r, options: h } };
-        ds.postMessage(m, fi(c));
+      return lr(), new Promise((w, u) => {
+        ir("run", [w, u]);
+        let c = e, _ = { type: "run", in: { sessionId: o, inputIndices: t, inputs: c, outputIndices: r, options: h } };
+        _s.postMessage(_, Ei(c));
       });
-    } else return hi(o, t, e, r, n, h);
-  }, qh = async (o) => {
-    if (Gs()) return ir(), new Promise((t, e) => {
-      ar("end-profiling", [t, e]);
+    } else return Pi(o, t, e, r, n, h);
+  }, sp = async (o) => {
+    if (Gs()) return lr(), new Promise((t, e) => {
+      ir("end-profiling", [t, e]);
       let r = { type: "end-profiling", in: o };
-      ds.postMessage(r);
+      _s.postMessage(r);
     });
-    pi(o);
+    Ti(o);
   };
-}), za, sh, tp, $f = ft(() => {
-  Dr(), ep(), Gh(), si(), $h(), za = (o, t) => {
+}), Wa, ah, op, Xf = ft(() => {
+  Ir(), rp(), Hh(), li(), Qh(), Wa = (o, t) => {
     switch (o.location) {
       case "cpu":
         return [o.type, o.dims, o.data, "cpu"];
@@ -1889,39 +1889,39 @@ var Aa, Sa, jh, Uf = ft(() => {
       default:
         throw new Error(`invalid data location: ${o.location} for ${t()}`);
     }
-  }, sh = (o) => {
+  }, ah = (o) => {
     switch (o[3]) {
       case "cpu":
         return new Ts(o[0], o[2], o[1]);
       case "gpu-buffer": {
         let t = o[0];
-        if (!ii(t)) throw new Error(`not supported data type: ${t} for deserializing GPU tensor`);
+        if (!mi(t)) throw new Error(`not supported data type: ${t} for deserializing GPU tensor`);
         let { gpuBuffer: e, download: r, dispose: n } = o[2];
         return Ts.fromGpuBuffer(e, { dataType: t, dims: o[1], download: r, dispose: n });
       }
       case "ml-tensor": {
         let t = o[0];
-        if (!li(t)) throw new Error(`not supported data type: ${t} for deserializing MLTensor tensor`);
+        if (!hi(t)) throw new Error(`not supported data type: ${t} for deserializing MLTensor tensor`);
         let { mlTensor: e, download: r, dispose: n } = o[2];
         return Ts.fromMLTensor(e, { dataType: t, dims: o[1], download: r, dispose: n });
       }
       default:
         throw new Error(`invalid data location: ${o[3]}`);
     }
-  }, tp = class {
+  }, op = class {
     async fetchModelAndCopyToWasmMemory(o) {
-      return Xh(await ci(o));
+      return Zh(await pi(o));
     }
     async loadModel(o, t) {
-      ur();
+      _r();
       let e;
-      typeof o == "string" ? e = await this.fetchModelAndCopyToWasmMemory(o) : e = o, [this.sessionId, this.inputNames, this.outputNames, this.inputMetadata, this.outputMetadata] = await Jh(e, t), _r();
+      typeof o == "string" ? e = await this.fetchModelAndCopyToWasmMemory(o) : e = o, [this.sessionId, this.inputNames, this.outputNames, this.inputMetadata, this.outputMetadata] = await qh(e, t), mr();
     }
     async dispose() {
-      return Yh(this.sessionId);
+      return ep(this.sessionId);
     }
     async run(o, t, e) {
-      ur();
+      _r();
       let r = [], n = [];
       Object.entries(o).forEach((d) => {
         let a = d[0], y = d[1], T = this.inputNames.indexOf(a);
@@ -1934,72 +1934,72 @@ var Aa, Sa, jh, Uf = ft(() => {
         if (T === -1) throw new Error(`invalid output '${a}'`);
         h.push(y), w.push(T);
       });
-      let u = r.map((d, a) => za(d, () => `input "${this.inputNames[n[a]]}"`)), c = h.map((d, a) => d ? za(d, () => `output "${this.outputNames[w[a]]}"`) : null), m = await Zh(this.sessionId, n, u, w, c, e), p = {};
-      for (let d = 0; d < m.length; d++) p[this.outputNames[w[d]]] = h[d] ?? sh(m[d]);
-      return _r(), p;
+      let u = r.map((d, a) => Wa(d, () => `input "${this.inputNames[n[a]]}"`)), c = h.map((d, a) => d ? Wa(d, () => `output "${this.outputNames[w[a]]}"`) : null), _ = await tp(this.sessionId, n, u, w, c, e), p = {};
+      for (let d = 0; d < _.length; d++) p[this.outputNames[w[d]]] = h[d] ?? ah(_[d]);
+      return mr(), p;
     }
     startProfiling() {
     }
     endProfiling() {
-      qh(this.sessionId);
+      sp(this.sessionId);
     }
   };
-}), sp = {};
-qa(sp, { OnnxruntimeWebAssemblyBackend: () => Ha, initializeFlags: () => Ka, wasmBackend: () => rp });
-var Ka, Ha, rp, Kf = ft(() => {
-  Dr(), ep(), $f(), Ka = () => {
+}), np = {};
+ni(np, { OnnxruntimeWebAssemblyBackend: () => Za, initializeFlags: () => Ya, wasmBackend: () => ap });
+var Ya, Za, ap, Jf = ft(() => {
+  Ir(), rp(), Xf(), Ya = () => {
     (typeof Ft.wasm.initTimeout != "number" || Ft.wasm.initTimeout < 0) && (Ft.wasm.initTimeout = 0);
     let o = Ft.wasm.simd;
     if (typeof o != "boolean" && o !== void 0 && o !== "fixed" && o !== "relaxed" && (console.warn(`Property "env.wasm.simd" is set to unknown value "${o}". Reset it to \`false\` and ignore SIMD feature checking.`), Ft.wasm.simd = !1), typeof Ft.wasm.proxy != "boolean" && (Ft.wasm.proxy = !1), typeof Ft.wasm.trace != "boolean" && (Ft.wasm.trace = !1), typeof Ft.wasm.numThreads != "number" || !Number.isInteger(Ft.wasm.numThreads) || Ft.wasm.numThreads <= 0) if (typeof self < "u" && !self.crossOriginIsolated) Ft.wasm.numThreads = 1;
     else {
-      let t = typeof navigator > "u" ? Cf("node:os").cpus().length : navigator.hardwareConcurrency;
+      let t = typeof navigator > "u" ? Lf("node:os").cpus().length : navigator.hardwareConcurrency;
       Ft.wasm.numThreads = Math.min(4, Math.ceil((t || 1) / 2));
     }
-  }, Ha = class {
+  }, Za = class {
     async init(o) {
-      Ka(), await Hh(), await Qh(o);
+      Ya(), await Jh(), await Yh(o);
     }
     async createInferenceSessionHandler(o, t) {
-      let e = new tp();
+      let e = new op();
       return await e.loadModel(o, t), e;
     }
-  }, rp = new Ha();
+  }, ap = new Za();
 });
-Dr();
-Dr();
-Dr();
-var Hf = "1.22.0-dev.20250409-89f8206ba4", Qf = kh;
+Ir();
+Ir();
+Ir();
+var Yf = "1.22.0-dev.20250409-89f8206ba4", Zf = Bh;
 {
-  let o = (Kf(), ph(sp)).wasmBackend;
-  Kr("cpu", o, 10), Kr("wasm", o, 10);
+  let o = (Jf(), Mh(np)).wasmBackend;
+  Hr("cpu", o, 10), Hr("wasm", o, 10);
 }
-Object.defineProperty(Ft.versions, "web", { value: Hf, enumerable: !0 });
-const Xf = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+Object.defineProperty(Ft.versions, "web", { value: Yf, enumerable: !0 });
+const qf = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   get InferenceSession() {
-    return ti;
+    return ii;
   },
   get TRACE() {
-    return Co;
+    return Fo;
   },
   get TRACE_FUNC_BEGIN() {
-    return ur;
+    return _r;
   },
   get TRACE_FUNC_END() {
-    return _r;
+    return mr;
   },
   get Tensor() {
     return Ts;
   },
-  default: Qf,
+  default: Zf,
   get env() {
     return Ft;
   },
   get registerBackend() {
-    return Kr;
+    return Hr;
   }
 }, Symbol.toStringTag, { value: "Module" }));
-var Jf = {
+var eg = {
   /***/
   "onnxruntime-common": (
     /*!*************************************!*\
@@ -2007,7 +2007,7 @@ var Jf = {
       \*************************************/
     /***/
     ((o) => {
-      o.exports = bf;
+      o.exports = Cf;
     })
   ),
   /***/
@@ -2017,7 +2017,7 @@ var Jf = {
       \**********************************/
     /***/
     ((o) => {
-      o.exports = Xf;
+      o.exports = qf;
     })
   ),
   /***/
@@ -2104,7 +2104,7 @@ var Jf = {
         /* harmony export */
         Template: () => (
           /* binding */
-          Qs
+          Xs
         ),
         /* harmony export */
         parse: () => (
@@ -2175,18 +2175,18 @@ var Jf = {
          * @param {string} value The raw value as seen inside the source code.
          * @param {TokenType} type The type of token.
          */
-        constructor(_, R) {
-          this.value = _, this.type = R;
+        constructor(m, R) {
+          this.value = m, this.type = R;
         }
       };
-      function h(_) {
-        return /\w/.test(_);
+      function h(m) {
+        return /\w/.test(m);
       }
-      function w(_) {
-        return /[0-9]/.test(_);
+      function w(m) {
+        return /[0-9]/.test(m);
       }
-      function u(_) {
-        return /\s/.test(_);
+      function u(m) {
+        return /\s/.test(m);
       }
       var c = [
         // Control sequences
@@ -2221,7 +2221,7 @@ var Jf = {
         ["%", r.MultiplicativeBinaryOperator],
         // Assignment operator
         ["=", r.Equals]
-      ], m = /* @__PURE__ */ new Map([
+      ], _ = /* @__PURE__ */ new Map([
         ["n", `
 `],
         // New line
@@ -2242,12 +2242,12 @@ var Jf = {
         ["\\", "\\"]
         // Backslash
       ]);
-      function p(_, R = {}) {
-        return _.endsWith(`
-`) && (_ = _.slice(0, -1)), R.lstrip_blocks && (_ = _.replace(/^[ \t]*({[#%-])/gm, "$1")), R.trim_blocks && (_ = _.replace(/([#%-]})\n/g, "$1")), _.replace(/{%\s*(end)?generation\s*%}/gs, "");
+      function p(m, R = {}) {
+        return m.endsWith(`
+`) && (m = m.slice(0, -1)), R.lstrip_blocks && (m = m.replace(/^[ \t]*({[#%-])/gm, "$1")), R.trim_blocks && (m = m.replace(/([#%-]})\n/g, "$1")), m.replace(/{%\s*(end)?generation\s*%}/gs, "");
       }
-      function d(_, R = {}) {
-        const F = [], O = p(_, R);
+      function d(m, R = {}) {
+        const F = [], O = p(m, R);
         let V = 0, te = 0;
         const _e = (je) => {
           let st = "";
@@ -2255,7 +2255,7 @@ var Jf = {
             if (O[V] === "\\") {
               if (++V, V >= O.length)
                 throw new SyntaxError("Unexpected end of input");
-              const Ve = O[V++], nt = m.get(Ve);
+              const Ve = O[V++], nt = _.get(Ve);
               if (nt === void 0)
                 throw new SyntaxError(`Unexpected escaped character: ${Ve}`);
               st += nt;
@@ -2373,18 +2373,18 @@ var Jf = {
       var a = class {
         type = "Statement";
       }, y = class extends a {
-        constructor(_) {
-          super(), this.body = _;
+        constructor(m) {
+          super(), this.body = m;
         }
         type = "Program";
       }, T = class extends a {
-        constructor(_, R, F) {
-          super(), this.test = _, this.body = R, this.alternate = F;
+        constructor(m, R, F) {
+          super(), this.test = m, this.body = R, this.alternate = F;
         }
         type = "If";
       }, A = class extends a {
-        constructor(_, R, F, O) {
-          super(), this.loopvar = _, this.iterable = R, this.body = F, this.defaultBlock = O;
+        constructor(m, R, F, O) {
+          super(), this.loopvar = m, this.iterable = R, this.body = F, this.defaultBlock = O;
         }
         type = "For";
       }, K = class extends a {
@@ -2392,43 +2392,43 @@ var Jf = {
       }, v = class extends a {
         type = "Continue";
       }, x = class extends a {
-        constructor(_, R, F) {
-          super(), this.assignee = _, this.value = R, this.body = F;
+        constructor(m, R, F) {
+          super(), this.assignee = m, this.value = R, this.body = F;
         }
         type = "Set";
       }, L = class extends a {
-        constructor(_, R, F) {
-          super(), this.name = _, this.args = R, this.body = F;
+        constructor(m, R, F) {
+          super(), this.name = m, this.args = R, this.body = F;
         }
         type = "Macro";
       }, b = class extends a {
-        constructor(_) {
-          super(), this.value = _;
+        constructor(m) {
+          super(), this.value = m;
         }
         type = "Comment";
       }, P = class extends a {
         type = "Expression";
       }, M = class extends P {
-        constructor(_, R, F) {
-          super(), this.object = _, this.property = R, this.computed = F;
+        constructor(m, R, F) {
+          super(), this.object = m, this.property = R, this.computed = F;
         }
         type = "MemberExpression";
       }, g = class extends P {
-        constructor(_, R) {
-          super(), this.callee = _, this.args = R;
+        constructor(m, R) {
+          super(), this.callee = m, this.args = R;
         }
         type = "CallExpression";
       }, E = class extends P {
         /**
          * @param {string} value The name of the identifier
          */
-        constructor(_) {
-          super(), this.value = _;
+        constructor(m) {
+          super(), this.value = m;
         }
         type = "Identifier";
       }, j = class extends P {
-        constructor(_) {
-          super(), this.value = _;
+        constructor(m) {
+          super(), this.value = m;
         }
         type = "Literal";
       }, D = class extends j {
@@ -2444,66 +2444,66 @@ var Jf = {
       }, W = class extends j {
         type = "ObjectLiteral";
       }, ee = class extends P {
-        constructor(_, R, F) {
-          super(), this.operator = _, this.left = R, this.right = F;
+        constructor(m, R, F) {
+          super(), this.operator = m, this.left = R, this.right = F;
         }
         type = "BinaryExpression";
       }, q = class extends P {
-        constructor(_, R) {
-          super(), this.operand = _, this.filter = R;
+        constructor(m, R) {
+          super(), this.operand = m, this.filter = R;
         }
         type = "FilterExpression";
       }, Z = class extends a {
-        constructor(_, R) {
-          super(), this.filter = _, this.body = R;
+        constructor(m, R) {
+          super(), this.filter = m, this.body = R;
         }
         type = "FilterStatement";
       }, he = class extends P {
-        constructor(_, R) {
-          super(), this.lhs = _, this.test = R;
+        constructor(m, R) {
+          super(), this.lhs = m, this.test = R;
         }
         type = "SelectExpression";
       }, de = class extends P {
-        constructor(_, R, F) {
-          super(), this.operand = _, this.negate = R, this.test = F;
+        constructor(m, R, F) {
+          super(), this.operand = m, this.negate = R, this.test = F;
         }
         type = "TestExpression";
       }, ye = class extends P {
-        constructor(_, R) {
-          super(), this.operator = _, this.argument = R;
+        constructor(m, R) {
+          super(), this.operator = m, this.argument = R;
         }
         type = "UnaryExpression";
       }, Q = class extends P {
-        constructor(_ = void 0, R = void 0, F = void 0) {
-          super(), this.start = _, this.stop = R, this.step = F;
+        constructor(m = void 0, R = void 0, F = void 0) {
+          super(), this.start = m, this.stop = R, this.step = F;
         }
         type = "SliceExpression";
       }, k = class extends P {
-        constructor(_, R) {
-          super(), this.key = _, this.value = R;
+        constructor(m, R) {
+          super(), this.key = m, this.value = R;
         }
         type = "KeywordArgumentExpression";
       }, U = class extends P {
-        constructor(_) {
-          super(), this.argument = _;
+        constructor(m) {
+          super(), this.argument = m;
         }
         type = "SpreadExpression";
       }, Y = class extends a {
-        constructor(_, R, F) {
-          super(), this.call = _, this.callerArgs = R, this.body = F;
+        constructor(m, R, F) {
+          super(), this.call = m, this.callerArgs = R, this.body = F;
         }
         type = "CallStatement";
       }, re = class extends P {
-        constructor(_, R, F) {
-          super(), this.condition = _, this.trueExpr = R, this.falseExpr = F;
+        constructor(m, R, F) {
+          super(), this.condition = m, this.trueExpr = R, this.falseExpr = F;
         }
         type = "Ternary";
       };
-      function Pe(_) {
+      function Pe(m) {
         const R = new y([]);
         let F = 0;
         function O(Fe, Se) {
-          const $e = _[F++];
+          const $e = m[F++];
           if (!$e || $e.type !== Fe)
             throw new Error(`Parser Error: ${Se}. ${$e.type} !== ${Fe}.`);
           return $e;
@@ -2514,9 +2514,9 @@ var Jf = {
           ++F;
         }
         function te() {
-          switch (_[F].type) {
+          switch (m[F].type) {
             case r.Comment:
-              return new b(_[F++].value);
+              return new b(m[F++].value);
             case r.Text:
               return je();
             case r.OpenStatement:
@@ -2524,25 +2524,25 @@ var Jf = {
             case r.OpenExpression:
               return Ve();
             default:
-              throw new SyntaxError(`Unexpected token type: ${_[F].type}`);
+              throw new SyntaxError(`Unexpected token type: ${m[F].type}`);
           }
         }
         function _e(...Fe) {
-          return F + Fe.length <= _.length && Fe.every((Se, $e) => Se === _[F + $e].type);
+          return F + Fe.length <= m.length && Fe.every((Se, $e) => Se === m[F + $e].type);
         }
         function ze(...Fe) {
-          return _[F]?.type === r.OpenStatement && _[F + 1]?.type === r.Identifier && Fe.includes(_[F + 1]?.value);
+          return m[F]?.type === r.OpenStatement && m[F + 1]?.type === r.Identifier && Fe.includes(m[F + 1]?.value);
         }
         function Qe(...Fe) {
-          return F + Fe.length <= _.length && Fe.every((Se, $e) => _[F + $e].type === "Identifier" && Se === _[F + $e].value);
+          return F + Fe.length <= m.length && Fe.every((Se, $e) => m[F + $e].type === "Identifier" && Se === m[F + $e].value);
         }
         function je() {
           return new B(O(r.Text, "Expected text token").value);
         }
         function st() {
-          if (O(r.OpenStatement, "Expected opening statement token"), _[F].type !== r.Identifier)
-            throw new SyntaxError(`Unknown statement, got ${_[F].type}`);
-          const Fe = _[F].value;
+          if (O(r.OpenStatement, "Expected opening statement token"), m[F].type !== r.Identifier)
+            throw new SyntaxError(`Unknown statement, got ${m[F].type}`);
+          const Fe = m[F].value;
           let Se;
           switch (Fe) {
             case "set":
@@ -2555,23 +2555,23 @@ var Jf = {
               ++F, Se = Ht(), O(r.OpenStatement, "Expected {% token"), V("endmacro"), O(r.CloseStatement, "Expected %} token");
               break;
             case "for":
-              ++F, Se = rs(), O(r.OpenStatement, "Expected {% token"), V("endfor"), O(r.CloseStatement, "Expected %} token");
+              ++F, Se = os(), O(r.OpenStatement, "Expected {% token"), V("endfor"), O(r.CloseStatement, "Expected %} token");
               break;
             case "call": {
               ++F;
               let $e = null;
               _e(r.OpenParen) && ($e = ys());
-              const Pt = os();
+              const Pt = ns();
               if (Pt.type !== "Identifier")
                 throw new SyntaxError("Expected identifier following call statement");
-              const Zs = ys();
+              const qs = ys();
               O(r.CloseStatement, "Expected closing statement token");
               const Bs = [];
               for (; !ze("endcall"); )
                 Bs.push(te());
               O(r.OpenStatement, "Expected '{%'"), V("endcall"), O(r.CloseStatement, "Expected closing statement token");
-              const qs = new g(Pt, Zs);
-              Se = new Y(qs, $e, Bs);
+              const er = new g(Pt, qs);
+              Se = new Y(er, $e, Bs);
               break;
             }
             case "break":
@@ -2582,8 +2582,8 @@ var Jf = {
               break;
             case "filter": {
               ++F;
-              let $e = os();
-              $e instanceof E && _e(r.OpenParen) && ($e = hs($e)), O(r.CloseStatement, "Expected closing statement token");
+              let $e = ns();
+              $e instanceof E && _e(r.OpenParen) && ($e = fs($e)), O(r.CloseStatement, "Expected closing statement token");
               const Pt = [];
               for (; !ze("endfilter"); )
                 Pt.push(te());
@@ -2629,7 +2629,7 @@ var Jf = {
           return new T(Fe, Se, $e);
         }
         function Ht() {
-          const Fe = os();
+          const Fe = ns();
           if (Fe.type !== "Identifier")
             throw new SyntaxError("Expected identifier following macro statement");
           const Se = ys();
@@ -2640,12 +2640,12 @@ var Jf = {
           return new L(Fe, Se, $e);
         }
         function Nt(Fe = !1) {
-          const Se = Fe ? os : Qt, $e = [Se()], Pt = _e(r.Comma);
+          const Se = Fe ? ns : Qt, $e = [Se()], Pt = _e(r.Comma);
           for (; Pt && (++F, $e.push(Se()), !!_e(r.Comma)); )
             ;
           return Pt ? new J($e) : $e[0];
         }
-        function rs() {
+        function os() {
           const Fe = Nt(!0);
           if (!(Fe instanceof E || Fe instanceof J))
             throw new SyntaxError(`Expected identifier/tuple for the loop variable, got ${Fe.type} instead`);
@@ -2683,7 +2683,7 @@ var Jf = {
         function Ls() {
           let Fe = Ds();
           for (; Qe("or"); ) {
-            const Se = _[F];
+            const Se = m[F];
             ++F;
             const $e = Ds();
             Fe = new ee(Se, Fe, $e);
@@ -2691,35 +2691,35 @@ var Jf = {
           return Fe;
         }
         function Ds() {
-          let Fe = as();
+          let Fe = ls();
           for (; Qe("and"); ) {
-            const Se = _[F];
+            const Se = m[F];
             ++F;
-            const $e = as();
+            const $e = ls();
             Fe = new ee(Se, Fe, $e);
           }
           return Fe;
         }
-        function as() {
+        function ls() {
           let Fe;
           for (; Qe("not"); ) {
-            const Se = _[F];
+            const Se = m[F];
             ++F;
-            const $e = as();
+            const $e = ls();
             Fe = new ye(Se, $e);
           }
-          return Fe ?? Xs();
+          return Fe ?? Js();
         }
-        function Xs() {
+        function Js() {
           let Fe = Is();
           for (; ; ) {
             let Se;
             if (Qe("not", "in"))
               Se = new n("not in", r.Identifier), F += 2;
             else if (Qe("in"))
-              Se = _[F++];
+              Se = m[F++];
             else if (_e(r.ComparisonBinaryOperator))
-              Se = _[F++];
+              Se = m[F++];
             else
               break;
             const $e = Is();
@@ -2730,20 +2730,20 @@ var Jf = {
         function Is() {
           let Fe = Os();
           for (; _e(r.AdditiveBinaryOperator); ) {
-            const Se = _[F];
+            const Se = m[F];
             ++F;
             const $e = Os();
             Fe = new ee(Se, Fe, $e);
           }
           return Fe;
         }
-        function Js() {
-          const Fe = ks(os());
-          return _e(r.OpenParen) ? hs(Fe) : Fe;
+        function Ys() {
+          const Fe = ks(ns());
+          return _e(r.OpenParen) ? fs(Fe) : Fe;
         }
-        function hs(Fe) {
+        function fs(Fe) {
           let Se = new g(Fe, ys());
-          return Se = ks(Se), _e(r.OpenParen) && (Se = hs(Se)), Se;
+          return Se = ks(Se), _e(r.OpenParen) && (Se = fs(Se)), Se;
         }
         function ys() {
           O(r.OpenParen, "Expected opening parenthesis for arguments list");
@@ -2754,7 +2754,7 @@ var Jf = {
           const Fe = [];
           for (; !_e(r.CloseParen); ) {
             let Se;
-            if (_[F].type === r.MultiplicativeBinaryOperator && _[F].value === "*") {
+            if (m[F].type === r.MultiplicativeBinaryOperator && m[F].value === "*") {
               ++F;
               const $e = Qt();
               Se = new U($e);
@@ -2768,7 +2768,7 @@ var Jf = {
           }
           return Fe;
         }
-        function Ys() {
+        function Zs() {
           const Fe = [];
           let Se = !1;
           for (; !_e(r.CloseSquareBracket); )
@@ -2784,13 +2784,13 @@ var Jf = {
         }
         function ks(Fe) {
           for (; _e(r.Dot) || _e(r.OpenSquareBracket); ) {
-            const Se = _[F];
+            const Se = m[F];
             ++F;
             let $e;
             const Pt = Se.type === r.OpenSquareBracket;
             if (Pt)
-              $e = Ys(), O(r.CloseSquareBracket, "Expected closing square bracket");
-            else if ($e = os(), $e.type !== "Identifier")
+              $e = Zs(), O(r.CloseSquareBracket, "Expected closing square bracket");
+            else if ($e = ns(), $e.type !== "Identifier")
               throw new SyntaxError("Expected identifier following dot operator");
             Fe = new M(Fe, $e, Pt);
           }
@@ -2799,7 +2799,7 @@ var Jf = {
         function Os() {
           let Fe = js();
           for (; _e(r.MultiplicativeBinaryOperator); ) {
-            const Se = _[F++], $e = js();
+            const Se = m[F++], $e = js();
             Fe = new ee(Se, Fe, $e);
           }
           return Fe;
@@ -2810,7 +2810,7 @@ var Jf = {
             ++F;
             const Se = Qe("not");
             Se && ++F;
-            const $e = os();
+            const $e = ns();
             if (!($e instanceof E))
               throw new SyntaxError("Expected identifier for the test");
             Fe = new de(Fe, Se, $e);
@@ -2818,18 +2818,18 @@ var Jf = {
           return Fe;
         }
         function xs() {
-          let Fe = Js();
+          let Fe = Ys();
           for (; _e(r.Pipe); ) {
             ++F;
-            let Se = os();
+            let Se = ns();
             if (!(Se instanceof E))
               throw new SyntaxError("Expected identifier for the filter");
-            _e(r.OpenParen) && (Se = hs(Se)), Fe = new q(Fe, Se);
+            _e(r.OpenParen) && (Se = fs(Se)), Fe = new q(Fe, Se);
           }
           return Fe;
         }
-        function os() {
-          const Fe = _[F++];
+        function ns() {
+          const Fe = m[F++];
           switch (Fe.type) {
             case r.NumericLiteral: {
               const Se = Fe.value;
@@ -2838,7 +2838,7 @@ var Jf = {
             case r.StringLiteral: {
               let Se = Fe.value;
               for (; _e(r.StringLiteral); )
-                Se += _[F++].value;
+                Se += m[F++].value;
               return new B(Se);
             }
             case r.Identifier:
@@ -2867,49 +2867,49 @@ var Jf = {
               throw new SyntaxError(`Unexpected token: ${Fe.type}`);
           }
         }
-        for (; F < _.length; )
+        for (; F < m.length; )
           R.body.push(te());
         return R;
       }
-      function be(_, R, F = 1) {
-        R === void 0 && (R = _, _ = 0);
+      function be(m, R, F = 1) {
+        R === void 0 && (R = m, m = 0);
         const O = [];
-        for (let V = _; V < R; V += F)
+        for (let V = m; V < R; V += F)
           O.push(V);
         return O;
       }
-      function ke(_, R, F, O = 1) {
+      function ke(m, R, F, O = 1) {
         const V = Math.sign(O);
-        V >= 0 ? (R = (R ??= 0) < 0 ? Math.max(_.length + R, 0) : Math.min(R, _.length), F = (F ??= _.length) < 0 ? Math.max(_.length + F, 0) : Math.min(F, _.length)) : (R = (R ??= _.length - 1) < 0 ? Math.max(_.length + R, -1) : Math.min(R, _.length - 1), F = (F ??= -1) < -1 ? Math.max(_.length + F, -1) : Math.min(F, _.length - 1));
+        V >= 0 ? (R = (R ??= 0) < 0 ? Math.max(m.length + R, 0) : Math.min(R, m.length), F = (F ??= m.length) < 0 ? Math.max(m.length + F, 0) : Math.min(F, m.length)) : (R = (R ??= m.length - 1) < 0 ? Math.max(m.length + R, -1) : Math.min(R, m.length - 1), F = (F ??= -1) < -1 ? Math.max(m.length + F, -1) : Math.min(F, m.length - 1));
         const te = [];
         for (let _e = R; V * _e < V * F; _e += O)
-          te.push(_[_e]);
+          te.push(m[_e]);
         return te;
       }
-      function Te(_) {
-        return _.replace(/\b\w/g, (R) => R.toUpperCase());
+      function Te(m) {
+        return m.replace(/\b\w/g, (R) => R.toUpperCase());
       }
-      function z(_) {
-        return C(/* @__PURE__ */ new Date(), _);
+      function z(m) {
+        return C(/* @__PURE__ */ new Date(), m);
       }
-      function C(_, R) {
+      function C(m, R) {
         const F = new Intl.DateTimeFormat(void 0, { month: "long" }), O = new Intl.DateTimeFormat(void 0, { month: "short" }), V = (te) => te < 10 ? "0" + te : te.toString();
         return R.replace(/%[YmdbBHM%]/g, (te) => {
           switch (te) {
             case "%Y":
-              return _.getFullYear().toString();
+              return m.getFullYear().toString();
             case "%m":
-              return V(_.getMonth() + 1);
+              return V(m.getMonth() + 1);
             case "%d":
-              return V(_.getDate());
+              return V(m.getDate());
             case "%b":
-              return O.format(_);
+              return O.format(m);
             case "%B":
-              return F.format(_);
+              return F.format(m);
             case "%H":
-              return V(_.getHours());
+              return V(m.getHours());
             case "%M":
-              return V(_.getMinutes());
+              return V(m.getMinutes());
             case "%%":
               return "%";
             default:
@@ -2917,15 +2917,15 @@ var Jf = {
           }
         });
       }
-      function ne(_) {
-        return _.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      function ne(m) {
+        return m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       }
-      function ue(_, R, F, O) {
+      function ue(m, R, F, O) {
         if (O === 0)
-          return _;
+          return m;
         let V = O == null || O < 0 ? 1 / 0 : O;
         const te = R.length === 0 ? new RegExp("(?=)", "gu") : new RegExp(ne(R), "gu");
-        return _.replaceAll(te, (_e) => V > 0 ? (--V, F) : _e);
+        return m.replaceAll(te, (_e) => V > 0 ? (--V, F) : _e);
       }
       var me = class extends Error {
       }, Me = class extends Error {
@@ -2939,8 +2939,8 @@ var Jf = {
         /**
          * Creates a new RuntimeValue.
          */
-        constructor(_ = void 0) {
-          this.value = _;
+        constructor(m = void 0) {
+          this.value = m;
         }
         /**
          * Determines truthiness or falsiness of the runtime value.
@@ -2994,10 +2994,10 @@ var Jf = {
           ],
           [
             "startswith",
-            new Ue((_) => {
-              if (_.length === 0)
+            new Ue((m) => {
+              if (m.length === 0)
                 throw new Error("startswith() requires at least one argument");
-              const R = _[0];
+              const R = m[0];
               if (R instanceof ie)
                 return new fe(this.value.startsWith(R.value));
               if (R instanceof Le) {
@@ -3014,10 +3014,10 @@ var Jf = {
           ],
           [
             "endswith",
-            new Ue((_) => {
-              if (_.length === 0)
+            new Ue((m) => {
+              if (m.length === 0)
                 throw new Error("endswith() requires at least one argument");
-              const R = _[0];
+              const R = m[0];
               if (R instanceof ie)
                 return new fe(this.value.endsWith(R.value));
               if (R instanceof Le) {
@@ -3036,11 +3036,11 @@ var Jf = {
             "split",
             // follows Python's `str.split(sep=None, maxsplit=-1)` function behavior
             // https://docs.python.org/3.13/library/stdtypes.html#str.split
-            new Ue((_) => {
-              const R = _[0] ?? new Ae();
+            new Ue((m) => {
+              const R = m[0] ?? new Ae();
               if (!(R instanceof ie || R instanceof Ae))
                 throw new Error("sep argument must be a string or null");
-              const F = _[1] ?? new ce(-1);
+              const F = m[1] ?? new ce(-1);
               if (!(F instanceof ce))
                 throw new Error("maxsplit argument must be a number");
               let O = [];
@@ -3063,14 +3063,14 @@ var Jf = {
           ],
           [
             "replace",
-            new Ue((_) => {
-              if (_.length < 2)
+            new Ue((m) => {
+              if (m.length < 2)
                 throw new Error("replace() requires at least two arguments");
-              const R = _[0], F = _[1];
+              const R = m[0], F = m[1];
               if (!(R instanceof ie && F instanceof ie))
                 throw new Error("replace() arguments must be strings");
               let O;
-              if (_.length > 2 ? _[2].type === "KeywordArgumentsValue" ? O = _[2].value.get("count") ?? new Ae() : O = _[2] : O = new Ae(), !(O instanceof ce || O instanceof Ae))
+              if (m.length > 2 ? m[2].type === "KeywordArgumentsValue" ? O = m[2].value.get("count") ?? new Ae() : O = m[2] : O = new Ae(), !(O instanceof ce || O instanceof Ae))
                 throw new Error("replace() count argument must be a number or null");
               return new ie(ue(this.value, R.value, F.value, O.value));
             })
@@ -3079,9 +3079,9 @@ var Jf = {
       }, fe = class extends ge {
         type = "BooleanValue";
       };
-      function Ie(_, R, F, O = !0) {
+      function Ie(m, R, F, O = !0) {
         const V = F ?? 0;
-        switch (_.type) {
+        switch (m.type) {
           case "NullValue":
             return "null";
           case "UndefinedValue":
@@ -3090,18 +3090,18 @@ var Jf = {
           case "FloatValue":
           case "StringValue":
           case "BooleanValue":
-            return JSON.stringify(_.value);
+            return JSON.stringify(m.value);
           case "ArrayValue":
           case "ObjectValue": {
             const te = R ? " ".repeat(R) : "", _e = `
 ` + te.repeat(V), ze = _e + te;
-            if (_.type === "ArrayValue") {
-              const Qe = _.value.map(
+            if (m.type === "ArrayValue") {
+              const Qe = m.value.map(
                 (je) => Ie(je, R, V + 1, O)
               );
               return R ? `[${ze}${Qe.join(`,${ze}`)}${_e}]` : `[${Qe.join(", ")}]`;
             } else {
-              const Qe = Array.from(_.value.entries()).map(([je, st]) => {
+              const Qe = Array.from(m.value.entries()).map(([je, st]) => {
                 const Ve = `"${je}": ${Ie(st, R, V + 1, O)}`;
                 return R ? `${ze}${Ve}` : Ve;
               });
@@ -3109,7 +3109,7 @@ var Jf = {
             }
           }
           default:
-            throw new Error(`Cannot convert to JSON: ${_.type}`);
+            throw new Error(`Cannot convert to JSON: ${m.type}`);
         }
       }
       var Ee = class extends ge {
@@ -3128,10 +3128,10 @@ var Jf = {
         builtins = /* @__PURE__ */ new Map([
           [
             "get",
-            new Ue(([_, R]) => {
-              if (!(_ instanceof ie))
-                throw new Error(`Object key must be a string: got ${_.type}`);
-              return this.value.get(_.value) ?? R ?? new Ae();
+            new Ue(([m, R]) => {
+              if (!(m instanceof ie))
+                throw new Error(`Object key must be a string: got ${m.type}`);
+              return this.value.get(m.value) ?? R ?? new Ae();
             })
           ],
           ["items", new Ue(() => this.items())],
@@ -3139,9 +3139,9 @@ var Jf = {
           ["values", new Ue(() => this.values())],
           [
             "dictsort",
-            new Ue((_) => {
+            new Ue((m) => {
               let R = /* @__PURE__ */ new Map();
-              const F = _.filter((ze) => ze instanceof We ? (R = ze.value, !1) : !0), O = F.at(0) ?? R.get("case_sensitive") ?? new fe(!1);
+              const F = m.filter((ze) => ze instanceof We ? (R = ze.value, !1) : !0), O = F.at(0) ?? R.get("case_sensitive") ?? new fe(!1);
               if (!(O instanceof fe))
                 throw new Error("case_sensitive must be a boolean");
               const V = F.at(1) ?? R.get("by") ?? new ie("key");
@@ -3162,11 +3162,11 @@ var Jf = {
         ]);
         items() {
           return new Le(
-            Array.from(this.value.entries()).map(([_, R]) => new Le([new ie(_), R]))
+            Array.from(this.value.entries()).map(([m, R]) => new Le([new ie(m), R]))
           );
         }
         keys() {
-          return new Le(Array.from(this.value.keys()).map((_) => new ie(_)));
+          return new Le(Array.from(this.value.keys()).map((m) => new ie(m)));
         }
         values() {
           return new Le(Array.from(this.value.values()));
@@ -3202,8 +3202,8 @@ var Jf = {
       }, ve = class extends ge {
         type = "UndefinedValue";
       }, Je = class {
-        constructor(_) {
-          this.parent = _;
+        constructor(m) {
+          this.parent = m;
         }
         /**
          * The variables declared in this environment.
@@ -3211,12 +3211,12 @@ var Jf = {
         variables = /* @__PURE__ */ new Map([
           [
             "namespace",
-            new Ue((_) => {
-              if (_.length === 0)
+            new Ue((m) => {
+              if (m.length === 0)
                 return new Ee(/* @__PURE__ */ new Map());
-              if (_.length !== 1 || !(_[0] instanceof Ee))
+              if (m.length !== 1 || !(m[0] instanceof Ee))
                 throw new Error("`namespace` expects either zero arguments or a single object argument");
-              return _[0];
+              return m[0];
             })
           ]
         ]);
@@ -3224,62 +3224,62 @@ var Jf = {
          * The tests available in this environment.
          */
         tests = /* @__PURE__ */ new Map([
-          ["boolean", (_) => _.type === "BooleanValue"],
-          ["callable", (_) => _ instanceof Ue],
+          ["boolean", (m) => m.type === "BooleanValue"],
+          ["callable", (m) => m instanceof Ue],
           [
             "odd",
-            (_) => {
-              if (!(_ instanceof ce))
-                throw new Error(`cannot odd on ${_.type}`);
-              return _.value % 2 !== 0;
+            (m) => {
+              if (!(m instanceof ce))
+                throw new Error(`cannot odd on ${m.type}`);
+              return m.value % 2 !== 0;
             }
           ],
           [
             "even",
-            (_) => {
-              if (!(_ instanceof ce))
-                throw new Error(`cannot even on ${_.type}`);
-              return _.value % 2 === 0;
+            (m) => {
+              if (!(m instanceof ce))
+                throw new Error(`cannot even on ${m.type}`);
+              return m.value % 2 === 0;
             }
           ],
-          ["false", (_) => _.type === "BooleanValue" && !_.value],
-          ["true", (_) => _.type === "BooleanValue" && _.value],
-          ["none", (_) => _.type === "NullValue"],
-          ["string", (_) => _.type === "StringValue"],
-          ["number", (_) => _ instanceof ce || _ instanceof xe],
-          ["integer", (_) => _ instanceof ce],
-          ["iterable", (_) => _.type === "ArrayValue" || _.type === "StringValue"],
-          ["mapping", (_) => _.type === "ObjectValue"],
+          ["false", (m) => m.type === "BooleanValue" && !m.value],
+          ["true", (m) => m.type === "BooleanValue" && m.value],
+          ["none", (m) => m.type === "NullValue"],
+          ["string", (m) => m.type === "StringValue"],
+          ["number", (m) => m instanceof ce || m instanceof xe],
+          ["integer", (m) => m instanceof ce],
+          ["iterable", (m) => m.type === "ArrayValue" || m.type === "StringValue"],
+          ["mapping", (m) => m.type === "ObjectValue"],
           [
             "lower",
-            (_) => {
-              const R = _.value;
-              return _.type === "StringValue" && R === R.toLowerCase();
+            (m) => {
+              const R = m.value;
+              return m.type === "StringValue" && R === R.toLowerCase();
             }
           ],
           [
             "upper",
-            (_) => {
-              const R = _.value;
-              return _.type === "StringValue" && R === R.toUpperCase();
+            (m) => {
+              const R = m.value;
+              return m.type === "StringValue" && R === R.toUpperCase();
             }
           ],
-          ["none", (_) => _.type === "NullValue"],
-          ["defined", (_) => _.type !== "UndefinedValue"],
-          ["undefined", (_) => _.type === "UndefinedValue"],
-          ["equalto", (_, R) => _.value === R.value],
-          ["eq", (_, R) => _.value === R.value]
+          ["none", (m) => m.type === "NullValue"],
+          ["defined", (m) => m.type !== "UndefinedValue"],
+          ["undefined", (m) => m.type === "UndefinedValue"],
+          ["equalto", (m, R) => m.value === R.value],
+          ["eq", (m, R) => m.value === R.value]
         ]);
         /**
          * Set the value of a variable in the current environment.
          */
-        set(_, R) {
-          return this.declareVariable(_, ss(R));
+        set(m, R) {
+          return this.declareVariable(m, rs(R));
         }
-        declareVariable(_, R) {
-          if (this.variables.has(_))
-            throw new SyntaxError(`Variable already declared: ${_}`);
-          return this.variables.set(_, R), R;
+        declareVariable(m, R) {
+          if (this.variables.has(m))
+            throw new SyntaxError(`Variable already declared: ${m}`);
+          return this.variables.set(m, R), R;
         }
         // private assignVariable(name: string, value: AnyRuntimeValue): AnyRuntimeValue {
         // 	const env = this.resolve(name);
@@ -3290,37 +3290,37 @@ var Jf = {
          * Set variable in the current scope.
          * See https://jinja.palletsprojects.com/en/3.0.x/templates/#assignments for more information.
          */
-        setVariable(_, R) {
-          return this.variables.set(_, R), R;
+        setVariable(m, R) {
+          return this.variables.set(m, R), R;
         }
         /**
          * Resolve the environment in which the variable is declared.
          * @param {string} name The name of the variable.
          * @returns {Environment} The environment in which the variable is declared.
          */
-        resolve(_) {
-          if (this.variables.has(_))
+        resolve(m) {
+          if (this.variables.has(m))
             return this;
           if (this.parent)
-            return this.parent.resolve(_);
-          throw new Error(`Unknown variable: ${_}`);
+            return this.parent.resolve(m);
+          throw new Error(`Unknown variable: ${m}`);
         }
-        lookupVariable(_) {
+        lookupVariable(m) {
           try {
-            return this.resolve(_).variables.get(_) ?? new ve();
+            return this.resolve(m).variables.get(m) ?? new ve();
           } catch {
             return new ve();
           }
         }
       };
-      function Ye(_) {
-        _.set("false", !1), _.set("true", !0), _.set("none", null), _.set("raise_exception", (R) => {
+      function Ye(m) {
+        m.set("false", !1), m.set("true", !0), m.set("none", null), m.set("raise_exception", (R) => {
           throw new Error(R);
-        }), _.set("range", be), _.set("strftime_now", z), _.set("True", !0), _.set("False", !1), _.set("None", null);
+        }), m.set("range", be), m.set("strftime_now", z), m.set("True", !0), m.set("False", !1), m.set("None", null);
       }
-      function wt(_, R) {
+      function wt(m, R) {
         const F = R.split(".");
-        let O = _;
+        let O = m;
         for (const V of F)
           if (O instanceof Ee)
             O = O.value.get(V) ?? new ve();
@@ -3334,73 +3334,73 @@ var Jf = {
             return new ve();
         return O;
       }
-      function ut(_, R, F = !1) {
-        if (_ instanceof Ae && R instanceof Ae)
+      function ut(m, R, F = !1) {
+        if (m instanceof Ae && R instanceof Ae)
           return 0;
-        if (_ instanceof Ae || R instanceof Ae)
-          throw new Error(`Cannot compare ${_.type} with ${R.type}`);
-        if (_ instanceof ve && R instanceof ve)
+        if (m instanceof Ae || R instanceof Ae)
+          throw new Error(`Cannot compare ${m.type} with ${R.type}`);
+        if (m instanceof ve && R instanceof ve)
           return 0;
-        if (_ instanceof ve || R instanceof ve)
-          throw new Error(`Cannot compare ${_.type} with ${R.type}`);
+        if (m instanceof ve || R instanceof ve)
+          throw new Error(`Cannot compare ${m.type} with ${R.type}`);
         const O = (te) => te instanceof ce || te instanceof xe || te instanceof fe, V = (te) => te instanceof fe ? te.value ? 1 : 0 : te.value;
-        if (O(_) && O(R)) {
-          const te = V(_), _e = V(R);
+        if (O(m) && O(R)) {
+          const te = V(m), _e = V(R);
           return te < _e ? -1 : te > _e ? 1 : 0;
         }
-        if (_.type !== R.type)
-          throw new Error(`Cannot compare different types: ${_.type} and ${R.type}`);
-        if (_.type === "StringValue") {
-          let te = _.value, _e = R.value;
+        if (m.type !== R.type)
+          throw new Error(`Cannot compare different types: ${m.type} and ${R.type}`);
+        if (m.type === "StringValue") {
+          let te = m.value, _e = R.value;
           return F || (te = te.toLowerCase(), _e = _e.toLowerCase()), te < _e ? -1 : te > _e ? 1 : 0;
         } else
-          throw new Error(`Cannot compare type: ${_.type}`);
+          throw new Error(`Cannot compare type: ${m.type}`);
       }
       var $t = class {
         global;
-        constructor(_) {
-          this.global = _ ?? new Je();
+        constructor(m) {
+          this.global = m ?? new Je();
         }
         /**
          * Run the program.
          */
-        run(_) {
-          return this.evaluate(_, this.global);
+        run(m) {
+          return this.evaluate(m, this.global);
         }
         /**
          * Evaluates expressions following the binary operation type.
          */
-        evaluateBinaryExpression(_, R) {
-          const F = this.evaluate(_.left, R);
-          switch (_.operator.value) {
+        evaluateBinaryExpression(m, R) {
+          const F = this.evaluate(m.left, R);
+          switch (m.operator.value) {
             case "and":
-              return F.__bool__().value ? this.evaluate(_.right, R) : F;
+              return F.__bool__().value ? this.evaluate(m.right, R) : F;
             case "or":
-              return F.__bool__().value ? F : this.evaluate(_.right, R);
+              return F.__bool__().value ? F : this.evaluate(m.right, R);
           }
-          const O = this.evaluate(_.right, R);
-          switch (_.operator.value) {
+          const O = this.evaluate(m.right, R);
+          switch (m.operator.value) {
             case "==":
               return new fe(F.value == O.value);
             case "!=":
               return new fe(F.value != O.value);
           }
           if (F instanceof ve || O instanceof ve) {
-            if (O instanceof ve && ["in", "not in"].includes(_.operator.value))
-              return new fe(_.operator.value === "not in");
-            throw new Error(`Cannot perform operation ${_.operator.value} on undefined values`);
+            if (O instanceof ve && ["in", "not in"].includes(m.operator.value))
+              return new fe(m.operator.value === "not in");
+            throw new Error(`Cannot perform operation ${m.operator.value} on undefined values`);
           } else {
             if (F instanceof Ae || O instanceof Ae)
               throw new Error("Cannot perform operation on null values");
-            if (_.operator.value === "~")
+            if (m.operator.value === "~")
               return new ie(F.value.toString() + O.value.toString());
             if ((F instanceof ce || F instanceof xe) && (O instanceof ce || O instanceof xe)) {
               const V = F.value, te = O.value;
-              switch (_.operator.value) {
+              switch (m.operator.value) {
                 case "+":
                 case "-":
                 case "*": {
-                  const _e = _.operator.value === "+" ? V + te : _.operator.value === "-" ? V - te : V * te;
+                  const _e = m.operator.value === "+" ? V + te : m.operator.value === "-" ? V - te : V * te;
                   return F instanceof xe || O instanceof xe ? new xe(_e) : new ce(_e);
                 }
                 case "/":
@@ -3419,11 +3419,11 @@ var Jf = {
                   return new fe(V <= te);
               }
             } else if (F instanceof Le && O instanceof Le) {
-              if (_.operator.value === "+")
+              if (m.operator.value === "+")
                 return new Le(F.value.concat(O.value));
             } else if (O instanceof Le) {
               const V = O.value.find((te) => te.value === F.value) !== void 0;
-              switch (_.operator.value) {
+              switch (m.operator.value) {
                 case "in":
                   return new fe(V);
                 case "not in":
@@ -3431,27 +3431,27 @@ var Jf = {
               }
             }
           }
-          if ((F instanceof ie || O instanceof ie) && _.operator.value === "+")
+          if ((F instanceof ie || O instanceof ie) && m.operator.value === "+")
             return new ie(F.value.toString() + O.value.toString());
           if (F instanceof ie && O instanceof ie)
-            switch (_.operator.value) {
+            switch (m.operator.value) {
               case "in":
                 return new fe(O.value.includes(F.value));
               case "not in":
                 return new fe(!O.value.includes(F.value));
             }
           if (F instanceof ie && O instanceof Ee)
-            switch (_.operator.value) {
+            switch (m.operator.value) {
               case "in":
                 return new fe(O.value.has(F.value));
               case "not in":
                 return new fe(!O.value.has(F.value));
             }
-          throw new SyntaxError(`Unknown operator "${_.operator.value}" between ${F.type} and ${O.type}`);
+          throw new SyntaxError(`Unknown operator "${m.operator.value}" between ${F.type} and ${O.type}`);
         }
-        evaluateArguments(_, R) {
+        evaluateArguments(m, R) {
           const F = [], O = /* @__PURE__ */ new Map();
-          for (const V of _)
+          for (const V of m)
             if (V.type === "SpreadExpression") {
               const te = V, _e = this.evaluate(te.argument, R);
               if (!(_e instanceof Le))
@@ -3468,46 +3468,46 @@ var Jf = {
             }
           return [F, O];
         }
-        applyFilter(_, R, F) {
+        applyFilter(m, R, F) {
           if (R.type === "Identifier") {
             const O = R;
             if (O.value === "tojson")
-              return new ie(Ie(_));
-            if (_ instanceof Le)
+              return new ie(Ie(m));
+            if (m instanceof Le)
               switch (O.value) {
                 case "list":
-                  return _;
+                  return m;
                 case "first":
-                  return _.value[0];
+                  return m.value[0];
                 case "last":
-                  return _.value[_.value.length - 1];
+                  return m.value[m.value.length - 1];
                 case "length":
-                  return new ce(_.value.length);
+                  return new ce(m.value.length);
                 case "reverse":
-                  return new Le(_.value.slice().reverse());
+                  return new Le(m.value.slice().reverse());
                 case "sort":
-                  return new Le(_.value.slice().sort((V, te) => ut(V, te, !1)));
+                  return new Le(m.value.slice().sort((V, te) => ut(V, te, !1)));
                 case "join":
-                  return new ie(_.value.map((V) => V.value).join(""));
+                  return new ie(m.value.map((V) => V.value).join(""));
                 case "string":
-                  return new ie(Ie(_, null, 0, !1));
+                  return new ie(Ie(m, null, 0, !1));
                 case "unique": {
                   const V = /* @__PURE__ */ new Set(), te = [];
-                  for (const _e of _.value)
+                  for (const _e of m.value)
                     V.has(_e.value) || (V.add(_e.value), te.push(_e));
                   return new Le(te);
                 }
                 default:
                   throw new Error(`Unknown ArrayValue filter: ${O.value}`);
               }
-            else if (_ instanceof ie)
+            else if (m instanceof ie)
               switch (O.value) {
                 case "length":
                 case "upper":
                 case "lower":
                 case "title":
                 case "capitalize": {
-                  const V = _.builtins.get(O.value);
+                  const V = m.builtins.get(O.value);
                   if (V instanceof Ue)
                     return V.value(
                       /* no arguments */
@@ -3519,10 +3519,10 @@ var Jf = {
                   throw new Error(`Unknown StringValue filter: ${O.value}`);
                 }
                 case "trim":
-                  return new ie(_.value.trim());
+                  return new ie(m.value.trim());
                 case "indent":
                   return new ie(
-                    _.value.split(`
+                    m.value.split(`
 `).map(
                       (V, te) => (
                         // By default, don't indent the first line or empty lines
@@ -3533,58 +3533,58 @@ var Jf = {
                   );
                 case "join":
                 case "string":
-                  return _;
+                  return m;
                 case "int": {
-                  const V = parseInt(_.value, 10);
+                  const V = parseInt(m.value, 10);
                   return new ce(isNaN(V) ? 0 : V);
                 }
                 case "float": {
-                  const V = parseFloat(_.value);
+                  const V = parseFloat(m.value);
                   return new xe(isNaN(V) ? 0 : V);
                 }
                 default:
                   throw new Error(`Unknown StringValue filter: ${O.value}`);
               }
-            else if (_ instanceof ce || _ instanceof xe)
+            else if (m instanceof ce || m instanceof xe)
               switch (O.value) {
                 case "abs":
-                  return _ instanceof ce ? new ce(Math.abs(_.value)) : new xe(Math.abs(_.value));
+                  return m instanceof ce ? new ce(Math.abs(m.value)) : new xe(Math.abs(m.value));
                 case "int":
-                  return new ce(Math.floor(_.value));
+                  return new ce(Math.floor(m.value));
                 case "float":
-                  return new xe(_.value);
+                  return new xe(m.value);
                 default:
                   throw new Error(`Unknown NumericValue filter: ${O.value}`);
               }
-            else if (_ instanceof Ee)
+            else if (m instanceof Ee)
               switch (O.value) {
                 case "items":
                   return new Le(
-                    Array.from(_.value.entries()).map(([V, te]) => new Le([new ie(V), te]))
+                    Array.from(m.value.entries()).map(([V, te]) => new Le([new ie(V), te]))
                   );
                 case "length":
-                  return new ce(_.value.size);
+                  return new ce(m.value.size);
                 default: {
-                  const V = _.builtins.get(O.value);
+                  const V = m.builtins.get(O.value);
                   if (V)
                     return V instanceof Ue ? V.value([], F) : V;
                   throw new Error(`Unknown ObjectValue filter: ${O.value}`);
                 }
               }
-            else if (_ instanceof fe)
+            else if (m instanceof fe)
               switch (O.value) {
                 case "bool":
-                  return new fe(_.value);
+                  return new fe(m.value);
                 case "int":
-                  return new ce(_.value ? 1 : 0);
+                  return new ce(m.value ? 1 : 0);
                 case "float":
-                  return new xe(_.value ? 1 : 0);
+                  return new xe(m.value ? 1 : 0);
                 case "string":
-                  return new ie(_.value ? "true" : "false");
+                  return new ie(m.value ? "true" : "false");
                 default:
                   throw new Error(`Unknown BooleanValue filter: ${O.value}`);
               }
-            throw new Error(`Cannot apply filter "${O.value}" to type: ${_.type}`);
+            throw new Error(`Cannot apply filter "${O.value}" to type: ${m.type}`);
           } else if (R.type === "CallExpression") {
             const O = R;
             if (O.callee.type !== "Identifier")
@@ -3594,38 +3594,38 @@ var Jf = {
               const [, te] = this.evaluateArguments(O.args, F), _e = te.get("indent") ?? new Ae();
               if (!(_e instanceof ce || _e instanceof Ae))
                 throw new Error("If set, indent must be a number");
-              return new ie(Ie(_, _e.value));
+              return new ie(Ie(m, _e.value));
             } else if (V === "join") {
               let te;
-              if (_ instanceof ie)
-                te = Array.from(_.value);
-              else if (_ instanceof Le)
-                te = _.value.map((je) => je.value);
+              if (m instanceof ie)
+                te = Array.from(m.value);
+              else if (m instanceof Le)
+                te = m.value.map((je) => je.value);
               else
-                throw new Error(`Cannot apply filter "${V}" to type: ${_.type}`);
+                throw new Error(`Cannot apply filter "${V}" to type: ${m.type}`);
               const [_e, ze] = this.evaluateArguments(O.args, F), Qe = _e.at(0) ?? ze.get("separator") ?? new ie("");
               if (!(Qe instanceof ie))
                 throw new Error("separator must be a string");
               return new ie(te.join(Qe.value));
             } else if (V === "int" || V === "float") {
               const [te, _e] = this.evaluateArguments(O.args, F), ze = te.at(0) ?? _e.get("default") ?? (V === "int" ? new ce(0) : new xe(0));
-              if (_ instanceof ie) {
-                const Qe = V === "int" ? parseInt(_.value, 10) : parseFloat(_.value);
+              if (m instanceof ie) {
+                const Qe = V === "int" ? parseInt(m.value, 10) : parseFloat(m.value);
                 return isNaN(Qe) ? ze : V === "int" ? new ce(Qe) : new xe(Qe);
               } else {
-                if (_ instanceof ce || _ instanceof xe)
-                  return _;
-                if (_ instanceof fe)
-                  return V === "int" ? new ce(_.value ? 1 : 0) : new xe(_.value ? 1 : 0);
-                throw new Error(`Cannot apply filter "${V}" to type: ${_.type}`);
+                if (m instanceof ce || m instanceof xe)
+                  return m;
+                if (m instanceof fe)
+                  return V === "int" ? new ce(m.value ? 1 : 0) : new xe(m.value ? 1 : 0);
+                throw new Error(`Cannot apply filter "${V}" to type: ${m.type}`);
               }
             } else if (V === "default") {
               const [te, _e] = this.evaluateArguments(O.args, F), ze = te[0] ?? new ie(""), Qe = te[1] ?? _e.get("boolean") ?? new fe(!1);
               if (!(Qe instanceof fe))
                 throw new Error("`default` filter flag must be a boolean");
-              return _ instanceof ve || Qe.value && !_.__bool__().value ? ze : _;
+              return m instanceof ve || Qe.value && !m.__bool__().value ? ze : m;
             }
-            if (_ instanceof Le) {
+            if (m instanceof Le) {
               switch (V) {
                 case "sort": {
                   const [te, _e] = this.evaluateArguments(O.args, F), ze = te.at(0) ?? _e.get("reverse") ?? new fe(!1);
@@ -3644,7 +3644,7 @@ var Jf = {
                     return wt(Ve, nt);
                   };
                   return new Le(
-                    _.value.slice().sort((Ve, nt) => {
+                    m.value.slice().sort((Ve, nt) => {
                       const Mt = st(Ve), Ht = st(nt), Nt = ut(Mt, Ht, Qe.value);
                       return ze.value ? -Nt : Nt;
                     })
@@ -3653,7 +3653,7 @@ var Jf = {
                 case "selectattr":
                 case "rejectattr": {
                   const te = V === "selectattr";
-                  if (_.value.some((Ve) => !(Ve instanceof Ee)))
+                  if (m.value.some((Ve) => !(Ve instanceof Ee)))
                     throw new Error(`\`${V}\` can only be applied to array of objects`);
                   if (O.args.some((Ve) => Ve.type !== "StringLiteral"))
                     throw new Error(`arguments of \`${V}\` must be strings`);
@@ -3666,7 +3666,7 @@ var Jf = {
                     je = Ve;
                   } else
                     je = (...Ve) => Ve[0].__bool__().value;
-                  const st = _.value.filter((Ve) => {
+                  const st = m.value.filter((Ve) => {
                     const nt = Ve.value.get(_e.value), Mt = nt ? je(nt, Qe) : !1;
                     return te ? Mt : !Mt;
                   });
@@ -3678,7 +3678,7 @@ var Jf = {
                     const _e = te.get("attribute");
                     if (!(_e instanceof ie))
                       throw new Error("attribute must be a string");
-                    const ze = te.get("default"), Qe = _.value.map((je) => {
+                    const ze = te.get("default"), Qe = m.value.map((je) => {
                       if (!(je instanceof Ee))
                         throw new Error("items in map must be an object");
                       const st = wt(je, _e.value);
@@ -3690,13 +3690,13 @@ var Jf = {
                 }
               }
               throw new Error(`Unknown ArrayValue filter: ${V}`);
-            } else if (_ instanceof ie) {
+            } else if (m instanceof ie) {
               switch (V) {
                 case "indent": {
                   const [te, _e] = this.evaluateArguments(O.args, F), ze = te.at(0) ?? _e.get("width") ?? new ce(4);
                   if (!(ze instanceof ce))
                     throw new Error("width must be a number");
-                  const Qe = te.at(1) ?? _e.get("first") ?? new fe(!1), je = te.at(2) ?? _e.get("blank") ?? new fe(!1), st = _.value.split(`
+                  const Qe = te.at(1) ?? _e.get("first") ?? new fe(!1), je = te.at(2) ?? _e.get("blank") ?? new fe(!1), st = m.value.split(`
 `), Ve = " ".repeat(ze.value), nt = st.map(
                     (Mt, Ht) => !Qe.value && Ht === 0 || !je.value && Mt.length === 0 ? Mt : Ve + Mt
                   );
@@ -3704,7 +3704,7 @@ var Jf = {
 `));
                 }
                 case "replace": {
-                  const te = _.builtins.get("replace");
+                  const te = m.builtins.get("replace");
                   if (!(te instanceof Ue))
                     throw new Error("replace filter not available");
                   const [_e, ze] = this.evaluateArguments(O.args, F);
@@ -3712,77 +3712,77 @@ var Jf = {
                 }
               }
               throw new Error(`Unknown StringValue filter: ${V}`);
-            } else if (_ instanceof Ee) {
-              const te = _.builtins.get(V);
+            } else if (m instanceof Ee) {
+              const te = m.builtins.get(V);
               if (te && te instanceof Ue) {
                 const [_e, ze] = this.evaluateArguments(O.args, F);
                 return ze.size > 0 && _e.push(new We(ze)), te.value(_e, F);
               }
               throw new Error(`Unknown ObjectValue filter: ${V}`);
             } else
-              throw new Error(`Cannot apply filter "${V}" to type: ${_.type}`);
+              throw new Error(`Cannot apply filter "${V}" to type: ${m.type}`);
           }
           throw new Error(`Unknown filter: ${R.type}`);
         }
         /**
          * Evaluates expressions following the filter operation type.
          */
-        evaluateFilterExpression(_, R) {
-          const F = this.evaluate(_.operand, R);
-          return this.applyFilter(F, _.filter, R);
+        evaluateFilterExpression(m, R) {
+          const F = this.evaluate(m.operand, R);
+          return this.applyFilter(F, m.filter, R);
         }
         /**
          * Evaluates expressions following the test operation type.
          */
-        evaluateTestExpression(_, R) {
-          const F = this.evaluate(_.operand, R), O = R.tests.get(_.test.value);
+        evaluateTestExpression(m, R) {
+          const F = this.evaluate(m.operand, R), O = R.tests.get(m.test.value);
           if (!O)
-            throw new Error(`Unknown test: ${_.test.value}`);
+            throw new Error(`Unknown test: ${m.test.value}`);
           const V = O(F);
-          return new fe(_.negate ? !V : V);
+          return new fe(m.negate ? !V : V);
         }
         /**
          * Evaluates expressions following the select operation type.
          */
-        evaluateSelectExpression(_, R) {
-          return this.evaluate(_.test, R).__bool__().value ? this.evaluate(_.lhs, R) : new ve();
+        evaluateSelectExpression(m, R) {
+          return this.evaluate(m.test, R).__bool__().value ? this.evaluate(m.lhs, R) : new ve();
         }
         /**
          * Evaluates expressions following the unary operation type.
          */
-        evaluateUnaryExpression(_, R) {
-          const F = this.evaluate(_.argument, R);
-          if (_.operator.value === "not")
+        evaluateUnaryExpression(m, R) {
+          const F = this.evaluate(m.argument, R);
+          if (m.operator.value === "not")
             return new fe(!F.value);
-          throw new SyntaxError(`Unknown operator: ${_.operator.value}`);
+          throw new SyntaxError(`Unknown operator: ${m.operator.value}`);
         }
-        evaluateTernaryExpression(_, R) {
-          return this.evaluate(_.condition, R).__bool__().value ? this.evaluate(_.trueExpr, R) : this.evaluate(_.falseExpr, R);
+        evaluateTernaryExpression(m, R) {
+          return this.evaluate(m.condition, R).__bool__().value ? this.evaluate(m.trueExpr, R) : this.evaluate(m.falseExpr, R);
         }
-        evalProgram(_, R) {
-          return this.evaluateBlock(_.body, R);
+        evalProgram(m, R) {
+          return this.evaluateBlock(m.body, R);
         }
-        evaluateBlock(_, R) {
+        evaluateBlock(m, R) {
           let F = "";
-          for (const O of _) {
+          for (const O of m) {
             const V = this.evaluate(O, R);
             V.type !== "NullValue" && V.type !== "UndefinedValue" && (F += V.toString());
           }
           return new ie(F);
         }
-        evaluateIdentifier(_, R) {
-          return R.lookupVariable(_.value);
+        evaluateIdentifier(m, R) {
+          return R.lookupVariable(m.value);
         }
-        evaluateCallExpression(_, R) {
-          const [F, O] = this.evaluateArguments(_.args, R);
+        evaluateCallExpression(m, R) {
+          const [F, O] = this.evaluateArguments(m.args, R);
           O.size > 0 && F.push(new We(O));
-          const V = this.evaluate(_.callee, R);
+          const V = this.evaluate(m.callee, R);
           if (V.type !== "FunctionValue")
             throw new Error(`Cannot call something that is not a function: got ${V.type}`);
           return V.value(F, R);
         }
-        evaluateSliceExpression(_, R, F) {
-          if (!(_ instanceof Le || _ instanceof ie))
+        evaluateSliceExpression(m, R, F) {
+          if (!(m instanceof Le || m instanceof ie))
             throw new Error("Slice object must be an array or string");
           const O = this.evaluate(R.start, F), V = this.evaluate(R.stop, F), te = this.evaluate(R.step, F);
           if (!(O instanceof ce || O instanceof ve))
@@ -3791,17 +3791,17 @@ var Jf = {
             throw new Error("Slice stop must be numeric or undefined");
           if (!(te instanceof ce || te instanceof ve))
             throw new Error("Slice step must be numeric or undefined");
-          return _ instanceof Le ? new Le(ke(_.value, O.value, V.value, te.value)) : new ie(ke(Array.from(_.value), O.value, V.value, te.value).join(""));
+          return m instanceof Le ? new Le(ke(m.value, O.value, V.value, te.value)) : new ie(ke(Array.from(m.value), O.value, V.value, te.value).join(""));
         }
-        evaluateMemberExpression(_, R) {
-          const F = this.evaluate(_.object, R);
+        evaluateMemberExpression(m, R) {
+          const F = this.evaluate(m.object, R);
           let O;
-          if (_.computed) {
-            if (_.property.type === "SliceExpression")
-              return this.evaluateSliceExpression(F, _.property, R);
-            O = this.evaluate(_.property, R);
+          if (m.computed) {
+            if (m.property.type === "SliceExpression")
+              return this.evaluateSliceExpression(F, m.property, R);
+            O = this.evaluate(m.property, R);
           } else
-            O = new ie(_.property.value);
+            O = new ie(m.property.value);
           let V;
           if (F instanceof Ee) {
             if (!(O instanceof ie))
@@ -3821,13 +3821,13 @@ var Jf = {
           }
           return V instanceof ge ? V : new ve();
         }
-        evaluateSet(_, R) {
-          const F = _.value ? this.evaluate(_.value, R) : this.evaluateBlock(_.body, R);
-          if (_.assignee.type === "Identifier") {
-            const O = _.assignee.value;
+        evaluateSet(m, R) {
+          const F = m.value ? this.evaluate(m.value, R) : this.evaluateBlock(m.body, R);
+          if (m.assignee.type === "Identifier") {
+            const O = m.assignee.value;
             R.setVariable(O, F);
-          } else if (_.assignee.type === "TupleLiteral") {
-            const O = _.assignee;
+          } else if (m.assignee.type === "TupleLiteral") {
+            const O = m.assignee;
             if (!(F instanceof Le))
               throw new Error(`Cannot unpack non-iterable type in set: ${F.type}`);
             const V = F.value;
@@ -3839,29 +3839,29 @@ var Jf = {
                 throw new Error(`Cannot unpack to non-identifier in set: ${_e.type}`);
               R.setVariable(_e.value, V[te]);
             }
-          } else if (_.assignee.type === "MemberExpression") {
-            const O = _.assignee, V = this.evaluate(O.object, R);
+          } else if (m.assignee.type === "MemberExpression") {
+            const O = m.assignee, V = this.evaluate(O.object, R);
             if (!(V instanceof Ee))
               throw new Error("Cannot assign to member of non-object");
             if (O.property.type !== "Identifier")
               throw new Error("Cannot assign to member with non-identifier property");
             V.value.set(O.property.value, F);
           } else
-            throw new Error(`Invalid LHS inside assignment expression: ${JSON.stringify(_.assignee)}`);
+            throw new Error(`Invalid LHS inside assignment expression: ${JSON.stringify(m.assignee)}`);
           return new Ae();
         }
-        evaluateIf(_, R) {
-          const F = this.evaluate(_.test, R);
-          return this.evaluateBlock(F.__bool__().value ? _.body : _.alternate, R);
+        evaluateIf(m, R) {
+          const F = this.evaluate(m.test, R);
+          return this.evaluateBlock(F.__bool__().value ? m.body : m.alternate, R);
         }
-        evaluateFor(_, R) {
+        evaluateFor(m, R) {
           const F = new Je(R);
           let O, V;
-          if (_.iterable.type === "SelectExpression") {
-            const je = _.iterable;
+          if (m.iterable.type === "SelectExpression") {
+            const je = m.iterable;
             V = this.evaluate(je.lhs, F), O = je.test;
           } else
-            V = this.evaluate(_.iterable, F);
+            V = this.evaluate(m.iterable, F);
           if (!(V instanceof Le || V instanceof Ee))
             throw new Error(`Expected iterable or object type in for loop: got ${V.type}`);
           V instanceof Ee && (V = V.keys());
@@ -3869,24 +3869,24 @@ var Jf = {
           for (let je = 0; je < V.value.length; ++je) {
             const st = new Je(F), Ve = V.value[je];
             let nt;
-            if (_.loopvar.type === "Identifier")
-              nt = (Mt) => Mt.setVariable(_.loopvar.value, Ve);
-            else if (_.loopvar.type === "TupleLiteral") {
-              const Mt = _.loopvar;
+            if (m.loopvar.type === "Identifier")
+              nt = (Mt) => Mt.setVariable(m.loopvar.value, Ve);
+            else if (m.loopvar.type === "TupleLiteral") {
+              const Mt = m.loopvar;
               if (Ve.type !== "ArrayValue")
                 throw new Error(`Cannot unpack non-iterable type: ${Ve.type}`);
               const Ht = Ve;
               if (Mt.value.length !== Ht.value.length)
                 throw new Error(`Too ${Mt.value.length > Ht.value.length ? "few" : "many"} items to unpack`);
               nt = (Nt) => {
-                for (let rs = 0; rs < Mt.value.length; ++rs) {
-                  if (Mt.value[rs].type !== "Identifier")
-                    throw new Error(`Cannot unpack non-identifier type: ${Mt.value[rs].type}`);
-                  Nt.setVariable(Mt.value[rs].value, Ht.value[rs]);
+                for (let os = 0; os < Mt.value.length; ++os) {
+                  if (Mt.value[os].type !== "Identifier")
+                    throw new Error(`Cannot unpack non-identifier type: ${Mt.value[os].type}`);
+                  Nt.setVariable(Mt.value[os].value, Ht.value[os]);
                 }
               };
             } else
-              throw new Error(`Invalid loop variable(s): ${_.loopvar.type}`);
+              throw new Error(`Invalid loop variable(s): ${m.loopvar.type}`);
             O && (nt(st), !this.evaluate(O, st).__bool__().value) || (te.push(Ve), _e.push(nt));
           }
           let ze = "", Qe = !0;
@@ -3904,7 +3904,7 @@ var Jf = {
             ]);
             F.setVariable("loop", new Ee(st)), _e[je](F);
             try {
-              const Ve = this.evaluateBlock(_.body, F);
+              const Ve = this.evaluateBlock(m.body, F);
               ze += Ve.value;
             } catch (Ve) {
               if (Ve instanceof Me)
@@ -3916,7 +3916,7 @@ var Jf = {
             Qe = !1;
           }
           if (Qe) {
-            const je = this.evaluateBlock(_.defaultBlock, F);
+            const je = this.evaluateBlock(m.defaultBlock, F);
             ze += je.value;
           }
           return new ie(ze);
@@ -3924,16 +3924,16 @@ var Jf = {
         /**
          * See https://jinja.palletsprojects.com/en/3.1.x/templates/#macros for more information.
          */
-        evaluateMacro(_, R) {
+        evaluateMacro(m, R) {
           return R.setVariable(
-            _.name.value,
+            m.name.value,
             new Ue((F, O) => {
               const V = new Je(O);
               F = F.slice();
               let te;
               F.at(-1)?.type === "KeywordArgumentsValue" && (te = F.pop());
-              for (let _e = 0; _e < _.args.length; ++_e) {
-                const ze = _.args[_e], Qe = F[_e];
+              for (let _e = 0; _e < m.args.length; ++_e) {
+                const ze = m.args[_e], Qe = F[_e];
                 if (ze.type === "Identifier") {
                   const je = ze;
                   if (!Qe)
@@ -3947,66 +3947,66 @@ var Jf = {
                 } else
                   throw new Error(`Unknown argument type: ${ze.type}`);
               }
-              return this.evaluateBlock(_.body, V);
+              return this.evaluateBlock(m.body, V);
             })
           ), new Ae();
         }
-        evaluateCallStatement(_, R) {
+        evaluateCallStatement(m, R) {
           const F = new Ue((ze, Qe) => {
             const je = new Je(Qe);
-            if (_.callerArgs)
-              for (let st = 0; st < _.callerArgs.length; ++st) {
-                const Ve = _.callerArgs[st];
+            if (m.callerArgs)
+              for (let st = 0; st < m.callerArgs.length; ++st) {
+                const Ve = m.callerArgs[st];
                 if (Ve.type !== "Identifier")
                   throw new Error(`Caller parameter must be an identifier, got ${Ve.type}`);
                 je.setVariable(Ve.value, ze[st] ?? new ve());
               }
-            return this.evaluateBlock(_.body, je);
-          }), [O, V] = this.evaluateArguments(_.call.args, R);
+            return this.evaluateBlock(m.body, je);
+          }), [O, V] = this.evaluateArguments(m.call.args, R);
           O.push(new We(V));
-          const te = this.evaluate(_.call.callee, R);
+          const te = this.evaluate(m.call.callee, R);
           if (te.type !== "FunctionValue")
             throw new Error(`Cannot call something that is not a function: got ${te.type}`);
           const _e = new Je(R);
           return _e.setVariable("caller", F), te.value(O, _e);
         }
-        evaluateFilterStatement(_, R) {
-          const F = this.evaluateBlock(_.body, R);
-          return this.applyFilter(F, _.filter, R);
+        evaluateFilterStatement(m, R) {
+          const F = this.evaluateBlock(m.body, R);
+          return this.applyFilter(F, m.filter, R);
         }
-        evaluate(_, R) {
-          if (!_)
+        evaluate(m, R) {
+          if (!m)
             return new ve();
-          switch (_.type) {
+          switch (m.type) {
             case "Program":
-              return this.evalProgram(_, R);
+              return this.evalProgram(m, R);
             case "Set":
-              return this.evaluateSet(_, R);
+              return this.evaluateSet(m, R);
             case "If":
-              return this.evaluateIf(_, R);
+              return this.evaluateIf(m, R);
             case "For":
-              return this.evaluateFor(_, R);
+              return this.evaluateFor(m, R);
             case "Macro":
-              return this.evaluateMacro(_, R);
+              return this.evaluateMacro(m, R);
             case "CallStatement":
-              return this.evaluateCallStatement(_, R);
+              return this.evaluateCallStatement(m, R);
             case "Break":
               throw new me();
             case "Continue":
               throw new Me();
             case "IntegerLiteral":
-              return new ce(_.value);
+              return new ce(m.value);
             case "FloatLiteral":
-              return new xe(_.value);
+              return new xe(m.value);
             case "StringLiteral":
-              return new ie(_.value);
+              return new ie(m.value);
             case "ArrayLiteral":
-              return new Le(_.value.map((F) => this.evaluate(F, R)));
+              return new Le(m.value.map((F) => this.evaluate(F, R)));
             case "TupleLiteral":
-              return new tt(_.value.map((F) => this.evaluate(F, R)));
+              return new tt(m.value.map((F) => this.evaluate(F, R)));
             case "ObjectLiteral": {
               const F = /* @__PURE__ */ new Map();
-              for (const [O, V] of _.value) {
+              for (const [O, V] of m.value) {
                 const te = this.evaluate(O, R);
                 if (!(te instanceof ie))
                   throw new Error(`Object keys must be strings: got ${te.type}`);
@@ -4015,59 +4015,59 @@ var Jf = {
               return new Ee(F);
             }
             case "Identifier":
-              return this.evaluateIdentifier(_, R);
+              return this.evaluateIdentifier(m, R);
             case "CallExpression":
-              return this.evaluateCallExpression(_, R);
+              return this.evaluateCallExpression(m, R);
             case "MemberExpression":
-              return this.evaluateMemberExpression(_, R);
+              return this.evaluateMemberExpression(m, R);
             case "UnaryExpression":
-              return this.evaluateUnaryExpression(_, R);
+              return this.evaluateUnaryExpression(m, R);
             case "BinaryExpression":
-              return this.evaluateBinaryExpression(_, R);
+              return this.evaluateBinaryExpression(m, R);
             case "FilterExpression":
-              return this.evaluateFilterExpression(_, R);
+              return this.evaluateFilterExpression(m, R);
             case "FilterStatement":
-              return this.evaluateFilterStatement(_, R);
+              return this.evaluateFilterStatement(m, R);
             case "TestExpression":
-              return this.evaluateTestExpression(_, R);
+              return this.evaluateTestExpression(m, R);
             case "SelectExpression":
-              return this.evaluateSelectExpression(_, R);
+              return this.evaluateSelectExpression(m, R);
             case "Ternary":
-              return this.evaluateTernaryExpression(_, R);
+              return this.evaluateTernaryExpression(m, R);
             case "Comment":
               return new Ae();
             default:
-              throw new SyntaxError(`Unknown node type: ${_.type}`);
+              throw new SyntaxError(`Unknown node type: ${m.type}`);
           }
         }
       };
-      function ss(_) {
-        switch (typeof _) {
+      function rs(m) {
+        switch (typeof m) {
           case "number":
-            return Number.isInteger(_) ? new ce(_) : new xe(_);
+            return Number.isInteger(m) ? new ce(m) : new xe(m);
           case "string":
-            return new ie(_);
+            return new ie(m);
           case "boolean":
-            return new fe(_);
+            return new fe(m);
           case "undefined":
             return new ve();
           case "object":
-            return _ === null ? new Ae() : Array.isArray(_) ? new Le(_.map(ss)) : new Ee(
-              new Map(Object.entries(_).map(([R, F]) => [R, ss(F)]))
+            return m === null ? new Ae() : Array.isArray(m) ? new Le(m.map(rs)) : new Ee(
+              new Map(Object.entries(m).map(([R, F]) => [R, rs(F)]))
             );
           case "function":
             return new Ue((R, F) => {
-              const O = _(...R.map((V) => V.value)) ?? null;
-              return ss(O);
+              const O = m(...R.map((V) => V.value)) ?? null;
+              return rs(O);
             });
           default:
-            throw new Error(`Cannot convert to runtime value: ${_}`);
+            throw new Error(`Cannot convert to runtime value: ${m}`);
         }
       }
       var gt = `
-`, ns = "{%- ", mr = " -%}";
-      function hr(_) {
-        switch (_.operator.type) {
+`, is = "{%- ", hr = " -%}";
+      function pr(m) {
+        switch (m.operator.type) {
           case "MultiplicativeBinaryOperator":
             return 4;
           case "AdditiveBinaryOperator":
@@ -4075,112 +4075,112 @@ var Jf = {
           case "ComparisonBinaryOperator":
             return 2;
           case "Identifier":
-            return _.operator.value === "and" ? 1 : _.operator.value === "in" || _.operator.value === "not in" ? 2 : 0;
+            return m.operator.value === "and" ? 1 : m.operator.value === "in" || m.operator.value === "not in" ? 2 : 0;
         }
         return 0;
       }
-      function pr(_, R = "	") {
+      function fr(m, R = "	") {
         const F = typeof R == "number" ? " ".repeat(R) : R;
-        return Zt(_.body, 0, F).replace(/\n$/, "");
+        return qt(m.body, 0, F).replace(/\n$/, "");
       }
-      function Lt(..._) {
-        return ns + _.join(" ") + mr;
+      function Lt(...m) {
+        return is + m.join(" ") + hr;
       }
-      function Zt(_, R, F) {
-        return _.map((O) => bs(O, R, F)).join(gt);
+      function qt(m, R, F) {
+        return m.map((O) => bs(O, R, F)).join(gt);
       }
-      function bs(_, R, F) {
+      function bs(m, R, F) {
         const O = F.repeat(R);
-        switch (_.type) {
+        switch (m.type) {
           case "Program":
-            return Zt(_.body, R, F);
+            return qt(m.body, R, F);
           case "If":
-            return fr(_, R, F);
+            return gr(m, R, F);
           case "For":
-            return Ze(_, R, F);
+            return Ze(m, R, F);
           case "Set":
-            return $s(_, R, F);
+            return Ks(m, R, F);
           case "Macro":
-            return Ks(_, R, F);
+            return Hs(m, R, F);
           case "Break":
             return O + Lt("break");
           case "Continue":
             return O + Lt("continue");
           case "CallStatement":
-            return Hs(_, R, F);
+            return Qs(m, R, F);
           case "FilterStatement":
-            return ms(_, R, F);
+            return ps(m, R, F);
           case "Comment":
-            return O + "{# " + _.value + " #}";
+            return O + "{# " + m.value + " #}";
           default:
-            return O + "{{- " + it(_) + " -}}";
+            return O + "{{- " + it(m) + " -}}";
         }
       }
-      function fr(_, R, F) {
+      function gr(m, R, F) {
         const O = F.repeat(R), V = [];
-        let te = _;
+        let te = m;
         for (; te && (V.push({ test: te.test, body: te.body }), te.alternate.length === 1 && te.alternate[0].type === "If"); )
           te = te.alternate[0];
-        let _e = O + Lt("if", it(V[0].test)) + gt + Zt(V[0].body, R + 1, F);
+        let _e = O + Lt("if", it(V[0].test)) + gt + qt(V[0].body, R + 1, F);
         for (let ze = 1; ze < V.length; ++ze)
-          _e += gt + O + Lt("elif", it(V[ze].test)) + gt + Zt(V[ze].body, R + 1, F);
-        return te && te.alternate.length > 0 && (_e += gt + O + Lt("else") + gt + Zt(te.alternate, R + 1, F)), _e += gt + O + Lt("endif"), _e;
+          _e += gt + O + Lt("elif", it(V[ze].test)) + gt + qt(V[ze].body, R + 1, F);
+        return te && te.alternate.length > 0 && (_e += gt + O + Lt("else") + gt + qt(te.alternate, R + 1, F)), _e += gt + O + Lt("endif"), _e;
       }
-      function Ze(_, R, F) {
+      function Ze(m, R, F) {
         const O = F.repeat(R);
         let V = "";
-        if (_.iterable.type === "SelectExpression") {
-          const _e = _.iterable;
+        if (m.iterable.type === "SelectExpression") {
+          const _e = m.iterable;
           V = `${it(_e.lhs)} if ${it(_e.test)}`;
         } else
-          V = it(_.iterable);
-        let te = O + Lt("for", it(_.loopvar), "in", V) + gt + Zt(_.body, R + 1, F);
-        return _.defaultBlock.length > 0 && (te += gt + O + Lt("else") + gt + Zt(_.defaultBlock, R + 1, F)), te += gt + O + Lt("endfor"), te;
+          V = it(m.iterable);
+        let te = O + Lt("for", it(m.loopvar), "in", V) + gt + qt(m.body, R + 1, F);
+        return m.defaultBlock.length > 0 && (te += gt + O + Lt("else") + gt + qt(m.defaultBlock, R + 1, F)), te += gt + O + Lt("endfor"), te;
       }
-      function $s(_, R, F) {
-        const O = F.repeat(R), V = it(_.assignee), te = _.value ? it(_.value) : "", _e = O + Lt("set", `${V}${_.value ? " = " + te : ""}`);
-        return _.body.length === 0 ? _e : _e + gt + Zt(_.body, R + 1, F) + gt + O + Lt("endset");
+      function Ks(m, R, F) {
+        const O = F.repeat(R), V = it(m.assignee), te = m.value ? it(m.value) : "", _e = O + Lt("set", `${V}${m.value ? " = " + te : ""}`);
+        return m.body.length === 0 ? _e : _e + gt + qt(m.body, R + 1, F) + gt + O + Lt("endset");
       }
-      function Ks(_, R, F) {
-        const O = F.repeat(R), V = _.args.map(it).join(", ");
-        return O + Lt("macro", `${_.name.value}(${V})`) + gt + Zt(_.body, R + 1, F) + gt + O + Lt("endmacro");
+      function Hs(m, R, F) {
+        const O = F.repeat(R), V = m.args.map(it).join(", ");
+        return O + Lt("macro", `${m.name.value}(${V})`) + gt + qt(m.body, R + 1, F) + gt + O + Lt("endmacro");
       }
-      function Hs(_, R, F) {
-        const O = F.repeat(R), V = _.callerArgs && _.callerArgs.length > 0 ? `(${_.callerArgs.map(it).join(", ")})` : "", te = it(_.call);
+      function Qs(m, R, F) {
+        const O = F.repeat(R), V = m.callerArgs && m.callerArgs.length > 0 ? `(${m.callerArgs.map(it).join(", ")})` : "", te = it(m.call);
         let _e = O + Lt(`call${V}`, te) + gt;
-        return _e += Zt(_.body, R + 1, F) + gt, _e += O + Lt("endcall"), _e;
+        return _e += qt(m.body, R + 1, F) + gt, _e += O + Lt("endcall"), _e;
       }
-      function ms(_, R, F) {
-        const O = F.repeat(R), V = _.filter.type === "Identifier" ? _.filter.value : it(_.filter);
+      function ps(m, R, F) {
+        const O = F.repeat(R), V = m.filter.type === "Identifier" ? m.filter.value : it(m.filter);
         let te = O + Lt("filter", V) + gt;
-        return te += Zt(_.body, R + 1, F) + gt, te += O + Lt("endfilter"), te;
+        return te += qt(m.body, R + 1, F) + gt, te += O + Lt("endfilter"), te;
       }
-      function it(_, R = -1) {
-        switch (_.type) {
+      function it(m, R = -1) {
+        switch (m.type) {
           case "SpreadExpression":
-            return `*${it(_.argument)}`;
+            return `*${it(m.argument)}`;
           case "Identifier":
-            return _.value;
+            return m.value;
           case "IntegerLiteral":
-            return `${_.value}`;
+            return `${m.value}`;
           case "FloatLiteral":
-            return `${_.value}`;
+            return `${m.value}`;
           case "StringLiteral":
-            return JSON.stringify(_.value);
+            return JSON.stringify(m.value);
           case "BinaryExpression": {
-            const F = _, O = hr(F), V = it(F.left, O), te = it(F.right, O + 1), _e = `${V} ${F.operator.value} ${te}`;
+            const F = m, O = pr(F), V = it(F.left, O), te = it(F.right, O + 1), _e = `${V} ${F.operator.value} ${te}`;
             return O < R ? `(${_e})` : _e;
           }
           case "UnaryExpression": {
-            const F = _;
+            const F = m;
             return F.operator.value + (F.operator.value === "not" ? " " : "") + it(F.argument, 1 / 0);
           }
           case "CallExpression": {
-            const F = _, O = F.args.map(it).join(", ");
+            const F = m, O = F.args.map(it).join(", ");
             return `${it(F.callee)}(${O})`;
           }
           case "MemberExpression": {
-            const F = _;
+            const F = m;
             let O = it(F.object);
             [
               "Identifier",
@@ -4197,65 +4197,65 @@ var Jf = {
             return !F.computed && F.property.type !== "Identifier" && (V = `(${V})`), F.computed ? `${O}[${V}]` : `${O}.${V}`;
           }
           case "FilterExpression": {
-            const F = _, O = it(F.operand, 1 / 0);
+            const F = m, O = it(F.operand, 1 / 0);
             return F.filter.type === "CallExpression" ? `${O} | ${it(F.filter)}` : `${O} | ${F.filter.value}`;
           }
           case "SelectExpression": {
-            const F = _;
+            const F = m;
             return `${it(F.lhs)} if ${it(F.test)}`;
           }
           case "TestExpression": {
-            const F = _;
+            const F = m;
             return `${it(F.operand)} is${F.negate ? " not" : ""} ${F.test.value}`;
           }
           case "ArrayLiteral":
           case "TupleLiteral": {
-            const F = _.value.map(it), O = _.type === "ArrayLiteral" ? "[]" : "()";
+            const F = m.value.map(it), O = m.type === "ArrayLiteral" ? "[]" : "()";
             return `${O[0]}${F.join(", ")}${O[1]}`;
           }
           case "ObjectLiteral":
-            return `{${Array.from(_.value.entries()).map(
+            return `{${Array.from(m.value.entries()).map(
               ([O, V]) => `${it(O)}: ${it(V)}`
             ).join(", ")}}`;
           case "SliceExpression": {
-            const F = _, O = F.start ? it(F.start) : "", V = F.stop ? it(F.stop) : "", te = F.step ? `:${it(F.step)}` : "";
+            const F = m, O = F.start ? it(F.start) : "", V = F.stop ? it(F.stop) : "", te = F.step ? `:${it(F.step)}` : "";
             return `${O}:${V}${te}`;
           }
           case "KeywordArgumentExpression": {
-            const F = _;
+            const F = m;
             return `${F.key.value}=${it(F.value)}`;
           }
           case "Ternary": {
-            const F = _, O = `${it(F.trueExpr)} if ${it(F.condition, 0)} else ${it(
+            const F = m, O = `${it(F.trueExpr)} if ${it(F.condition, 0)} else ${it(
               F.falseExpr
             )}`;
             return R > -1 ? `(${O})` : O;
           }
           default:
-            throw new Error(`Unknown expression type: ${_.type}`);
+            throw new Error(`Unknown expression type: ${m.type}`);
         }
       }
-      var Qs = class {
+      var Xs = class {
         parsed;
         /**
          * @param {string} template The template string
          */
-        constructor(_) {
-          const R = d(_, {
+        constructor(m) {
+          const R = d(m, {
             lstrip_blocks: !0,
             trim_blocks: !0
           });
           this.parsed = Pe(R);
         }
-        render(_) {
+        render(m) {
           const R = new Je();
-          if (Ye(R), _)
-            for (const [V, te] of Object.entries(_))
+          if (Ye(R), m)
+            for (const [V, te] of Object.entries(m))
               R.set(V, te);
           return new $t(R).run(this.parsed).value;
         }
-        format(_) {
-          return pr(this.parsed, _?.indent || "	");
+        format(m) {
+          return fr(this.parsed, m?.indent || "	");
         }
       };
     })
@@ -4337,7 +4337,7 @@ var Jf = {
         // WebNN GPU
         "webnn-cpu": { name: "webnn", deviceType: "cpu" }
         // WebNN CPU
-      }), m = [];
+      }), _ = [];
       let p, d;
       const a = /* @__PURE__ */ Symbol.for("onnxruntime");
       if (a in globalThis)
@@ -4345,29 +4345,29 @@ var Jf = {
       else if (n.apis.IS_NODE_ENV) {
         switch (d = h ?? (r || (r = e.t(h, 2))), process.platform) {
           case "win32":
-            m.push("dml");
+            _.push("dml");
             break;
           case "linux":
-            process.arch === "x64" && m.push("cuda");
+            process.arch === "x64" && _.push("cuda");
             break;
         }
-        m.push("cpu"), p = ["cpu"];
+        _.push("cpu"), p = ["cpu"];
       } else
-        d = w, n.apis.IS_WEBNN_AVAILABLE && m.push("webnn-npu", "webnn-gpu", "webnn-cpu", "webnn"), n.apis.IS_WEBGPU_AVAILABLE && m.push("webgpu"), m.push("wasm"), p = ["wasm"];
+        d = w, n.apis.IS_WEBNN_AVAILABLE && _.push("webnn-npu", "webnn-gpu", "webnn-cpu", "webnn"), n.apis.IS_WEBGPU_AVAILABLE && _.push("webgpu"), _.push("wasm"), p = ["wasm"];
       const y = d.InferenceSession;
       function T(g = null) {
         if (!g) return p;
         switch (g) {
           case "auto":
-            return m;
+            return _;
           case "gpu":
-            return m.filter(
+            return _.filter(
               (E) => ["webgpu", "cuda", "dml", "webnn-gpu"].includes(E)
             );
         }
-        if (m.includes(g))
+        if (_.includes(g))
           return [c[g] ?? g];
-        throw new Error(`Unsupported device: "${g}". Should be one of: ${m.join(", ")}.`);
+        throw new Error(`Unsupported device: "${g}". Should be one of: ${_.join(", ")}.`);
       }
       let A = null;
       async function K(g, E, j) {
@@ -4431,8 +4431,8 @@ var Jf = {
          *
          * @param {Object} config The configuration for the feature extractor.
          */
-        constructor(m) {
-          super(), this.config = m;
+        constructor(_) {
+          super(), this.config = _;
         }
         /**
          * Instantiate one of the feature extractor classes of the library from a pretrained model.
@@ -4449,15 +4449,15 @@ var Jf = {
          * 
          * @returns {Promise<FeatureExtractor>} A new instance of the Feature Extractor class.
          */
-        static async from_pretrained(m, p = {}) {
-          const d = await (0, h.getModelJSON)(m, r.FEATURE_EXTRACTOR_NAME, !0, p);
+        static async from_pretrained(_, p = {}) {
+          const d = await (0, h.getModelJSON)(_, r.FEATURE_EXTRACTOR_NAME, !0, p);
           return new this(d);
         }
       }
-      function u(c, m) {
+      function u(c, _) {
         if (!(c instanceof Float32Array || c instanceof Float64Array))
           throw new Error(
-            `${m} expects input to be a Float32Array or a Float64Array, but got ${c?.constructor?.name ?? typeof c} instead. If using the feature extractor directly, remember to use \`read_audio(url, sampling_rate)\` to obtain the raw audio data of the file/url.`
+            `${_} expects input to be a Float32Array or a Float64Array, but got ${c?.constructor?.name ?? typeof c} instead. If using the feature extractor directly, remember to use \`read_audio(url, sampling_rate)\` to obtain the raw audio data of the file/url.`
           );
       }
     })
@@ -4526,7 +4526,7 @@ var Jf = {
         /*! ../utils/constants.js */
         "./src/utils/constants.js"
       );
-      function m(P, M, g = 0, E = null) {
+      function _(P, M, g = 0, E = null) {
         const j = P / M;
         let D = (0, h.bankers_round)(j) * M;
         return E !== null && D > E && (D = Math.floor(j) * M), D < g && (D = Math.ceil(j) * M), D;
@@ -4846,7 +4846,7 @@ var Jf = {
             let B = g.width, N = g.height;
             if (this.config.keep_aspect_ratio && this.config.ensure_multiple_of) {
               let J = N / j, W = B / E;
-              Math.abs(1 - W) < Math.abs(1 - J) ? J = W : W = J, N = m(J * j, this.config.ensure_multiple_of), B = m(W * E, this.config.ensure_multiple_of);
+              Math.abs(1 - W) < Math.abs(1 - J) ? J = W : W = J, N = _(J * j, this.config.ensure_multiple_of), B = _(W * E, this.config.ensure_multiple_of);
             }
             return [B, N];
           } else {
@@ -5012,8 +5012,8 @@ var Jf = {
          * @param {Record<string, Object>} components 
          * @param {string} chat_template
          */
-        constructor(c, m, p) {
-          super(), this.config = c, this.components = m, this.chat_template = p;
+        constructor(c, _, p) {
+          super(), this.config = c, this.components = _, this.chat_template = p;
         }
         /**
          * @returns {import('./image_processors_utils.js').ImageProcessor|undefined} The image processor of the processor, if it exists.
@@ -5038,14 +5038,14 @@ var Jf = {
          * @param {Parameters<PreTrainedTokenizer['apply_chat_template']>[1]} options
          * @returns {ReturnType<PreTrainedTokenizer['apply_chat_template']>}
          */
-        apply_chat_template(c, m = {}) {
+        apply_chat_template(c, _ = {}) {
           if (!this.tokenizer)
             throw new Error("Unable to apply chat template without a tokenizer.");
           return this.tokenizer.apply_chat_template(c, {
             tokenize: !1,
             // default to false
             chat_template: this.chat_template ?? void 0,
-            ...m
+            ..._
           });
         }
         /**
@@ -5072,10 +5072,10 @@ var Jf = {
          * @param {...any} args Additional arguments.
          * @returns {Promise<any>} A Promise that resolves with the extracted features.
          */
-        async _call(c, ...m) {
+        async _call(c, ..._) {
           for (const p of [this.image_processor, this.feature_extractor, this.tokenizer])
             if (p)
-              return p(c, ...m);
+              return p(c, ..._);
           throw new Error("No image processor, feature extractor, or tokenizer found.");
         }
         /**
@@ -5093,17 +5093,17 @@ var Jf = {
          * 
          * @returns {Promise<Processor>} A new instance of the Processor class.
          */
-        static async from_pretrained(c, m = {}) {
+        static async from_pretrained(c, _ = {}) {
           const [p, d, a] = await Promise.all([
             // TODO:
-            this.uses_processor_config ? (0, h.getModelJSON)(c, r.PROCESSOR_NAME, !0, m) : {},
+            this.uses_processor_config ? (0, h.getModelJSON)(c, r.PROCESSOR_NAME, !0, _) : {},
             Promise.all(
               this.classes.filter((y) => y in this).map(async (y) => {
-                const T = await this[y].from_pretrained(c, m);
+                const T = await this[y].from_pretrained(c, _);
                 return [y.replace(/_class$/, ""), T];
               })
             ).then(Object.fromEntries),
-            this.uses_chat_template_file ? (0, h.getModelText)(c, r.CHAT_TEMPLATE_NAME, !0, m) : null
+            this.uses_chat_template_file ? (0, h.getModelText)(c, r.CHAT_TEMPLATE_NAME, !0, _) : null
           ]);
           return new this(p, d, a);
         }
@@ -5126,7 +5126,7 @@ var Jf = {
         /* harmony export */
         PretrainedConfig: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         getCacheShapes: () => (
@@ -5330,7 +5330,7 @@ var Jf = {
         }
         return T;
       }
-      class m {
+      class _ {
         // NOTE: Typo in original
         /** @type {string|null} */
         model_type = null;
@@ -5363,7 +5363,7 @@ var Jf = {
           local_files_only: K = !1,
           revision: v = "main"
         } = {}) {
-          T && !(T instanceof m) && (T = new m(T));
+          T && !(T instanceof _) && (T = new _(T));
           const x = T ?? await h(a, {
             progress_callback: y,
             config: T,
@@ -5377,7 +5377,7 @@ var Jf = {
       class p {
         /** @type {typeof PretrainedConfig.from_pretrained} */
         static async from_pretrained(...a) {
-          return m.from_pretrained(...a);
+          return _.from_pretrained(...a);
         }
       }
     })
@@ -5412,13 +5412,13 @@ var Jf = {
         /*! node:url */
         "?fa4b"
       );
-      const w = "3.8.1", u = typeof window < "u" && typeof window.document < "u", c = typeof self < "u" && ["DedicatedWorkerGlobalScope", "ServiceWorkerGlobalScope", "SharedWorkerGlobalScope"].includes(self.constructor?.name), m = typeof self < "u" && "caches" in self, p = typeof navigator < "u" && "gpu" in navigator, d = typeof navigator < "u" && "ml" in navigator, a = typeof process < "u", y = a && process?.release?.name === "node", T = !E(r), A = !E(n), K = typeof globalThis.Deno < "u", v = Object.freeze({
+      const w = "3.8.1", u = typeof window < "u" && typeof window.document < "u", c = typeof self < "u" && ["DedicatedWorkerGlobalScope", "ServiceWorkerGlobalScope", "SharedWorkerGlobalScope"].includes(self.constructor?.name), _ = typeof self < "u" && "caches" in self, p = typeof navigator < "u" && "gpu" in navigator, d = typeof navigator < "u" && "ml" in navigator, a = typeof process < "u", y = a && process?.release?.name === "node", T = !E(r), A = !E(n), K = typeof globalThis.Deno < "u", v = Object.freeze({
         /** Whether we are running in a browser environment (and not a web worker) */
         IS_BROWSER_ENV: u,
         /** Whether we are running in a web worker environment */
         IS_WEBWORKER_ENV: c,
         /** Whether the Cache API is available */
-        IS_WEB_CACHE_AVAILABLE: m,
+        IS_WEB_CACHE_AVAILABLE: _,
         /** Whether the WebGPU API is available */
         IS_WEBGPU_AVAILABLE: p,
         /** Whether the WebNN API is available */
@@ -5453,7 +5453,7 @@ var Jf = {
         localModelPath: M,
         useFS: T,
         /////////////////// Cache settings ///////////////////
-        useBrowserCache: m && !K,
+        useBrowserCache: _ && !K,
         useFSCache: T,
         cacheDir: b,
         useCustomCache: !1,
@@ -5838,7 +5838,7 @@ var Jf = {
         /* harmony export */
         ForcedEOSTokenLogitsProcessor: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         LogitsProcessor: () => (
@@ -6010,7 +6010,7 @@ var Jf = {
           return g;
         }
       }
-      class m extends h {
+      class _ extends h {
         /**
          * Create a ForcedEOSTokenLogitsProcessor.
          * @param {number} max_length The maximum length of the sequence to be generated.
@@ -6488,7 +6488,7 @@ var Jf = {
           if (d.do_sample)
             return new c(d);
           if (d.num_beams > 1)
-            return new m(d);
+            return new _(d);
           if (d.num_return_sequences > 1)
             throw Error(`num_return_sequences has to be 1 when doing greedy search, but is ${d.num_return_sequences}.`);
           return new u(d);
@@ -6531,7 +6531,7 @@ var Jf = {
           });
         }
       }
-      class m extends w {
+      class _ extends w {
         /**
          * Sample from the logits.
          * @param {Tensor} logits
@@ -6715,7 +6715,7 @@ var Jf = {
         /* harmony export */
         WhisperTextStreamer: () => (
           /* binding */
-          m
+          _
         )
         /* harmony export */
       });
@@ -6800,7 +6800,7 @@ var Jf = {
 `);
         }
       }
-      class m extends c {
+      class _ extends c {
         /**
          * @param {import('../tokenizers.js').WhisperTokenizer} tokenizer
          * @param {Object} options
@@ -6867,17 +6867,17 @@ var Jf = {
         /* harmony export */
         ASTForAudioClassification: () => (
           /* binding */
-          Bi
+          Vi
         ),
         /* harmony export */
         ASTModel: () => (
           /* binding */
-          ji
+          zi
         ),
         /* harmony export */
         ASTPreTrainedModel: () => (
           /* binding */
-          So
+          Io
         ),
         /* harmony export */
         AlbertForMaskedLM: () => (
@@ -6907,172 +6907,172 @@ var Jf = {
         /* harmony export */
         ArceeForCausalLM: () => (
           /* binding */
-          Ll
+          Ol
         ),
         /* harmony export */
         ArceeModel: () => (
           /* binding */
-          Sl
+          kl
         ),
         /* harmony export */
         ArceePreTrainedModel: () => (
           /* binding */
-          Yo
+          en
         ),
         /* harmony export */
         AutoModel: () => (
           /* binding */
-          Tp
+          vp
         ),
         /* harmony export */
         AutoModelForAudioClassification: () => (
           /* binding */
-          zp
+          Gp
         ),
         /* harmony export */
         AutoModelForAudioFrameClassification: () => (
           /* binding */
-          Up
+          Kp
         ),
         /* harmony export */
         AutoModelForAudioTextToText: () => (
           /* binding */
-          Yp
+          tf
         ),
         /* harmony export */
         AutoModelForCTC: () => (
           /* binding */
-          Np
+          Wp
         ),
         /* harmony export */
         AutoModelForCausalLM: () => (
           /* binding */
-          Fp
+          Dp
         ),
         /* harmony export */
         AutoModelForDepthEstimation: () => (
           /* binding */
-          Kp
+          Jp
         ),
         /* harmony export */
         AutoModelForDocumentQuestionAnswering: () => (
           /* binding */
-          Wp
+          Hp
         ),
         /* harmony export */
         AutoModelForImageClassification: () => (
           /* binding */
-          Dp
+          jp
         ),
         /* harmony export */
         AutoModelForImageFeatureExtraction: () => (
           /* binding */
-          Xp
+          qp
         ),
         /* harmony export */
         AutoModelForImageMatting: () => (
           /* binding */
-          Gp
+          Qp
         ),
         /* harmony export */
         AutoModelForImageSegmentation: () => (
           /* binding */
-          Ip
+          Bp
         ),
         /* harmony export */
         AutoModelForImageTextToText: () => (
           /* binding */
-          Jp
+          ef
         ),
         /* harmony export */
         AutoModelForImageToImage: () => (
           /* binding */
-          $p
+          Xp
         ),
         /* harmony export */
         AutoModelForMaskGeneration: () => (
           /* binding */
-          Rp
+          Up
         ),
         /* harmony export */
         AutoModelForMaskedLM: () => (
           /* binding */
-          Ap
+          Ip
         ),
         /* harmony export */
         AutoModelForNormalEstimation: () => (
           /* binding */
-          Hp
+          Yp
         ),
         /* harmony export */
         AutoModelForObjectDetection: () => (
           /* binding */
-          jp
+          zp
         ),
         /* harmony export */
         AutoModelForPoseEstimation: () => (
           /* binding */
-          Qp
+          Zp
         ),
         /* harmony export */
         AutoModelForQuestionAnswering: () => (
           /* binding */
-          Sp
+          kp
         ),
         /* harmony export */
         AutoModelForSemanticSegmentation: () => (
           /* binding */
-          kp
+          Rp
         ),
         /* harmony export */
         AutoModelForSeq2SeqLM: () => (
           /* binding */
-          yp
+          Fp
         ),
         /* harmony export */
         AutoModelForSequenceClassification: () => (
           /* binding */
-          Ep
+          xp
         ),
         /* harmony export */
         AutoModelForSpeechSeq2Seq: () => (
           /* binding */
-          vp
+          Ap
         ),
         /* harmony export */
         AutoModelForTextToSpectrogram: () => (
           /* binding */
-          xp
+          Sp
         ),
         /* harmony export */
         AutoModelForTextToWaveform: () => (
           /* binding */
-          Cp
+          Lp
         ),
         /* harmony export */
         AutoModelForTokenClassification: () => (
           /* binding */
-          bp
+          Cp
         ),
         /* harmony export */
         AutoModelForUniversalSegmentation: () => (
           /* binding */
-          Op
+          Np
         ),
         /* harmony export */
         AutoModelForVision2Seq: () => (
           /* binding */
-          Lp
+          Op
         ),
         /* harmony export */
         AutoModelForXVector: () => (
           /* binding */
-          Vp
+          $p
         ),
         /* harmony export */
         AutoModelForZeroShotObjectDetection: () => (
           /* binding */
-          Bp
+          Vp
         ),
         /* harmony export */
         BartForConditionalGeneration: () => (
@@ -7102,17 +7102,17 @@ var Jf = {
         /* harmony export */
         BeitForImageClassification: () => (
           /* binding */
-          qc
+          rd
         ),
         /* harmony export */
         BeitModel: () => (
           /* binding */
-          Zc
+          sd
         ),
         /* harmony export */
         BeitPreTrainedModel: () => (
           /* binding */
-          Ln
+          kn
         ),
         /* harmony export */
         BertForMaskedLM: () => (
@@ -7162,12 +7162,12 @@ var Jf = {
         /* harmony export */
         BlenderbotSmallForConditionalGeneration: () => (
           /* binding */
-          gr
+          Mr
         ),
         /* harmony export */
         BlenderbotSmallModel: () => (
           /* binding */
-          is
+          cs
         ),
         /* harmony export */
         BlenderbotSmallPreTrainedModel: () => (
@@ -7177,62 +7177,62 @@ var Jf = {
         /* harmony export */
         BloomForCausalLM: () => (
           /* binding */
-          Tc
+          vc
         ),
         /* harmony export */
         BloomModel: () => (
           /* binding */
-          Pc
+          yc
         ),
         /* harmony export */
         BloomPreTrainedModel: () => (
           /* binding */
-          wn
+          En
         ),
         /* harmony export */
         CLIPModel: () => (
           /* binding */
-          Yi
+          tl
         ),
         /* harmony export */
         CLIPPreTrainedModel: () => (
           /* binding */
-          tr
+          sr
         ),
         /* harmony export */
         CLIPSegForImageSegmentation: () => (
           /* binding */
-          cl
+          ml
         ),
         /* harmony export */
         CLIPSegModel: () => (
           /* binding */
-          ll
+          _l
         ),
         /* harmony export */
         CLIPSegPreTrainedModel: () => (
           /* binding */
-          Vo
+          Go
         ),
         /* harmony export */
         CLIPTextModel: () => (
           /* binding */
-          ap
+          dp
         ),
         /* harmony export */
         CLIPTextModelWithProjection: () => (
           /* binding */
-          Zi
+          sl
         ),
         /* harmony export */
         CLIPVisionModel: () => (
           /* binding */
-          ip
+          up
         ),
         /* harmony export */
         CLIPVisionModelWithProjection: () => (
           /* binding */
-          qi
+          rl
         ),
         /* harmony export */
         CamembertForMaskedLM: () => (
@@ -7272,67 +7272,67 @@ var Jf = {
         /* harmony export */
         CausalLMOutputWithPast: () => (
           /* binding */
-          qp
+          rf
         ),
         /* harmony export */
         ChineseCLIPModel: () => (
           /* binding */
-          ol
+          ll
         ),
         /* harmony export */
         ChineseCLIPPreTrainedModel: () => (
           /* binding */
-          rl
+          il
         ),
         /* harmony export */
         ClapAudioModelWithProjection: () => (
           /* binding */
-          f_
+          P_
         ),
         /* harmony export */
         ClapModel: () => (
           /* binding */
-          h_
+          M_
         ),
         /* harmony export */
         ClapPreTrainedModel: () => (
           /* binding */
-          oo
+          no
         ),
         /* harmony export */
         ClapTextModelWithProjection: () => (
           /* binding */
-          p_
+          w_
         ),
         /* harmony export */
         CodeGenForCausalLM: () => (
           /* binding */
-          bl
+          Cl
         ),
         /* harmony export */
         CodeGenModel: () => (
           /* binding */
-          El
+          xl
         ),
         /* harmony export */
         CodeGenPreTrainedModel: () => (
           /* binding */
-          Qo
+          Yo
         ),
         /* harmony export */
         CohereForCausalLM: () => (
           /* binding */
-          ql
+          rc
         ),
         /* harmony export */
         CohereModel: () => (
           /* binding */
-          Zl
+          sc
         ),
         /* harmony export */
         CoherePreTrainedModel: () => (
           /* binding */
-          cn
+          _n
         ),
         /* harmony export */
         ConvBertForMaskedLM: () => (
@@ -7342,22 +7342,22 @@ var Jf = {
         /* harmony export */
         ConvBertForQuestionAnswering: () => (
           /* binding */
-          Hs
+          Qs
         ),
         /* harmony export */
         ConvBertForSequenceClassification: () => (
           /* binding */
-          $s
+          Ks
         ),
         /* harmony export */
         ConvBertForTokenClassification: () => (
           /* binding */
-          Ks
+          Hs
         ),
         /* harmony export */
         ConvBertModel: () => (
           /* binding */
-          fr
+          gr
         ),
         /* harmony export */
         ConvBertPreTrainedModel: () => (
@@ -7367,112 +7367,112 @@ var Jf = {
         /* harmony export */
         ConvNextForImageClassification: () => (
           /* binding */
-          Hd
+          Yd
         ),
         /* harmony export */
         ConvNextModel: () => (
           /* binding */
-          Kd
+          Jd
         ),
         /* harmony export */
         ConvNextPreTrainedModel: () => (
           /* binding */
-          Kn
+          Xn
         ),
         /* harmony export */
         ConvNextV2ForImageClassification: () => (
           /* binding */
-          Xd
+          qd
         ),
         /* harmony export */
         ConvNextV2Model: () => (
           /* binding */
-          Qd
+          Zd
         ),
         /* harmony export */
         ConvNextV2PreTrainedModel: () => (
           /* binding */
-          Hn
+          Jn
         ),
         /* harmony export */
         DFineForObjectDetection: () => (
           /* binding */
-          _d
+          fd
         ),
         /* harmony export */
         DFineModel: () => (
           /* binding */
-          ud
+          pd
         ),
         /* harmony export */
         DFinePreTrainedModel: () => (
           /* binding */
-          Bn
+          zn
         ),
         /* harmony export */
         DINOv3ConvNextModel: () => (
           /* binding */
-          ru
+          iu
         ),
         /* harmony export */
         DINOv3ConvNextPreTrainedModel: () => (
           /* binding */
-          su
+          au
         ),
         /* harmony export */
         DINOv3ViTModel: () => (
           /* binding */
-          tu
+          nu
         ),
         /* harmony export */
         DINOv3ViTPreTrainedModel: () => (
           /* binding */
-          eu
+          ou
         ),
         /* harmony export */
         DPTForDepthEstimation: () => (
           /* binding */
-          Fd
+          Dd
         ),
         /* harmony export */
         DPTModel: () => (
           /* binding */
-          Cd
+          Ld
         ),
         /* harmony export */
         DPTPreTrainedModel: () => (
           /* binding */
-          Wn
+          Kn
         ),
         /* harmony export */
         DacDecoderModel: () => (
           /* binding */
-          om
+          lm
         ),
         /* harmony export */
         DacDecoderOutput: () => (
           /* binding */
-          tm
+          nm
         ),
         /* harmony export */
         DacEncoderModel: () => (
           /* binding */
-          rm
+          im
         ),
         /* harmony export */
         DacEncoderOutput: () => (
           /* binding */
-          em
+          om
         ),
         /* harmony export */
         DacModel: () => (
           /* binding */
-          sm
+          am
         ),
         /* harmony export */
         DacPreTrainedModel: () => (
           /* binding */
-          _o
+          mo
         ),
         /* harmony export */
         DebertaForMaskedLM: () => (
@@ -7527,7 +7527,7 @@ var Jf = {
         /* harmony export */
         DebertaV2Model: () => (
           /* binding */
-          rs
+          os
         ),
         /* harmony export */
         DebertaV2PreTrainedModel: () => (
@@ -7537,107 +7537,107 @@ var Jf = {
         /* harmony export */
         DecisionTransformerModel: () => (
           /* binding */
-          B_
+          V_
         ),
         /* harmony export */
         DecisionTransformerPreTrainedModel: () => (
           /* binding */
-          j_
+          z_
         ),
         /* harmony export */
         DeiTForImageClassification: () => (
           /* binding */
-          gd
+          Td
         ),
         /* harmony export */
         DeiTModel: () => (
           /* binding */
-          fd
+          Pd
         ),
         /* harmony export */
         DeiTPreTrainedModel: () => (
           /* binding */
-          Nn
+          Un
         ),
         /* harmony export */
         DepthAnythingForDepthEstimation: () => (
           /* binding */
-          Sd
+          kd
         ),
         /* harmony export */
         DepthAnythingPreTrainedModel: () => (
           /* binding */
-          Ad
+          Id
         ),
         /* harmony export */
         DepthProForDepthEstimation: () => (
           /* binding */
-          Od
+          Nd
         ),
         /* harmony export */
         DepthProPreTrainedModel: () => (
           /* binding */
-          kd
+          Rd
         ),
         /* harmony export */
         DetrForObjectDetection: () => (
           /* binding */
-          td
+          nd
         ),
         /* harmony export */
         DetrForSegmentation: () => (
           /* binding */
-          Dn
+          On
         ),
         /* harmony export */
         DetrModel: () => (
           /* binding */
-          ed
+          od
         ),
         /* harmony export */
         DetrObjectDetectionOutput: () => (
           /* binding */
-          In
+          jn
         ),
         /* harmony export */
         DetrPreTrainedModel: () => (
           /* binding */
-          Yr
+          Zr
         ),
         /* harmony export */
         DetrSegmentationOutput: () => (
           /* binding */
-          sd
+          ad
         ),
         /* harmony export */
         Dinov2ForImageClassification: () => (
           /* binding */
-          Yd
+          tu
         ),
         /* harmony export */
         Dinov2Model: () => (
           /* binding */
-          Jd
+          eu
         ),
         /* harmony export */
         Dinov2PreTrainedModel: () => (
           /* binding */
-          Qn
+          Yn
         ),
         /* harmony export */
         Dinov2WithRegistersForImageClassification: () => (
           /* binding */
-          qd
+          ru
         ),
         /* harmony export */
         Dinov2WithRegistersModel: () => (
           /* binding */
-          Zd
+          su
         ),
         /* harmony export */
         Dinov2WithRegistersPreTrainedModel: () => (
           /* binding */
-          Xn
+          Zn
         ),
         /* harmony export */
         DistilBertForMaskedLM: () => (
@@ -7647,7 +7647,7 @@ var Jf = {
         /* harmony export */
         DistilBertForQuestionAnswering: () => (
           /* binding */
-          hs
+          fs
         ),
         /* harmony export */
         DistilBertForSequenceClassification: () => (
@@ -7657,52 +7657,52 @@ var Jf = {
         /* harmony export */
         DistilBertForTokenClassification: () => (
           /* binding */
-          Js
+          Ys
         ),
         /* harmony export */
         DistilBertModel: () => (
           /* binding */
-          Xs
+          Js
         ),
         /* harmony export */
         DistilBertPreTrainedModel: () => (
           /* binding */
-          as
+          ls
         ),
         /* harmony export */
         DonutSwinModel: () => (
           /* binding */
-          $d
+          Xd
         ),
         /* harmony export */
         DonutSwinPreTrainedModel: () => (
           /* binding */
-          Gd
+          Qd
         ),
         /* harmony export */
         EdgeTamModel: () => (
           /* binding */
-          hu
+          Mu
         ),
         /* harmony export */
         EfficientNetForImageClassification: () => (
           /* binding */
-          b_
+          C_
         ),
         /* harmony export */
         EfficientNetModel: () => (
           /* binding */
-          E_
+          x_
         ),
         /* harmony export */
         EfficientNetPreTrainedModel: () => (
           /* binding */
-          ca
+          _a
         ),
         /* harmony export */
         ElectraForMaskedLM: () => (
           /* binding */
-          Qs
+          Xs
         ),
         /* harmony export */
         ElectraForQuestionAnswering: () => (
@@ -7712,7 +7712,7 @@ var Jf = {
         /* harmony export */
         ElectraForSequenceClassification: () => (
           /* binding */
-          _
+          m
         ),
         /* harmony export */
         ElectraForTokenClassification: () => (
@@ -7727,22 +7727,22 @@ var Jf = {
         /* harmony export */
         ElectraPreTrainedModel: () => (
           /* binding */
-          ms
+          ps
         ),
         /* harmony export */
         Ernie4_5ForCausalLM: () => (
           /* binding */
-          c_
+          m_
         ),
         /* harmony export */
         Ernie4_5Model: () => (
           /* binding */
-          l_
+          __
         ),
         /* harmony export */
         Ernie4_5PreTrainedModel: () => (
           /* binding */
-          oa
+          ia
         ),
         /* harmony export */
         EsmForMaskedLM: () => (
@@ -7762,7 +7762,7 @@ var Jf = {
         /* harmony export */
         EsmModel: () => (
           /* binding */
-          Ys
+          Zs
         ),
         /* harmony export */
         EsmPreTrainedModel: () => (
@@ -7772,452 +7772,452 @@ var Jf = {
         /* harmony export */
         ExaoneForCausalLM: () => (
           /* binding */
-          Vl
+          $l
         ),
         /* harmony export */
         ExaoneModel: () => (
           /* binding */
-          zl
+          Gl
         ),
         /* harmony export */
         ExaonePreTrainedModel: () => (
           /* binding */
-          sn
+          nn
         ),
         /* harmony export */
         FalconForCausalLM: () => (
           /* binding */
-          m_
+          g_
         ),
         /* harmony export */
         FalconModel: () => (
           /* binding */
-          __
+          f_
         ),
         /* harmony export */
         FalconPreTrainedModel: () => (
           /* binding */
-          aa
+          ca
         ),
         /* harmony export */
         FastViTForImageClassification: () => (
           /* binding */
-          Vc
+          $c
         ),
         /* harmony export */
         FastViTModel: () => (
           /* binding */
-          zc
+          Gc
         ),
         /* harmony export */
         FastViTPreTrainedModel: () => (
           /* binding */
-          xn
+          An
         ),
         /* harmony export */
         Florence2ForConditionalGeneration: () => (
           /* binding */
-          Gi
+          Qi
         ),
         /* harmony export */
         Florence2PreTrainedModel: () => (
           /* binding */
-          Wi
+          Hi
         ),
         /* harmony export */
         GLPNForDepthEstimation: () => (
           /* binding */
-          Wd
+          Hd
         ),
         /* harmony export */
         GLPNModel: () => (
           /* binding */
-          Ud
+          Kd
         ),
         /* harmony export */
         GLPNPreTrainedModel: () => (
           /* binding */
-          $n
+          Qn
         ),
         /* harmony export */
         GPT2LMHeadModel: () => (
           /* binding */
-          ul
+          pl
         ),
         /* harmony export */
         GPT2Model: () => (
           /* binding */
-          dl
+          hl
         ),
         /* harmony export */
         GPT2PreTrainedModel: () => (
           /* binding */
-          Uo
+          $o
         ),
         /* harmony export */
         GPTBigCodeForCausalLM: () => (
           /* binding */
-          Tl
+          vl
         ),
         /* harmony export */
         GPTBigCodeModel: () => (
           /* binding */
-          Pl
+          yl
         ),
         /* harmony export */
         GPTBigCodePreTrainedModel: () => (
           /* binding */
-          Ho
+          Jo
         ),
         /* harmony export */
         GPTJForCausalLM: () => (
           /* binding */
-          wl
+          bl
         ),
         /* harmony export */
         GPTJModel: () => (
           /* binding */
-          Ml
+          El
         ),
         /* harmony export */
         GPTJPreTrainedModel: () => (
           /* binding */
-          Ko
+          Xo
         ),
         /* harmony export */
         GPTNeoForCausalLM: () => (
           /* binding */
-          pl
+          wl
         ),
         /* harmony export */
         GPTNeoModel: () => (
           /* binding */
-          hl
+          Ml
         ),
         /* harmony export */
         GPTNeoPreTrainedModel: () => (
           /* binding */
-          Go
+          Ho
         ),
         /* harmony export */
         GPTNeoXForCausalLM: () => (
           /* binding */
-          gl
+          Tl
         ),
         /* harmony export */
         GPTNeoXModel: () => (
           /* binding */
-          fl
+          Pl
         ),
         /* harmony export */
         GPTNeoXPreTrainedModel: () => (
           /* binding */
-          $o
+          Qo
         ),
         /* harmony export */
         Gemma2ForCausalLM: () => (
           /* binding */
-          rc
+          ic
         ),
         /* harmony export */
         Gemma2Model: () => (
           /* binding */
-          sc
+          ac
         ),
         /* harmony export */
         Gemma2PreTrainedModel: () => (
           /* binding */
-          un
+          hn
         ),
         /* harmony export */
         Gemma3ForCausalLM: () => (
           /* binding */
-          ic
+          uc
         ),
         /* harmony export */
         Gemma3Model: () => (
           /* binding */
-          ac
+          dc
         ),
         /* harmony export */
         Gemma3PreTrainedModel: () => (
           /* binding */
-          mn
+          fn
         ),
         /* harmony export */
         Gemma3nForConditionalGeneration: () => (
           /* binding */
-          Bo
+          zo
         ),
         /* harmony export */
         Gemma3nPreTrainedModel: () => (
           /* binding */
-          Qi
+          Zi
         ),
         /* harmony export */
         GemmaForCausalLM: () => (
           /* binding */
-          tc
+          nc
         ),
         /* harmony export */
         GemmaModel: () => (
           /* binding */
-          ec
+          oc
         ),
         /* harmony export */
         GemmaPreTrainedModel: () => (
           /* binding */
-          dn
+          mn
         ),
         /* harmony export */
         GlmForCausalLM: () => (
           /* binding */
-          Nl
+          Wl
         ),
         /* harmony export */
         GlmModel: () => (
           /* binding */
-          Rl
+          Ul
         ),
         /* harmony export */
         GlmPreTrainedModel: () => (
           /* binding */
-          tn
+          on
         ),
         /* harmony export */
         GraniteForCausalLM: () => (
           /* binding */
-          Xl
+          ql
         ),
         /* harmony export */
         GraniteModel: () => (
           /* binding */
-          Ql
+          Zl
         ),
         /* harmony export */
         GraniteMoeHybridForCausalLM: () => (
           /* binding */
-          Yl
+          tc
         ),
         /* harmony export */
         GraniteMoeHybridModel: () => (
           /* binding */
-          Jl
+          ec
         ),
         /* harmony export */
         GraniteMoeHybridPreTrainedModel: () => (
           /* binding */
-          ln
+          un
         ),
         /* harmony export */
         GranitePreTrainedModel: () => (
           /* binding */
-          an
+          dn
         ),
         /* harmony export */
         GroundingDinoForObjectDetection: () => (
           /* binding */
-          nu
+          cu
         ),
         /* harmony export */
         GroundingDinoPreTrainedModel: () => (
           /* binding */
-          ou
+          lu
         ),
         /* harmony export */
         GroupViTModel: () => (
           /* binding */
-          Nc
+          Wc
         ),
         /* harmony export */
         GroupViTPreTrainedModel: () => (
           /* binding */
-          Rc
+          Uc
         ),
         /* harmony export */
         HeliumForCausalLM: () => (
           /* binding */
-          Bl
+          Vl
         ),
         /* harmony export */
         HeliumModel: () => (
           /* binding */
-          jl
+          zl
         ),
         /* harmony export */
         HeliumPreTrainedModel: () => (
           /* binding */
-          en
+          rn
         ),
         /* harmony export */
         HieraForImageClassification: () => (
           /* binding */
-          wd
+          bd
         ),
         /* harmony export */
         HieraModel: () => (
           /* binding */
-          Md
+          Ed
         ),
         /* harmony export */
         HieraPreTrainedModel: () => (
           /* binding */
-          zn
+          Wn
         ),
         /* harmony export */
         HubertForCTC: () => (
           /* binding */
-          Vu
+          $u
         ),
         /* harmony export */
         HubertForSequenceClassification: () => (
           /* binding */
-          Uu
+          Ku
         ),
         /* harmony export */
         HubertModel: () => (
           /* binding */
-          zu
+          Gu
         ),
         /* harmony export */
         HubertPreTrainedModel: () => (
           /* binding */
-          lp
+          _p
         ),
         /* harmony export */
         IJepaForImageClassification: () => (
           /* binding */
-          Ac
+          Ic
         ),
         /* harmony export */
         IJepaModel: () => (
           /* binding */
-          Fc
+          Dc
         ),
         /* harmony export */
         IJepaPreTrainedModel: () => (
           /* binding */
-          bn
+          xn
         ),
         /* harmony export */
         Idefics3ForConditionalGeneration: () => (
           /* binding */
-          Xr
+          Jr
         ),
         /* harmony export */
         Idefics3PreTrainedModel: () => (
           /* binding */
-          Xi
+          qi
         ),
         /* harmony export */
         ImageMattingOutput: () => (
           /* binding */
-          Om
+          Nm
         ),
         /* harmony export */
         JAISLMHeadModel: () => (
           /* binding */
-          ml
+          gl
         ),
         /* harmony export */
         JAISModel: () => (
           /* binding */
-          _l
+          fl
         ),
         /* harmony export */
         JAISPreTrainedModel: () => (
           /* binding */
-          Wo
+          Ko
         ),
         /* harmony export */
         JinaCLIPModel: () => (
           /* binding */
-          nl
+          cl
         ),
         /* harmony export */
         JinaCLIPPreTrainedModel: () => (
           /* binding */
-          Jr
+          Yr
         ),
         /* harmony export */
         JinaCLIPTextModel: () => (
           /* binding */
-          al
+          dl
         ),
         /* harmony export */
         JinaCLIPVisionModel: () => (
           /* binding */
-          il
+          ul
         ),
         /* harmony export */
         Lfm2ForCausalLM: () => (
           /* binding */
-          Il
+          Bl
         ),
         /* harmony export */
         Lfm2Model: () => (
           /* binding */
-          Dl
+          jl
         ),
         /* harmony export */
         Lfm2PreTrainedModel: () => (
           /* binding */
-          Zo
+          tn
         ),
         /* harmony export */
         LiteWhisperForConditionalGeneration: () => (
           /* binding */
-          Ni
+          Wi
         ),
         /* harmony export */
         Llama4ForCausalLM: () => (
           /* binding */
-          Cl
+          Ll
         ),
         /* harmony export */
         Llama4PreTrainedModel: () => (
           /* binding */
-          xl
+          Sl
         ),
         /* harmony export */
         LlamaForCausalLM: () => (
           /* binding */
-          vl
+          Al
         ),
         /* harmony export */
         LlamaModel: () => (
           /* binding */
-          yl
+          Fl
         ),
         /* harmony export */
         LlamaPreTrainedModel: () => (
           /* binding */
-          Xo
+          Zo
         ),
         /* harmony export */
         LlavaForConditionalGeneration: () => (
           /* binding */
-          Qr
+          Xr
         ),
         /* harmony export */
         LlavaOnevisionForConditionalGeneration: () => (
           /* binding */
-          Vi
+          $i
         ),
         /* harmony export */
         LlavaPreTrainedModel: () => (
           /* binding */
-          Oo
+          Ro
         ),
         /* harmony export */
         LlavaQwen2ForCausalLM: () => (
           /* binding */
-          jo
+          No
         ),
         /* harmony export */
         LongT5ForConditionalGeneration: () => (
           /* binding */
-          qt
+          es
         ),
         /* harmony export */
         LongT5Model: () => (
@@ -8232,17 +8232,17 @@ var Jf = {
         /* harmony export */
         M2M100ForConditionalGeneration: () => (
           /* binding */
-          wu
+          bu
         ),
         /* harmony export */
         M2M100Model: () => (
           /* binding */
-          Mu
+          Eu
         ),
         /* harmony export */
         M2M100PreTrainedModel: () => (
           /* binding */
-          Zn
+          ta
         ),
         /* harmony export */
         MBartForCausalLM: () => (
@@ -8257,7 +8257,7 @@ var Jf = {
         /* harmony export */
         MBartForSequenceClassification: () => (
           /* binding */
-          es
+          ts
         ),
         /* harmony export */
         MBartModel: () => (
@@ -8282,17 +8282,17 @@ var Jf = {
         /* harmony export */
         MPNetForSequenceClassification: () => (
           /* binding */
-          qs
+          er
         ),
         /* harmony export */
         MPNetForTokenClassification: () => (
           /* binding */
-          Hr
+          Qr
         ),
         /* harmony export */
         MPNetModel: () => (
           /* binding */
-          Zs
+          qs
         ),
         /* harmony export */
         MPNetPreTrainedModel: () => (
@@ -8302,12 +8302,12 @@ var Jf = {
         /* harmony export */
         MT5ForConditionalGeneration: () => (
           /* binding */
-          er
+          tr
         ),
         /* harmony export */
         MT5Model: () => (
           /* binding */
-          ps
+          gs
         ),
         /* harmony export */
         MT5PreTrainedModel: () => (
@@ -8317,32 +8317,32 @@ var Jf = {
         /* harmony export */
         MarianMTModel: () => (
           /* binding */
-          gu
+          Tu
         ),
         /* harmony export */
         MarianModel: () => (
           /* binding */
-          fu
+          Pu
         ),
         /* harmony export */
         MarianPreTrainedModel: () => (
           /* binding */
-          Yn
+          ea
         ),
         /* harmony export */
         MaskFormerForInstanceSegmentation: () => (
           /* binding */
-          Vd
+          $d
         ),
         /* harmony export */
         MaskFormerModel: () => (
           /* binding */
-          zd
+          Gd
         ),
         /* harmony export */
         MaskFormerPreTrainedModel: () => (
           /* binding */
-          Gn
+          Hn
         ),
         /* harmony export */
         MaskedLMOutput: () => (
@@ -8352,117 +8352,117 @@ var Jf = {
         /* harmony export */
         Metric3DForDepthEstimation: () => (
           /* binding */
-          Bd
+          Vd
         ),
         /* harmony export */
         Metric3DPreTrainedModel: () => (
           /* binding */
-          jd
+          zd
         ),
         /* harmony export */
         Metric3Dv2ForDepthEstimation: () => (
           /* binding */
-          Nd
+          Wd
         ),
         /* harmony export */
         Metric3Dv2PreTrainedModel: () => (
           /* binding */
-          Rd
+          Ud
         ),
         /* harmony export */
         MgpstrForSceneTextRecognition: () => (
           /* binding */
-          U_
+          K_
         ),
         /* harmony export */
         MgpstrModelOutput: () => (
           /* binding */
-          z_
+          G_
         ),
         /* harmony export */
         MgpstrPreTrainedModel: () => (
           /* binding */
-          V_
+          $_
         ),
         /* harmony export */
         MimiDecoderModel: () => (
           /* binding */
-          q_
+          rm
         ),
         /* harmony export */
         MimiDecoderOutput: () => (
           /* binding */
-          J_
+          em
         ),
         /* harmony export */
         MimiEncoderModel: () => (
           /* binding */
-          Z_
+          sm
         ),
         /* harmony export */
         MimiEncoderOutput: () => (
           /* binding */
-          X_
+          q_
         ),
         /* harmony export */
         MimiModel: () => (
           /* binding */
-          Y_
+          tm
         ),
         /* harmony export */
         MimiPreTrainedModel: () => (
           /* binding */
-          uo
+          _o
         ),
         /* harmony export */
         Ministral3ForCausalLM: () => (
           /* binding */
-          i_
+          u_
         ),
         /* harmony export */
         Ministral3Model: () => (
           /* binding */
-          a_
+          d_
         ),
         /* harmony export */
         Ministral3PreTrainedModel: () => (
           /* binding */
-          ra
+          aa
         ),
         /* harmony export */
         MinistralForCausalLM: () => (
           /* binding */
-          n_
+          c_
         ),
         /* harmony export */
         MinistralModel: () => (
           /* binding */
-          o_
+          l_
         ),
         /* harmony export */
         MinistralPreTrainedModel: () => (
           /* binding */
-          sa
+          na
         ),
         /* harmony export */
         Mistral3ForConditionalGeneration: () => (
           /* binding */
-          Hi
+          Yi
         ),
         /* harmony export */
         MistralForCausalLM: () => (
           /* binding */
-          r_
+          i_
         ),
         /* harmony export */
         MistralModel: () => (
           /* binding */
-          s_
+          a_
         ),
         /* harmony export */
         MistralPreTrainedModel: () => (
           /* binding */
-          ta
+          oa
         ),
         /* harmony export */
         MobileBertForMaskedLM: () => (
@@ -8482,7 +8482,7 @@ var Jf = {
         /* harmony export */
         MobileBertModel: () => (
           /* binding */
-          os
+          ns
         ),
         /* harmony export */
         MobileBertPreTrainedModel: () => (
@@ -8492,127 +8492,127 @@ var Jf = {
         /* harmony export */
         MobileLLMForCausalLM: () => (
           /* binding */
-          Wl
+          Hl
         ),
         /* harmony export */
         MobileLLMModel: () => (
           /* binding */
-          Ul
+          Kl
         ),
         /* harmony export */
         MobileLLMPreTrainedModel: () => (
           /* binding */
-          rn
+          an
         ),
         /* harmony export */
         MobileNetV1ForImageClassification: () => (
           /* binding */
-          v_
+          A_
         ),
         /* harmony export */
         MobileNetV1ForSemanticSegmentation: () => (
           /* binding */
-          x_
+          S_
         ),
         /* harmony export */
         MobileNetV1Model: () => (
           /* binding */
-          y_
+          F_
         ),
         /* harmony export */
         MobileNetV1PreTrainedModel: () => (
           /* binding */
-          ao
+          io
         ),
         /* harmony export */
         MobileNetV2ForImageClassification: () => (
           /* binding */
-          F_
+          D_
         ),
         /* harmony export */
         MobileNetV2ForSemanticSegmentation: () => (
           /* binding */
-          A_
+          I_
         ),
         /* harmony export */
         MobileNetV2Model: () => (
           /* binding */
-          C_
+          L_
         ),
         /* harmony export */
         MobileNetV2PreTrainedModel: () => (
           /* binding */
-          io
+          lo
         ),
         /* harmony export */
         MobileNetV3ForImageClassification: () => (
           /* binding */
-          L_
+          O_
         ),
         /* harmony export */
         MobileNetV3ForSemanticSegmentation: () => (
           /* binding */
-          D_
+          j_
         ),
         /* harmony export */
         MobileNetV3Model: () => (
           /* binding */
-          S_
+          k_
         ),
         /* harmony export */
         MobileNetV3PreTrainedModel: () => (
           /* binding */
-          lo
+          co
         ),
         /* harmony export */
         MobileNetV4ForImageClassification: () => (
           /* binding */
-          k_
+          R_
         ),
         /* harmony export */
         MobileNetV4ForSemanticSegmentation: () => (
           /* binding */
-          O_
+          N_
         ),
         /* harmony export */
         MobileNetV4Model: () => (
           /* binding */
-          I_
+          B_
         ),
         /* harmony export */
         MobileNetV4PreTrainedModel: () => (
           /* binding */
-          co
+          uo
         ),
         /* harmony export */
         MobileViTForImageClassification: () => (
           /* binding */
-          $c
+          Xc
         ),
         /* harmony export */
         MobileViTModel: () => (
           /* binding */
-          Gc
+          Qc
         ),
         /* harmony export */
         MobileViTPreTrainedModel: () => (
           /* binding */
-          Cn
+          Sn
         ),
         /* harmony export */
         MobileViTV2ForImageClassification: () => (
           /* binding */
-          Hc
+          Yc
         ),
         /* harmony export */
         MobileViTV2Model: () => (
           /* binding */
-          Kc
+          Jc
         ),
         /* harmony export */
         MobileViTV2PreTrainedModel: () => (
           /* binding */
-          Fn
+          Ln
         ),
         /* harmony export */
         ModelOutput: () => (
@@ -8662,82 +8662,82 @@ var Jf = {
         /* harmony export */
         Moondream1ForConditionalGeneration: () => (
           /* binding */
-          Ui
+          Ki
         ),
         /* harmony export */
         MoonshineForConditionalGeneration: () => (
           /* binding */
-          zi
+          Gi
         ),
         /* harmony export */
         MoonshineModel: () => (
           /* binding */
-          np
+          cp
         ),
         /* harmony export */
         MoonshinePreTrainedModel: () => (
           /* binding */
-          Io
+          jo
         ),
         /* harmony export */
         MptForCausalLM: () => (
           /* binding */
-          bc
+          Cc
         ),
         /* harmony export */
         MptModel: () => (
           /* binding */
-          Ec
+          xc
         ),
         /* harmony export */
         MptPreTrainedModel: () => (
           /* binding */
-          Pn
+          bn
         ),
         /* harmony export */
         MultiModalityCausalLM: () => (
           /* binding */
-          N_
+          W_
         ),
         /* harmony export */
         MultiModalityPreTrainedModel: () => (
           /* binding */
-          R_
+          U_
         ),
         /* harmony export */
         MusicgenForCausalLM: () => (
           /* binding */
-          _p
+          fp
         ),
         /* harmony export */
         MusicgenForConditionalGeneration: () => (
           /* binding */
-          ua
+          ha
         ),
         /* harmony export */
         MusicgenModel: () => (
           /* binding */
-          up
+          pp
         ),
         /* harmony export */
         MusicgenPreTrainedModel: () => (
           /* binding */
-          da
+          ma
         ),
         /* harmony export */
         NanoChatForCausalLM: () => (
           /* binding */
-          Al
+          Il
         ),
         /* harmony export */
         NanoChatModel: () => (
           /* binding */
-          Fl
+          Dl
         ),
         /* harmony export */
         NanoChatPreTrainedModel: () => (
           /* binding */
-          Jo
+          qo
         ),
         /* harmony export */
         NeoBertForMaskedLM: () => (
@@ -8777,187 +8777,187 @@ var Jf = {
         /* harmony export */
         NomicBertPreTrainedModel: () => (
           /* binding */
-          ss
+          rs
         ),
         /* harmony export */
         OPTForCausalLM: () => (
           /* binding */
-          vc
+          Ac
         ),
         /* harmony export */
         OPTModel: () => (
           /* binding */
-          yc
+          Fc
         ),
         /* harmony export */
         OPTPreTrainedModel: () => (
           /* binding */
-          Tn
+          yn
         ),
         /* harmony export */
         Olmo2ForCausalLM: () => (
           /* binding */
-          Hl
+          Yl
         ),
         /* harmony export */
         Olmo2Model: () => (
           /* binding */
-          Kl
+          Jl
         ),
         /* harmony export */
         Olmo2PreTrainedModel: () => (
           /* binding */
-          nn
+          cn
         ),
         /* harmony export */
         OlmoForCausalLM: () => (
           /* binding */
-          $l
+          Xl
         ),
         /* harmony export */
         OlmoModel: () => (
           /* binding */
-          Gl
+          Ql
         ),
         /* harmony export */
         OlmoPreTrainedModel: () => (
           /* binding */
-          on
+          ln
         ),
         /* harmony export */
         OpenELMForCausalLM: () => (
           /* binding */
-          cc
+          mc
         ),
         /* harmony export */
         OpenELMModel: () => (
           /* binding */
-          lc
+          _c
         ),
         /* harmony export */
         OpenELMPreTrainedModel: () => (
           /* binding */
-          hn
+          gn
         ),
         /* harmony export */
         OwlViTForObjectDetection: () => (
           /* binding */
-          Xc
+          qc
         ),
         /* harmony export */
         OwlViTModel: () => (
           /* binding */
-          Qc
+          Zc
         ),
         /* harmony export */
         OwlViTPreTrainedModel: () => (
           /* binding */
-          An
+          Dn
         ),
         /* harmony export */
         Owlv2ForObjectDetection: () => (
           /* binding */
-          Yc
+          td
         ),
         /* harmony export */
         Owlv2Model: () => (
           /* binding */
-          Jc
+          ed
         ),
         /* harmony export */
         Owlv2PreTrainedModel: () => (
           /* binding */
-          Sn
+          In
         ),
         /* harmony export */
         PaliGemmaForConditionalGeneration: () => (
           /* binding */
-          Ki
+          Ji
         ),
         /* harmony export */
         PaliGemmaPreTrainedModel: () => (
           /* binding */
-          $i
+          Xi
         ),
         /* harmony export */
         ParakeetForCTC: () => (
           /* binding */
-          vu
+          Au
         ),
         /* harmony export */
         ParakeetPreTrainedModel: () => (
           /* binding */
-          yu
+          Fu
         ),
         /* harmony export */
         PatchTSMixerForPrediction: () => (
           /* binding */
-          K_
+          J_
         ),
         /* harmony export */
         PatchTSMixerModel: () => (
           /* binding */
-          $_
+          X_
         ),
         /* harmony export */
         PatchTSMixerPreTrainedModel: () => (
           /* binding */
-          ma
+          fa
         ),
         /* harmony export */
         PatchTSTForPrediction: () => (
           /* binding */
-          G_
+          Q_
         ),
         /* harmony export */
         PatchTSTModel: () => (
           /* binding */
-          W_
+          H_
         ),
         /* harmony export */
         PatchTSTPreTrainedModel: () => (
           /* binding */
-          _a
+          pa
         ),
         /* harmony export */
         Phi3ForCausalLM: () => (
           /* binding */
-          wc
+          bc
         ),
         /* harmony export */
         Phi3Model: () => (
           /* binding */
-          Mc
+          Ec
         ),
         /* harmony export */
         Phi3PreTrainedModel: () => (
           /* binding */
-          Mn
+          Tn
         ),
         /* harmony export */
         Phi3VForCausalLM: () => (
           /* binding */
-          No
+          Uo
         ),
         /* harmony export */
         Phi3VPreTrainedModel: () => (
           /* binding */
-          Ji
+          el
         ),
         /* harmony export */
         PhiForCausalLM: () => (
           /* binding */
-          gc
+          Tc
         ),
         /* harmony export */
         PhiModel: () => (
           /* binding */
-          fc
+          Pc
         ),
         /* harmony export */
         PhiPreTrainedModel: () => (
           /* binding */
-          gn
+          Pn
         ),
         /* harmony export */
         PreTrainedModel: () => (
@@ -8972,32 +8972,32 @@ var Jf = {
         /* harmony export */
         PvtForImageClassification: () => (
           /* binding */
-          Ic
+          Bc
         ),
         /* harmony export */
         PvtModel: () => (
           /* binding */
-          Dc
+          jc
         ),
         /* harmony export */
         PvtPreTrainedModel: () => (
           /* binding */
-          yn
+          Cn
         ),
         /* harmony export */
         PyAnnoteForAudioFrameClassification: () => (
           /* binding */
-          Cu
+          Lu
         ),
         /* harmony export */
         PyAnnoteModel: () => (
           /* binding */
-          xu
+          Su
         ),
         /* harmony export */
         PyAnnotePreTrainedModel: () => (
           /* binding */
-          qn
+          sa
         ),
         /* harmony export */
         QuestionAnsweringModelOutput: () => (
@@ -9007,132 +9007,132 @@ var Jf = {
         /* harmony export */
         Qwen2ForCausalLM: () => (
           /* binding */
-          uc
+          pc
         ),
         /* harmony export */
         Qwen2Model: () => (
           /* binding */
-          dc
+          hc
         ),
         /* harmony export */
         Qwen2PreTrainedModel: () => (
           /* binding */
-          pn
+          Mn
         ),
         /* harmony export */
         Qwen2VLForConditionalGeneration: () => (
           /* binding */
-          pc
+          wc
         ),
         /* harmony export */
         Qwen2VLPreTrainedModel: () => (
           /* binding */
-          hc
+          Mc
         ),
         /* harmony export */
         Qwen3ForCausalLM: () => (
           /* binding */
-          mc
+          gc
         ),
         /* harmony export */
         Qwen3Model: () => (
           /* binding */
-          _c
+          fc
         ),
         /* harmony export */
         Qwen3PreTrainedModel: () => (
           /* binding */
-          fn
+          wn
         ),
         /* harmony export */
         RFDetrForObjectDetection: () => (
           /* binding */
-          cd
+          md
         ),
         /* harmony export */
         RFDetrModel: () => (
           /* binding */
-          ld
+          _d
         ),
         /* harmony export */
         RFDetrObjectDetectionOutput: () => (
           /* binding */
-          dd
+          hd
         ),
         /* harmony export */
         RFDetrPreTrainedModel: () => (
           /* binding */
-          jn
+          Nn
         ),
         /* harmony export */
         RTDetrForObjectDetection: () => (
           /* binding */
-          od
+          ld
         ),
         /* harmony export */
         RTDetrModel: () => (
           /* binding */
-          rd
+          id
         ),
         /* harmony export */
         RTDetrObjectDetectionOutput: () => (
           /* binding */
-          Or
+          jr
         ),
         /* harmony export */
         RTDetrPreTrainedModel: () => (
           /* binding */
-          kn
+          Bn
         ),
         /* harmony export */
         RTDetrV2ForObjectDetection: () => (
           /* binding */
-          ad
+          dd
         ),
         /* harmony export */
         RTDetrV2Model: () => (
           /* binding */
-          nd
+          cd
         ),
         /* harmony export */
         RTDetrV2ObjectDetectionOutput: () => (
           /* binding */
-          id
+          ud
         ),
         /* harmony export */
         RTDetrV2PreTrainedModel: () => (
           /* binding */
-          On
+          Rn
         ),
         /* harmony export */
         ResNetForImageClassification: () => (
           /* binding */
-          Td
+          vd
         ),
         /* harmony export */
         ResNetModel: () => (
           /* binding */
-          Pd
+          yd
         ),
         /* harmony export */
         ResNetPreTrainedModel: () => (
           /* binding */
-          Vn
+          Gn
         ),
         /* harmony export */
         RoFormerForMaskedLM: () => (
           /* binding */
-          hr
+          pr
         ),
         /* harmony export */
         RoFormerForQuestionAnswering: () => (
           /* binding */
-          Zt
+          qt
         ),
         /* harmony export */
         RoFormerForSequenceClassification: () => (
           /* binding */
-          pr
+          fr
         ),
         /* harmony export */
         RoFormerForTokenClassification: () => (
@@ -9142,37 +9142,37 @@ var Jf = {
         /* harmony export */
         RoFormerModel: () => (
           /* binding */
-          mr
+          hr
         ),
         /* harmony export */
         RoFormerPreTrainedModel: () => (
           /* binding */
-          ns
+          is
         ),
         /* harmony export */
         RobertaForMaskedLM: () => (
           /* binding */
-          Ei
+          xi
         ),
         /* harmony export */
         RobertaForQuestionAnswering: () => (
           /* binding */
-          vi
+          Ai
         ),
         /* harmony export */
         RobertaForSequenceClassification: () => (
           /* binding */
-          bi
+          Ci
         ),
         /* harmony export */
         RobertaForTokenClassification: () => (
           /* binding */
-          yi
+          Fi
         ),
         /* harmony export */
         RobertaModel: () => (
           /* binding */
-          Ti
+          vi
         ),
         /* harmony export */
         RobertaPreTrainedModel: () => (
@@ -9182,82 +9182,82 @@ var Jf = {
         /* harmony export */
         Sam2ImageSegmentationOutput: () => (
           /* binding */
-          _u
+          fu
         ),
         /* harmony export */
         Sam2Model: () => (
           /* binding */
-          eo
+          to
         ),
         /* harmony export */
         Sam2PreTrainedModel: () => (
           /* binding */
-          mu
+          gu
         ),
         /* harmony export */
         Sam3TrackerModel: () => (
           /* binding */
-          pu
+          wu
         ),
         /* harmony export */
         SamImageSegmentationOutput: () => (
           /* binding */
-          uu
+          pu
         ),
         /* harmony export */
         SamModel: () => (
           /* binding */
-          du
+          hu
         ),
         /* harmony export */
         SamPreTrainedModel: () => (
           /* binding */
-          cu
+          mu
         ),
         /* harmony export */
         SapiensForDepthEstimation: () => (
           /* binding */
-          Dd
+          jd
         ),
         /* harmony export */
         SapiensForNormalEstimation: () => (
           /* binding */
-          Id
+          Bd
         ),
         /* harmony export */
         SapiensForSemanticSegmentation: () => (
           /* binding */
-          Ld
+          Od
         ),
         /* harmony export */
         SapiensPreTrainedModel: () => (
           /* binding */
-          qr
+          eo
         ),
         /* harmony export */
         SegformerForImageClassification: () => (
           /* binding */
-          M_
+          E_
         ),
         /* harmony export */
         SegformerForSemanticSegmentation: () => (
           /* binding */
-          w_
+          b_
         ),
         /* harmony export */
         SegformerModel: () => (
           /* binding */
-          dp
+          hp
         ),
         /* harmony export */
         SegformerPreTrainedModel: () => (
           /* binding */
-          no
+          ao
         ),
         /* harmony export */
         Seq2SeqLMOutput: () => (
           /* binding */
-          Zp
+          sf
         ),
         /* harmony export */
         SequenceClassifierOutput: () => (
@@ -9267,87 +9267,87 @@ var Jf = {
         /* harmony export */
         SiglipModel: () => (
           /* binding */
-          el
+          ol
         ),
         /* harmony export */
         SiglipPreTrainedModel: () => (
           /* binding */
-          zo
+          Wo
         ),
         /* harmony export */
         SiglipTextModel: () => (
           /* binding */
-          tl
+          nl
         ),
         /* harmony export */
         SiglipVisionModel: () => (
           /* binding */
-          sl
+          al
         ),
         /* harmony export */
         SmolLM3ForCausalLM: () => (
           /* binding */
-          Ol
+          Nl
         ),
         /* harmony export */
         SmolLM3Model: () => (
           /* binding */
-          kl
+          Rl
         ),
         /* harmony export */
         SmolLM3PreTrainedModel: () => (
           /* binding */
-          qo
+          sn
         ),
         /* harmony export */
         SmolVLMForConditionalGeneration: () => (
           /* binding */
-          Ro
+          Vo
         ),
         /* harmony export */
         SnacDecoderModel: () => (
           /* binding */
-          im
+          um
         ),
         /* harmony export */
         SnacEncoderModel: () => (
           /* binding */
-          am
+          dm
         ),
         /* harmony export */
         SnacModel: () => (
           /* binding */
-          nm
+          cm
         ),
         /* harmony export */
         SnacPreTrainedModel: () => (
           /* binding */
-          mo
+          ho
         ),
         /* harmony export */
         SpeechT5ForSpeechToText: () => (
           /* binding */
-          Ju
+          e_
         ),
         /* harmony export */
         SpeechT5ForTextToSpeech: () => (
           /* binding */
-          Yu
+          t_
         ),
         /* harmony export */
         SpeechT5HifiGan: () => (
           /* binding */
-          Zu
+          s_
         ),
         /* harmony export */
         SpeechT5Model: () => (
           /* binding */
-          cp
+          mp
         ),
         /* harmony export */
         SpeechT5PreTrainedModel: () => (
           /* binding */
-          ro
+          oo
         ),
         /* harmony export */
         SqueezeBertForMaskedLM: () => (
@@ -9377,87 +9377,87 @@ var Jf = {
         /* harmony export */
         StableLmForCausalLM: () => (
           /* binding */
-          T_
+          v_
         ),
         /* harmony export */
         StableLmModel: () => (
           /* binding */
-          P_
+          y_
         ),
         /* harmony export */
         StableLmPreTrainedModel: () => (
           /* binding */
-          la
+          ua
         ),
         /* harmony export */
         Starcoder2ForCausalLM: () => (
           /* binding */
-          u_
+          p_
         ),
         /* harmony export */
         Starcoder2Model: () => (
           /* binding */
-          d_
+          h_
         ),
         /* harmony export */
         Starcoder2PreTrainedModel: () => (
           /* binding */
-          na
+          la
         ),
         /* harmony export */
         StyleTextToSpeech2Model: () => (
           /* binding */
-          Xu
+          qu
         ),
         /* harmony export */
         StyleTextToSpeech2PreTrainedModel: () => (
           /* binding */
-          Qu
+          Zu
         ),
         /* harmony export */
         SupertonicForConditionalGeneration: () => (
           /* binding */
-          ea
+          ra
         ),
         /* harmony export */
         SupertonicPreTrainedModel: () => (
           /* binding */
-          qu
+          r_
         ),
         /* harmony export */
         Swin2SRForImageSuperResolution: () => (
           /* binding */
-          xd
+          Sd
         ),
         /* harmony export */
         Swin2SRModel: () => (
           /* binding */
-          vd
+          Ad
         ),
         /* harmony export */
         Swin2SRPreTrainedModel: () => (
           /* binding */
-          Un
+          $n
         ),
         /* harmony export */
         SwinForImageClassification: () => (
           /* binding */
-          bd
+          Cd
         ),
         /* harmony export */
         SwinForSemanticSegmentation: () => (
           /* binding */
-          yd
+          Fd
         ),
         /* harmony export */
         SwinModel: () => (
           /* binding */
-          Ed
+          xd
         ),
         /* harmony export */
         SwinPreTrainedModel: () => (
           /* binding */
-          Zr
+          qr
         ),
         /* harmony export */
         T5ForConditionalGeneration: () => (
@@ -9477,22 +9477,22 @@ var Jf = {
         /* harmony export */
         TableTransformerForObjectDetection: () => (
           /* binding */
-          hd
+          Md
         ),
         /* harmony export */
         TableTransformerModel: () => (
           /* binding */
-          md
+          gd
         ),
         /* harmony export */
         TableTransformerObjectDetectionOutput: () => (
           /* binding */
-          pd
+          wd
         ),
         /* harmony export */
         TableTransformerPreTrainedModel: () => (
           /* binding */
-          Rn
+          Vn
         ),
         /* harmony export */
         TokenClassifierOutput: () => (
@@ -9502,207 +9502,207 @@ var Jf = {
         /* harmony export */
         TrOCRForCausalLM: () => (
           /* binding */
-          t_
+          n_
         ),
         /* harmony export */
         TrOCRPreTrainedModel: () => (
           /* binding */
-          e_
+          o_
         ),
         /* harmony export */
         UltravoxModel: () => (
           /* binding */
-          ha
+          ga
         ),
         /* harmony export */
         UltravoxPreTrainedModel: () => (
           /* binding */
-          H_
+          Y_
         ),
         /* harmony export */
         UniSpeechForCTC: () => (
           /* binding */
-          Lu
+          Ou
         ),
         /* harmony export */
         UniSpeechForSequenceClassification: () => (
           /* binding */
-          Du
+          ju
         ),
         /* harmony export */
         UniSpeechModel: () => (
           /* binding */
-          Su
+          ku
         ),
         /* harmony export */
         UniSpeechPreTrainedModel: () => (
           /* binding */
-          to
+          so
         ),
         /* harmony export */
         UniSpeechSatForAudioFrameClassification: () => (
           /* binding */
-          ju
+          zu
         ),
         /* harmony export */
         UniSpeechSatForCTC: () => (
           /* binding */
-          ku
+          Ru
         ),
         /* harmony export */
         UniSpeechSatForSequenceClassification: () => (
           /* binding */
-          Ou
+          Nu
         ),
         /* harmony export */
         UniSpeechSatModel: () => (
           /* binding */
-          Iu
+          Bu
         ),
         /* harmony export */
         UniSpeechSatPreTrainedModel: () => (
           /* binding */
-          jr
+          Br
         ),
         /* harmony export */
         VaultGemmaForCausalLM: () => (
           /* binding */
-          nc
+          cc
         ),
         /* harmony export */
         VaultGemmaModel: () => (
           /* binding */
-          oc
+          lc
         ),
         /* harmony export */
         VaultGemmaPreTrainedModel: () => (
           /* binding */
-          _n
+          pn
         ),
         /* harmony export */
         ViTForImageClassification: () => (
           /* binding */
-          Cc
+          Lc
         ),
         /* harmony export */
         ViTMAEModel: () => (
           /* binding */
-          Oc
+          Nc
         ),
         /* harmony export */
         ViTMAEPreTrainedModel: () => (
           /* binding */
-          kc
+          Rc
         ),
         /* harmony export */
         ViTMSNForImageClassification: () => (
           /* binding */
-          Bc
+          Vc
         ),
         /* harmony export */
         ViTMSNModel: () => (
           /* binding */
-          jc
+          zc
         ),
         /* harmony export */
         ViTMSNPreTrainedModel: () => (
           /* binding */
-          vn
+          Fn
         ),
         /* harmony export */
         ViTModel: () => (
           /* binding */
-          xc
+          Sc
         ),
         /* harmony export */
         ViTPreTrainedModel: () => (
           /* binding */
-          En
+          vn
         ),
         /* harmony export */
         VisionEncoderDecoderModel: () => (
           /* binding */
-          ko
+          Bo
         ),
         /* harmony export */
         VitMatteForImageMatting: () => (
           /* binding */
-          Wc
+          Hc
         ),
         /* harmony export */
         VitMattePreTrainedModel: () => (
           /* binding */
-          Uc
+          Kc
         ),
         /* harmony export */
         VitPoseForPoseEstimation: () => (
           /* binding */
-          Lc
+          Oc
         ),
         /* harmony export */
         VitPosePreTrainedModel: () => (
           /* binding */
-          Sc
+          kc
         ),
         /* harmony export */
         VitsModel: () => (
           /* binding */
-          ia
+          da
         ),
         /* harmony export */
         VitsModelOutput: () => (
           /* binding */
-          jm
+          zm
         ),
         /* harmony export */
         VitsPreTrainedModel: () => (
           /* binding */
-          g_
+          T_
         ),
         /* harmony export */
         VoxtralForConditionalGeneration: () => (
           /* binding */
-          Q_
+          Z_
         ),
         /* harmony export */
         Wav2Vec2BertForCTC: () => (
           /* binding */
-          Ru
+          Uu
         ),
         /* harmony export */
         Wav2Vec2BertForSequenceClassification: () => (
           /* binding */
-          Nu
+          Wu
         ),
         /* harmony export */
         Wav2Vec2BertModel: () => (
           /* binding */
-          Bu
+          Vu
         ),
         /* harmony export */
         Wav2Vec2BertPreTrainedModel: () => (
           /* binding */
-          so
+          ro
         ),
         /* harmony export */
         Wav2Vec2ForAudioFrameClassification: () => (
           /* binding */
-          bu
+          Cu
         ),
         /* harmony export */
         Wav2Vec2ForCTC: () => (
           /* binding */
-          Tu
+          vu
         ),
         /* harmony export */
         Wav2Vec2ForSequenceClassification: () => (
           /* binding */
-          Eu
+          xu
         ),
         /* harmony export */
         Wav2Vec2Model: () => (
           /* binding */
-          Pu
+          yu
         ),
         /* harmony export */
         Wav2Vec2PreTrainedModel: () => (
@@ -9712,142 +9712,142 @@ var Jf = {
         /* harmony export */
         WavLMForAudioFrameClassification: () => (
           /* binding */
-          Hu
+          Yu
         ),
         /* harmony export */
         WavLMForCTC: () => (
           /* binding */
-          Gu
+          Qu
         ),
         /* harmony export */
         WavLMForSequenceClassification: () => (
           /* binding */
-          $u
+          Xu
         ),
         /* harmony export */
         WavLMForXVector: () => (
           /* binding */
-          Ku
+          Ju
         ),
         /* harmony export */
         WavLMModel: () => (
           /* binding */
-          Wu
+          Hu
         ),
         /* harmony export */
         WavLMPreTrainedModel: () => (
           /* binding */
-          Pr
+          Tr
         ),
         /* harmony export */
         WeSpeakerResNetModel: () => (
           /* binding */
-          Au
+          Iu
         ),
         /* harmony export */
         WeSpeakerResNetPreTrainedModel: () => (
           /* binding */
-          Fu
+          Du
         ),
         /* harmony export */
         WhisperForConditionalGeneration: () => (
           /* binding */
-          Do
+          Oo
         ),
         /* harmony export */
         WhisperModel: () => (
           /* binding */
-          Ri
+          Ui
         ),
         /* harmony export */
         WhisperPreTrainedModel: () => (
           /* binding */
-          Lo
+          ko
         ),
         /* harmony export */
         XLMForQuestionAnswering: () => (
           /* binding */
-          Si
+          ki
         ),
         /* harmony export */
         XLMForSequenceClassification: () => (
           /* binding */
-          Fi
+          Di
         ),
         /* harmony export */
         XLMForTokenClassification: () => (
           /* binding */
-          Ai
+          Ii
         ),
         /* harmony export */
         XLMModel: () => (
           /* binding */
-          xi
+          Si
         ),
         /* harmony export */
         XLMPreTrainedModel: () => (
           /* binding */
-          Mr
+          wr
         ),
         /* harmony export */
         XLMRobertaForMaskedLM: () => (
           /* binding */
-          Di
+          ji
         ),
         /* harmony export */
         XLMRobertaForQuestionAnswering: () => (
           /* binding */
-          Oi
+          Ni
         ),
         /* harmony export */
         XLMRobertaForSequenceClassification: () => (
           /* binding */
-          Ii
+          Bi
         ),
         /* harmony export */
         XLMRobertaForTokenClassification: () => (
           /* binding */
-          ki
+          Ri
         ),
         /* harmony export */
         XLMRobertaModel: () => (
           /* binding */
-          Li
+          Oi
         ),
         /* harmony export */
         XLMRobertaPreTrainedModel: () => (
           /* binding */
-          wr
+          Pr
         ),
         /* harmony export */
         XLMWithLMHeadModel: () => (
           /* binding */
-          Ci
+          Li
         ),
         /* harmony export */
         XVectorOutput: () => (
           /* binding */
-          km
+          Rm
         ),
         /* harmony export */
         YolosForObjectDetection: () => (
           /* binding */
-          iu
+          uu
         ),
         /* harmony export */
         YolosModel: () => (
           /* binding */
-          au
+          du
         ),
         /* harmony export */
         YolosObjectDetectionOutput: () => (
           /* binding */
-          lu
+          _u
         ),
         /* harmony export */
         YolosPreTrainedModel: () => (
           /* binding */
-          Jn
+          qn
         )
         /* harmony export */
       });
@@ -9869,7 +9869,7 @@ var Jf = {
       ), c = e(
         /*! ./utils/hub.js */
         "./src/utils/hub.js"
-      ), m = e(
+      ), _ = e(
         /*! ./utils/constants.js */
         "./src/utils/constants.js"
       ), p = e(
@@ -9965,10 +9965,10 @@ var Jf = {
           if (Ct > c.MAX_EXTERNAL_DATA_CHUNKS)
             throw new Error(`The number of external data chunks (${Ct}) exceeds the maximum allowed value (${c.MAX_EXTERNAL_DATA_CHUNKS}).`);
           for (let Gt = 0; Gt < Ct; ++Gt) {
-            const sr = `${_t}_data${Gt === 0 ? "" : "_" + Gt}`, ts = `${S.subfolder ?? ""}/${sr}`;
-            St.push(new Promise(async (fs, Er) => {
-              const br = await (0, c.getModelFile)(i, ts, !0, S, pt);
-              fs(br instanceof Uint8Array ? { path: sr, data: br } : sr);
+            const rr = `${_t}_data${Gt === 0 ? "" : "_" + Gt}`, ss = `${S.subfolder ?? ""}/${rr}`;
+            St.push(new Promise(async (Ms, br) => {
+              const yr = await (0, c.getModelFile)(i, ss, !0, S, pt);
+              Ms(yr instanceof Uint8Array ? { path: rr, data: yr } : rr);
             }));
           }
         } else Ke.externalData !== void 0 && (St = Ke.externalData.map(async (lt) => {
@@ -10537,7 +10537,7 @@ var Jf = {
           else {
             if (Xe !== b.EncoderOnly) {
               const dt = _t ?? X?.model_type;
-              dt !== "custom" && console.warn(`Model type for '${dt}' not found, assuming encoder-only architecture. Please report this at ${m.GITHUB_ISSUE_URL}.`);
+              dt !== "custom" && console.warn(`Model type for '${dt}' not found, assuming encoder-only architecture. Please report this at ${_.GITHUB_ISSUE_URL}.`);
             }
             Ke = await Promise.all([
               j(l, {
@@ -10626,11 +10626,11 @@ var Jf = {
         _validate_model_class() {
           if (!this.can_generate) {
             const l = [
-              ga,
+              Pa,
               // MODEL_FOR_CAUSAL_IMAGE_MODELING_MAPPING, // TODO
-              Ma,
-              fa,
-              pa
+              Ta,
+              wa,
+              Ma
             ], S = g.get(this.constructor), X = /* @__PURE__ */ new Set(), oe = this.config.model_type;
             for (const pe of l) {
               const Ce = pe.get(oe);
@@ -10785,20 +10785,20 @@ var Jf = {
           let Tt, yt = {};
           for (; ; ) {
             if (De = this.prepare_inputs_for_generation(pt, De, S), Tt = await this.forward(De), S.output_attentions && S.return_dict_in_generate) {
-              const ts = this.getAttentions(Tt);
-              for (const fs in ts)
-                fs in yt || (yt[fs] = []), yt[fs].push(ts[fs]);
+              const ss = this.getAttentions(Tt);
+              for (const Ms in ss)
+                Ms in yt || (yt[Ms] = []), yt[Ms].push(ss[Ms]);
             }
             const lt = Tt.logits.slice(null, -1, null), Ct = He(pt, lt), Gt = [];
-            for (let ts = 0; ts < Ct.dims.at(0); ++ts) {
-              const fs = Ct[ts], Er = await Ke(fs);
-              for (const [br, ho] of Er) {
-                const Br = BigInt(br);
-                dt[ts] += ho, pt[ts].push(Br), Gt.push([Br]);
+            for (let ss = 0; ss < Ct.dims.at(0); ++ss) {
+              const Ms = Ct[ss], br = await Ke(Ms);
+              for (const [yr, po] of br) {
+                const Rr = BigInt(yr);
+                dt[ss] += po, pt[ss].push(Rr), Gt.push([Rr]);
                 break;
               }
             }
-            if (ae && ae.put(Gt), _t(pt).every((ts) => ts))
+            if (ae && ae.put(Gt), _t(pt).every((ss) => ss))
               break;
             De = this._update_model_kwargs_for_generation({
               generated_input_ids: Gt,
@@ -11033,15 +11033,15 @@ var Jf = {
       }
       class $t extends wt {
       }
-      class ss extends C {
+      class rs extends C {
       }
-      class gt extends ss {
+      class gt extends rs {
       }
-      class ns extends C {
+      class is extends C {
       }
-      class mr extends ns {
+      class hr extends is {
       }
-      class hr extends ns {
+      class pr extends is {
         /**
          * Calls the model on new inputs.
          *
@@ -11052,7 +11052,7 @@ var Jf = {
           return new Wt(await super._call(l));
         }
       }
-      class pr extends ns {
+      class fr extends is {
         /**
          * Calls the model on new inputs.
          *
@@ -11063,7 +11063,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Lt extends ns {
+      class Lt extends is {
         /**
          * Calls the model on new inputs.
          *
@@ -11074,7 +11074,7 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
-      class Zt extends ns {
+      class qt extends is {
         /**
          * Calls the model on new inputs.
          *
@@ -11087,7 +11087,7 @@ var Jf = {
       }
       class bs extends C {
       }
-      class fr extends bs {
+      class gr extends bs {
       }
       class Ze extends bs {
         /**
@@ -11100,7 +11100,7 @@ var Jf = {
           return new Wt(await super._call(l));
         }
       }
-      class $s extends bs {
+      class Ks extends bs {
         /**
          * Calls the model on new inputs.
          *
@@ -11111,7 +11111,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Ks extends bs {
+      class Hs extends bs {
         /**
          * Calls the model on new inputs.
          *
@@ -11122,7 +11122,7 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
-      class Hs extends bs {
+      class Qs extends bs {
         /**
          * Calls the model on new inputs.
          *
@@ -11133,11 +11133,11 @@ var Jf = {
           return new Yt(await super._call(l));
         }
       }
-      class ms extends C {
+      class ps extends C {
       }
-      class it extends ms {
+      class it extends ps {
       }
-      class Qs extends ms {
+      class Xs extends ps {
         /**
          * Calls the model on new inputs.
          *
@@ -11148,7 +11148,7 @@ var Jf = {
           return new Wt(await super._call(l));
         }
       }
-      class _ extends ms {
+      class m extends ps {
         /**
          * Calls the model on new inputs.
          *
@@ -11159,7 +11159,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class R extends ms {
+      class R extends ps {
         /**
          * Calls the model on new inputs.
          *
@@ -11170,7 +11170,7 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
-      class F extends ms {
+      class F extends ps {
         /**
          * Calls the model on new inputs.
          *
@@ -11279,7 +11279,7 @@ var Jf = {
       }
       class Nt extends C {
       }
-      class rs extends Nt {
+      class os extends Nt {
       }
       class Qt extends Nt {
         /**
@@ -11325,11 +11325,11 @@ var Jf = {
           return new Yt(await super._call(l));
         }
       }
-      class as extends C {
+      class ls extends C {
       }
-      class Xs extends as {
+      class Js extends ls {
       }
-      class Is extends as {
+      class Is extends ls {
         /**
          * Calls the model on new inputs.
          *
@@ -11340,7 +11340,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Js extends as {
+      class Ys extends ls {
         /**
          * Calls the model on new inputs.
          *
@@ -11351,7 +11351,7 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
-      class hs extends as {
+      class fs extends ls {
         /**
          * Calls the model on new inputs.
          *
@@ -11362,7 +11362,7 @@ var Jf = {
           return new Yt(await super._call(l));
         }
       }
-      class ys extends as {
+      class ys extends ls {
         /**
          * Calls the model on new inputs.
          *
@@ -11375,7 +11375,7 @@ var Jf = {
       }
       class vs extends C {
       }
-      class Ys extends vs {
+      class Zs extends vs {
       }
       class ks extends vs {
         /**
@@ -11412,7 +11412,7 @@ var Jf = {
       }
       class xs extends C {
       }
-      class os extends xs {
+      class ns extends xs {
       }
       class Fe extends xs {
         /**
@@ -11449,7 +11449,7 @@ var Jf = {
       }
       class Pt extends C {
       }
-      class Zs extends Pt {
+      class qs extends Pt {
       }
       class Bs extends Pt {
         /**
@@ -11462,7 +11462,7 @@ var Jf = {
           return new Wt(await super._call(l));
         }
       }
-      class qs extends Pt {
+      class er extends Pt {
         /**
          * Calls the model on new inputs.
          *
@@ -11473,7 +11473,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Hr extends Pt {
+      class Qr extends Pt {
         /**
          * Calls the model on new inputs.
          *
@@ -11587,13 +11587,13 @@ var Jf = {
       }
       class Dt extends zt {
       }
-      class qt extends zt {
+      class es extends zt {
       }
       class Vt extends C {
       }
-      class ps extends Vt {
+      class gs extends Vt {
       }
-      class er extends Vt {
+      class tr extends Vt {
       }
       class Xt extends C {
       }
@@ -11618,7 +11618,7 @@ var Jf = {
       }
       class As extends Jt {
       }
-      class es extends Jt {
+      class ts extends Jt {
         /**
          * Calls the model on new inputs.
          *
@@ -11639,63 +11639,15 @@ var Jf = {
       }
       class Ot extends C {
       }
-      class is extends Ot {
+      class cs extends Ot {
       }
-      class gr extends Ot {
+      class Mr extends Ot {
       }
       class Ns extends C {
       }
-      class Ti extends Ns {
-      }
-      class Ei extends Ns {
-        /**
-         * Calls the model on new inputs.
-         *
-         * @param {Object} model_inputs The inputs to the model.
-         * @returns {Promise<MaskedLMOutput>} returned object
-         */
-        async _call(l) {
-          return new Wt(await super._call(l));
-        }
-      }
-      class bi extends Ns {
-        /**
-         * Calls the model on new inputs.
-         *
-         * @param {Object} model_inputs The inputs to the model.
-         * @returns {Promise<SequenceClassifierOutput>} returned object
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
-      }
-      class yi extends Ns {
-        /**
-         * Calls the model on new inputs.
-         *
-         * @param {Object} model_inputs The inputs to the model.
-         * @returns {Promise<TokenClassifierOutput>} An object containing the model's output logits for token classification.
-         */
-        async _call(l) {
-          return new Bt(await super._call(l));
-        }
-      }
       class vi extends Ns {
-        /**
-         * Calls the model on new inputs.
-         *
-         * @param {Object} model_inputs The inputs to the model.
-         * @returns {Promise<QuestionAnsweringModelOutput>} returned object
-         */
-        async _call(l) {
-          return new Yt(await super._call(l));
-        }
       }
-      class Mr extends C {
-      }
-      class xi extends Mr {
-      }
-      class Ci extends Mr {
+      class xi extends Ns {
         /**
          * Calls the model on new inputs.
          *
@@ -11706,7 +11658,7 @@ var Jf = {
           return new Wt(await super._call(l));
         }
       }
-      class Fi extends Mr {
+      class Ci extends Ns {
         /**
          * Calls the model on new inputs.
          *
@@ -11717,7 +11669,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Ai extends Mr {
+      class Fi extends Ns {
         /**
          * Calls the model on new inputs.
          *
@@ -11728,7 +11680,7 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
-      class Si extends Mr {
+      class Ai extends Ns {
         /**
          * Calls the model on new inputs.
          *
@@ -11741,9 +11693,9 @@ var Jf = {
       }
       class wr extends C {
       }
-      class Li extends wr {
+      class Si extends wr {
       }
-      class Di extends wr {
+      class Li extends wr {
         /**
          * Calls the model on new inputs.
          *
@@ -11754,7 +11706,7 @@ var Jf = {
           return new Wt(await super._call(l));
         }
       }
-      class Ii extends wr {
+      class Di extends wr {
         /**
          * Calls the model on new inputs.
          *
@@ -11765,7 +11717,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class ki extends wr {
+      class Ii extends wr {
         /**
          * Calls the model on new inputs.
          *
@@ -11776,7 +11728,7 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
-      class Oi extends wr {
+      class ki extends wr {
         /**
          * Calls the model on new inputs.
          *
@@ -11787,13 +11739,61 @@ var Jf = {
           return new Yt(await super._call(l));
         }
       }
-      class So extends C {
+      class Pr extends C {
       }
-      class ji extends So {
+      class Oi extends Pr {
       }
-      class Bi extends So {
+      class ji extends Pr {
+        /**
+         * Calls the model on new inputs.
+         *
+         * @param {Object} model_inputs The inputs to the model.
+         * @returns {Promise<MaskedLMOutput>} returned object
+         */
+        async _call(l) {
+          return new Wt(await super._call(l));
+        }
       }
-      class Lo extends C {
+      class Bi extends Pr {
+        /**
+         * Calls the model on new inputs.
+         *
+         * @param {Object} model_inputs The inputs to the model.
+         * @returns {Promise<SequenceClassifierOutput>} returned object
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
+      }
+      class Ri extends Pr {
+        /**
+         * Calls the model on new inputs.
+         *
+         * @param {Object} model_inputs The inputs to the model.
+         * @returns {Promise<TokenClassifierOutput>} An object containing the model's output logits for token classification.
+         */
+        async _call(l) {
+          return new Bt(await super._call(l));
+        }
+      }
+      class Ni extends Pr {
+        /**
+         * Calls the model on new inputs.
+         *
+         * @param {Object} model_inputs The inputs to the model.
+         * @returns {Promise<QuestionAnsweringModelOutput>} returned object
+         */
+        async _call(l) {
+          return new Yt(await super._call(l));
+        }
+      }
+      class Io extends C {
+      }
+      class zi extends Io {
+      }
+      class Vi extends Io {
+      }
+      class ko extends C {
         requires_attention_mask = !1;
         main_input_name = "input_features";
         forward_params = [
@@ -11804,9 +11804,9 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class Ri extends Lo {
+      class Ui extends ko {
       }
-      class Do extends Lo {
+      class Oo extends ko {
         _prepare_generation_config(l, S) {
           return (
             /** @type {WhisperGenerationConfig} */
@@ -11931,9 +11931,9 @@ var Jf = {
           return _t;
         }
       }
-      class Ni extends Do {
+      class Wi extends Oo {
       }
-      class Io extends C {
+      class jo extends C {
         requires_attention_mask = !1;
         main_input_name = "input_values";
         forward_params = [
@@ -11942,11 +11942,11 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class np extends Io {
+      class cp extends jo {
       }
-      class zi extends Io {
+      class Gi extends jo {
       }
-      class ko extends C {
+      class Bo extends C {
         main_input_name = "pixel_values";
         forward_params = [
           // Encoder inputs
@@ -11957,7 +11957,7 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class Oo extends C {
+      class Ro extends C {
         forward_params = [
           "input_ids",
           "attention_mask",
@@ -11966,7 +11966,7 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class Qr extends Oo {
+      class Xr extends Ro {
         _merge_input_ids_with_image_features(l) {
           const S = l.image_features.dims.at(-1), X = l.image_features.view(-1, S);
           return ye({
@@ -11977,11 +11977,11 @@ var Jf = {
           });
         }
       }
-      class Vi extends Qr {
+      class $i extends Xr {
       }
-      class Ui extends Qr {
+      class Ki extends Xr {
       }
-      class Wi extends C {
+      class Hi extends C {
         forward_params = [
           // Encoder inputs
           "input_ids",
@@ -11997,7 +11997,7 @@ var Jf = {
         ];
         main_input_name = "inputs_embeds";
       }
-      class Gi extends Wi {
+      class Qi extends Hi {
         _merge_input_ids_with_image_features({
           inputs_embeds: l,
           image_features: S,
@@ -12059,7 +12059,7 @@ var Jf = {
           }, !0);
         }
       }
-      class $i extends C {
+      class Xi extends C {
         forward_params = [
           "input_ids",
           // 'inputs_embeds',
@@ -12069,7 +12069,7 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class Ki extends $i {
+      class Ji extends Xi {
         _merge_input_ids_with_image_features(l) {
           const S = l.image_features.dims.at(-1), X = l.image_features.view(-1, S);
           return ye({
@@ -12080,7 +12080,7 @@ var Jf = {
           });
         }
       }
-      class jo extends Oo {
+      class No extends Ro {
         _merge_input_ids_with_image_features(l) {
           const S = l.image_features.dims.at(-1), X = l.image_features.view(-1, S);
           return ye({
@@ -12091,9 +12091,9 @@ var Jf = {
           });
         }
       }
-      class Hi extends jo {
+      class Yi extends No {
       }
-      class Qi extends C {
+      class Zi extends C {
         forward_params = [
           "input_ids",
           "attention_mask",
@@ -12106,7 +12106,7 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class Bo extends Qi {
+      class zo extends Zi {
         async forward({
           // Produced by the tokenizer/processor:
           input_ids: l = null,
@@ -12181,7 +12181,7 @@ var Jf = {
           });
         }
       }
-      class Xi extends C {
+      class qi extends C {
         forward_params = [
           "input_ids",
           "attention_mask",
@@ -12191,7 +12191,7 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class Xr extends Xi {
+      class Jr extends qi {
         async encode_image({ pixel_values: l, pixel_attention_mask: S }) {
           return (await B(this.sessions.vision_encoder, { pixel_values: l, pixel_attention_mask: S })).image_features;
         }
@@ -12205,9 +12205,9 @@ var Jf = {
           });
         }
       }
-      class Ro extends Xr {
+      class Vo extends Jr {
       }
-      class Ji extends C {
+      class el extends C {
         forward_params = [
           "input_ids",
           "inputs_embeds",
@@ -12218,7 +12218,7 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class No extends Ji {
+      class Uo extends el {
         async forward({
           // Produced by the tokenizer/processor:
           input_ids: l = null,
@@ -12267,11 +12267,11 @@ var Jf = {
           }, !1);
         }
       }
-      class tr extends C {
+      class sr extends C {
       }
-      class Yi extends tr {
+      class tl extends sr {
       }
-      class ap extends tr {
+      class dp extends sr {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12281,7 +12281,7 @@ var Jf = {
           });
         }
       }
-      class Zi extends tr {
+      class sl extends sr {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12291,7 +12291,7 @@ var Jf = {
           });
         }
       }
-      class ip extends tr {
+      class up extends sr {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12301,7 +12301,7 @@ var Jf = {
           });
         }
       }
-      class qi extends tr {
+      class rl extends sr {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12311,11 +12311,11 @@ var Jf = {
           });
         }
       }
-      class zo extends C {
+      class Wo extends C {
       }
-      class el extends zo {
+      class ol extends Wo {
       }
-      class tl extends zo {
+      class nl extends Wo {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12325,7 +12325,7 @@ var Jf = {
           });
         }
       }
-      class sl extends tr {
+      class al extends sr {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12335,13 +12335,13 @@ var Jf = {
           });
         }
       }
-      class rl extends C {
+      class il extends C {
       }
-      class ol extends rl {
+      class ll extends il {
       }
-      class Jr extends C {
+      class Yr extends C {
       }
-      class nl extends Jr {
+      class cl extends Yr {
         async forward(l) {
           const S = !l.input_ids, X = !l.pixel_values;
           if (S && X)
@@ -12354,7 +12354,7 @@ var Jf = {
           return S || (De.text_embeddings = oe, De.l2norm_text_embeddings = pe), X || (De.image_embeddings = ae, De.l2norm_image_embeddings = Ce), De;
         }
       }
-      class al extends Jr {
+      class dl extends Yr {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12364,7 +12364,7 @@ var Jf = {
           });
         }
       }
-      class il extends Jr {
+      class ul extends Yr {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -12374,185 +12374,185 @@ var Jf = {
           });
         }
       }
-      class Vo extends C {
-      }
-      class ll extends Vo {
-      }
-      class cl extends Vo {
-      }
-      class Uo extends C {
-      }
-      class dl extends Uo {
-      }
-      class ul extends Uo {
-      }
-      class Wo extends C {
-      }
-      class _l extends Wo {
-      }
-      class ml extends Wo {
-      }
       class Go extends C {
       }
-      class hl extends Go {
+      class _l extends Go {
       }
-      class pl extends Go {
+      class ml extends Go {
       }
       class $o extends C {
       }
-      class fl extends $o {
+      class hl extends $o {
       }
-      class gl extends $o {
+      class pl extends $o {
       }
       class Ko extends C {
       }
-      class Ml extends Ko {
+      class fl extends Ko {
       }
-      class wl extends Ko {
+      class gl extends Ko {
       }
       class Ho extends C {
       }
-      class Pl extends Ho {
+      class Ml extends Ho {
       }
-      class Tl extends Ho {
+      class wl extends Ho {
       }
       class Qo extends C {
       }
-      class El extends Qo {
+      class Pl extends Qo {
       }
-      class bl extends Qo {
+      class Tl extends Qo {
       }
       class Xo extends C {
       }
-      class yl extends Xo {
+      class El extends Xo {
       }
-      class vl extends Xo {
-      }
-      class xl extends C {
-      }
-      class Cl extends xl {
+      class bl extends Xo {
       }
       class Jo extends C {
       }
-      class Fl extends Jo {
+      class yl extends Jo {
       }
-      class Al extends Jo {
+      class vl extends Jo {
       }
       class Yo extends C {
       }
-      class Sl extends Yo {
+      class xl extends Yo {
       }
-      class Ll extends Yo {
+      class Cl extends Yo {
       }
       class Zo extends C {
       }
-      class Dl extends Zo {
+      class Fl extends Zo {
       }
-      class Il extends Zo {
+      class Al extends Zo {
+      }
+      class Sl extends C {
+      }
+      class Ll extends Sl {
       }
       class qo extends C {
       }
-      class kl extends qo {
+      class Dl extends qo {
       }
-      class Ol extends qo {
+      class Il extends qo {
       }
       class en extends C {
       }
-      class jl extends en {
+      class kl extends en {
       }
-      class Bl extends en {
+      class Ol extends en {
       }
       class tn extends C {
       }
-      class Rl extends tn {
+      class jl extends tn {
       }
-      class Nl extends tn {
+      class Bl extends tn {
       }
       class sn extends C {
       }
-      class zl extends sn {
+      class Rl extends sn {
       }
-      class Vl extends sn {
+      class Nl extends sn {
       }
       class rn extends C {
       }
-      class Ul extends rn {
+      class zl extends rn {
       }
-      class Wl extends rn {
+      class Vl extends rn {
       }
       class on extends C {
       }
-      class Gl extends on {
+      class Ul extends on {
       }
-      class $l extends on {
+      class Wl extends on {
       }
       class nn extends C {
       }
-      class Kl extends nn {
+      class Gl extends nn {
       }
-      class Hl extends nn {
+      class $l extends nn {
       }
       class an extends C {
       }
-      class Ql extends an {
+      class Kl extends an {
       }
-      class Xl extends an {
+      class Hl extends an {
       }
       class ln extends C {
       }
-      class Jl extends ln {
+      class Ql extends ln {
       }
-      class Yl extends ln {
+      class Xl extends ln {
       }
       class cn extends C {
       }
-      class Zl extends cn {
+      class Jl extends cn {
       }
-      class ql extends cn {
+      class Yl extends cn {
       }
       class dn extends C {
       }
-      class ec extends dn {
+      class Zl extends dn {
       }
-      class tc extends dn {
+      class ql extends dn {
       }
       class un extends C {
       }
-      class sc extends un {
+      class ec extends un {
       }
-      class rc extends un {
+      class tc extends un {
       }
       class _n extends C {
       }
-      class oc extends _n {
+      class sc extends _n {
       }
-      class nc extends _n {
+      class rc extends _n {
       }
       class mn extends C {
       }
-      class ac extends mn {
+      class oc extends mn {
       }
-      class ic extends mn {
+      class nc extends mn {
       }
       class hn extends C {
       }
-      class lc extends hn {
+      class ac extends hn {
       }
-      class cc extends hn {
+      class ic extends hn {
       }
       class pn extends C {
       }
-      class dc extends pn {
+      class lc extends pn {
       }
-      class uc extends pn {
+      class cc extends pn {
       }
       class fn extends C {
       }
-      class _c extends fn {
+      class dc extends fn {
       }
-      class mc extends fn {
+      class uc extends fn {
       }
-      class hc extends C {
+      class gn extends C {
+      }
+      class _c extends gn {
+      }
+      class mc extends gn {
+      }
+      class Mn extends C {
+      }
+      class hc extends Mn {
+      }
+      class pc extends Mn {
+      }
+      class wn extends C {
+      }
+      class fc extends wn {
+      }
+      class gc extends wn {
+      }
+      class Mc extends C {
         forward_params = [
           // Text inputs
           "input_ids",
@@ -12564,7 +12564,7 @@ var Jf = {
           "image_grid_thw"
         ];
       }
-      class pc extends hc {
+      class wc extends Mc {
         /**
          * Calculate the 3D rope index based on image and video's temporal, height and width in LLM.
          *
@@ -12610,46 +12610,46 @@ var Jf = {
             let Ke = 0, dt = 0;
             for (let pt = 0; pt < et.length; ++pt) {
               const Tt = et[pt].filter((Et, Rt) => ot[pt][Rt] == 1), St = Tt.reduce((Et, Rt, Us) => (Rt == De && Et.push(Us), Et), []).map((Et) => Tt[Et + 1]), It = St.filter((Et) => Et == pe).length, lt = St.filter((Et) => Et == Ce).length;
-              let Ct = [], Gt = 0, sr = It, ts = lt;
+              let Ct = [], Gt = 0, rr = It, ss = lt;
               for (let Et = 0; Et < St.length; ++Et) {
-                const Rt = Tt.findIndex((or, gs) => gs > Gt && or == pe), Us = Tt.findIndex((or, gs) => gs > Gt && or == Ce), rr = sr > 0 && Rt !== -1 ? Rt : Tt.length + 1, yr = ts > 0 && Us !== -1 ? Us : Tt.length + 1;
-                let po, wa, Pa, Ta;
-                rr < yr ? ([wa, Pa, Ta] = _t[Ke], ++Ke, --sr, po = rr) : ([wa, Pa, Ta] = Xe[dt], ++dt, --ts, po = yr);
-                const [tf, Ea, fo] = [
-                  Number(wa),
-                  Math.floor(Number(Pa) / Ge),
-                  Math.floor(Number(Ta) / Ge)
-                ], ba = po - Gt, Bm = Ct.length > 0 ? (0, T.max)(Ct.at(-1))[0] + 1 : 0;
+                const Rt = Tt.findIndex((nr, ws) => ws > Gt && nr == pe), Us = Tt.findIndex((nr, ws) => ws > Gt && nr == Ce), or = rr > 0 && Rt !== -1 ? Rt : Tt.length + 1, vr = ss > 0 && Us !== -1 ? Us : Tt.length + 1;
+                let fo, Ea, ba, ya;
+                or < vr ? ([Ea, ba, ya] = _t[Ke], ++Ke, --rr, fo = or) : ([Ea, ba, ya] = Xe[dt], ++dt, --ss, fo = vr);
+                const [nf, va, go] = [
+                  Number(Ea),
+                  Math.floor(Number(ba) / Ge),
+                  Math.floor(Number(ya) / Ge)
+                ], xa = fo - Gt, Vm = Ct.length > 0 ? (0, T.max)(Ct.at(-1))[0] + 1 : 0;
                 Ct.push(
-                  Array.from({ length: 3 * ba }, (or, gs) => Bm + gs % ba)
+                  Array.from({ length: 3 * xa }, (nr, ws) => Vm + ws % xa)
                 );
-                const ya = ba + Bm, go = tf * Ea * fo, sf = Array.from({ length: go }, (or, gs) => ya + Math.floor(gs / (Ea * fo))), rf = Array.from({ length: go }, (or, gs) => ya + Math.floor(gs / fo) % Ea), of = Array.from({ length: go }, (or, gs) => ya + gs % fo);
-                Ct.push([sf, rf, of].flat()), Gt = po + go;
+                const Ca = xa + Vm, Mo = nf * va * go, af = Array.from({ length: Mo }, (nr, ws) => Ca + Math.floor(ws / (va * go))), lf = Array.from({ length: Mo }, (nr, ws) => Ca + Math.floor(ws / go) % va), cf = Array.from({ length: Mo }, (nr, ws) => Ca + ws % go);
+                Ct.push([af, lf, cf].flat()), Gt = fo + Mo;
               }
               if (Gt < Tt.length) {
                 const Et = Ct.length > 0 ? (0, T.max)(Ct.at(-1))[0] + 1 : 0, Rt = Tt.length - Gt;
                 Ct.push(
-                  Array.from({ length: 3 * Rt }, (Us, rr) => Et + rr % Rt)
+                  Array.from({ length: 3 * Rt }, (Us, or) => Et + or % Rt)
                 );
               }
-              const fs = Ct.reduce((Et, Rt) => Et + Rt.length, 0), Er = new Array(fs);
-              let br = 0;
+              const Ms = Ct.reduce((Et, Rt) => Et + Rt.length, 0), br = new Array(Ms);
+              let yr = 0;
               for (let Et = 0; Et < 3; ++Et)
                 for (let Rt = 0; Rt < Ct.length; ++Rt) {
-                  const Us = Ct[Rt], rr = Us.length / 3;
-                  for (let yr = Et * rr; yr < (Et + 1) * rr; ++yr)
-                    Er[br++] = Us[yr];
+                  const Us = Ct[Rt], or = Us.length / 3;
+                  for (let vr = Et * or; vr < (Et + 1) * or; ++vr)
+                    br[yr++] = Us[vr];
                 }
-              let ho = 0;
-              const Br = ot[pt];
-              for (let Et = 0; Et < Br.length; ++Et)
-                if (Br[Et] == 1) {
+              let po = 0;
+              const Rr = ot[pt];
+              for (let Et = 0; Et < Rr.length; ++Et)
+                if (Rr[Et] == 1) {
                   for (let Rt = 0; Rt < 3; ++Rt)
-                    He[Rt][pt][Et] = Er[Rt * fs / 3 + ho];
-                  ++ho;
+                    He[Rt][pt][Et] = br[Rt * Ms / 3 + po];
+                  ++po;
                 }
-              const ef = (0, T.max)(Er)[0];
-              qe.push(ef + 1 - et[pt].length);
+              const of = (0, T.max)(br)[0];
+              qe.push(of + 1 - et[pt].length);
             }
             return [
               new a.Tensor("int64", He.flat(1 / 0), [3, l.dims[0], l.dims[1]]),
@@ -12705,53 +12705,41 @@ var Jf = {
           return S;
         }
       }
-      class gn extends C {
-      }
-      class fc extends gn {
-      }
-      class gc extends gn {
-      }
-      class Mn extends C {
-      }
-      class Mc extends Mn {
-      }
-      class wc extends Mn {
-      }
-      class wn extends C {
-      }
-      class Pc extends wn {
-      }
-      class Tc extends wn {
-      }
       class Pn extends C {
       }
-      class Ec extends Pn {
+      class Pc extends Pn {
       }
-      class bc extends Pn {
+      class Tc extends Pn {
       }
       class Tn extends C {
       }
-      class yc extends Tn {
+      class Ec extends Tn {
       }
-      class vc extends Tn {
+      class bc extends Tn {
       }
       class En extends C {
       }
-      class xc extends En {
+      class yc extends En {
       }
-      class Cc extends En {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
+      class vc extends En {
       }
       class bn extends C {
       }
-      class Fc extends bn {
+      class xc extends bn {
       }
-      class Ac extends bn {
+      class Cc extends bn {
+      }
+      class yn extends C {
+      }
+      class Fc extends yn {
+      }
+      class Ac extends yn {
+      }
+      class vn extends C {
+      }
+      class Sc extends vn {
+      }
+      class Lc extends vn {
         /**
          * @param {any} model_inputs
          */
@@ -12759,15 +12747,11 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Sc extends C {
+      class xn extends C {
       }
-      class Lc extends Sc {
+      class Dc extends xn {
       }
-      class yn extends C {
-      }
-      class Dc extends yn {
-      }
-      class Ic extends yn {
+      class Ic extends xn {
         /**
          * @param {any} model_inputs
          */
@@ -12779,11 +12763,11 @@ var Jf = {
       }
       class Oc extends kc {
       }
-      class vn extends C {
+      class Cn extends C {
       }
-      class jc extends vn {
+      class jc extends Cn {
       }
-      class Bc extends vn {
+      class Bc extends Cn {
         /**
          * @param {any} model_inputs
          */
@@ -12795,11 +12779,11 @@ var Jf = {
       }
       class Nc extends Rc {
       }
-      class xn extends C {
+      class Fn extends C {
       }
-      class zc extends xn {
+      class zc extends Fn {
       }
-      class Vc extends xn {
+      class Vc extends Fn {
         /**
          * @param {any} model_inputs
          */
@@ -12810,54 +12794,12 @@ var Jf = {
       class Uc extends C {
       }
       class Wc extends Uc {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new Om(await super._call(l));
-        }
-      }
-      class Cn extends C {
-      }
-      class Gc extends Cn {
-      }
-      class $c extends Cn {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
-      }
-      class Fn extends C {
-      }
-      class Kc extends Fn {
-      }
-      class Hc extends Fn {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
       }
       class An extends C {
       }
-      class Qc extends An {
+      class Gc extends An {
       }
-      class Xc extends An {
-      }
-      class Sn extends C {
-      }
-      class Jc extends Sn {
-      }
-      class Yc extends Sn {
-      }
-      class Ln extends C {
-      }
-      class Zc extends Ln {
-      }
-      class qc extends Ln {
+      class $c extends An {
         /**
          * @param {any} model_inputs
          */
@@ -12865,29 +12807,87 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Yr extends C {
+      class Kc extends C {
       }
-      class ed extends Yr {
-      }
-      class td extends Yr {
+      class Hc extends Kc {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new In(await super._call(l));
+          return new Nm(await super._call(l));
         }
       }
-      class Dn extends Yr {
+      class Sn extends C {
+      }
+      class Qc extends Sn {
+      }
+      class Xc extends Sn {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
+      }
+      class Ln extends C {
+      }
+      class Jc extends Ln {
+      }
+      class Yc extends Ln {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
+      }
+      class Dn extends C {
+      }
+      class Zc extends Dn {
+      }
+      class qc extends Dn {
+      }
+      class In extends C {
+      }
+      class ed extends In {
+      }
+      class td extends In {
+      }
+      class kn extends C {
+      }
+      class sd extends kn {
+      }
+      class rd extends kn {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
+      }
+      class Zr extends C {
+      }
+      class od extends Zr {
+      }
+      class nd extends Zr {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new jn(await super._call(l));
+        }
+      }
+      class On extends Zr {
         /**
          * Runs the model with the provided inputs
          * @param {Object} model_inputs Model inputs
          * @returns {Promise<DetrSegmentationOutput>} Object containing segmentation outputs
          */
         async _call(l) {
-          return new sd(await super._call(l));
+          return new ad(await super._call(l));
         }
       }
-      class In extends ne {
+      class jn extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.logits Classification logits (including no-object) for all queries.
@@ -12898,7 +12898,7 @@ var Jf = {
           super(), this.logits = l, this.pred_boxes = S;
         }
       }
-      class sd extends ne {
+      class ad extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.logits The output logits of the model.
@@ -12909,19 +12909,19 @@ var Jf = {
           super(), this.logits = l, this.pred_boxes = S, this.pred_masks = X;
         }
       }
-      class kn extends C {
+      class Bn extends C {
       }
-      class rd extends kn {
+      class id extends Bn {
       }
-      class od extends kn {
+      class ld extends Bn {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new Or(await super._call(l));
+          return new jr(await super._call(l));
         }
       }
-      class Or extends ne {
+      class jr extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.logits Classification logits (including no-object) for all queries.
@@ -12932,203 +12932,167 @@ var Jf = {
           super(), this.logits = l, this.pred_boxes = S;
         }
       }
-      class On extends C {
-      }
-      class nd extends On {
-      }
-      class ad extends On {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new id(await super._call(l));
-        }
-      }
-      class id extends Or {
-      }
-      class jn extends C {
-      }
-      class ld extends jn {
-      }
-      class cd extends jn {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new dd(await super._call(l));
-        }
-      }
-      class dd extends Or {
-      }
-      class Bn extends C {
-      }
-      class ud extends Bn {
-      }
-      class _d extends Bn {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new Or(await super._call(l));
-        }
-      }
       class Rn extends C {
       }
-      class md extends Rn {
+      class cd extends Rn {
       }
-      class hd extends Rn {
+      class dd extends Rn {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new pd(await super._call(l));
+          return new ud(await super._call(l));
         }
       }
-      class pd extends In {
+      class ud extends jr {
       }
       class Nn extends C {
       }
-      class fd extends Nn {
+      class _d extends Nn {
       }
-      class gd extends Nn {
+      class md extends Nn {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new rt(await super._call(l));
+          return new hd(await super._call(l));
         }
+      }
+      class hd extends jr {
       }
       class zn extends C {
       }
-      class Md extends zn {
+      class pd extends zn {
       }
-      class wd extends zn {
+      class fd extends zn {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new rt(await super._call(l));
+          return new jr(await super._call(l));
         }
       }
       class Vn extends C {
       }
-      class Pd extends Vn {
+      class gd extends Vn {
       }
-      class Td extends Vn {
+      class Md extends Vn {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new rt(await super._call(l));
+          return new wd(await super._call(l));
         }
       }
-      class Zr extends C {
-      }
-      class Ed extends Zr {
-      }
-      class bd extends Zr {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
-      }
-      class yd extends Zr {
+      class wd extends jn {
       }
       class Un extends C {
       }
-      class vd extends Un {
+      class Pd extends Un {
       }
-      class xd extends Un {
+      class Td extends Un {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
       }
       class Wn extends C {
       }
-      class Cd extends Wn {
+      class Ed extends Wn {
       }
-      class Fd extends Wn {
+      class bd extends Wn {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
       }
-      class Ad extends C {
+      class Gn extends C {
       }
-      class Sd extends Ad {
+      class yd extends Gn {
+      }
+      class vd extends Gn {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
       }
       class qr extends C {
       }
-      class Ld extends qr {
+      class xd extends qr {
       }
-      class Dd extends qr {
+      class Cd extends qr {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
       }
-      class Id extends qr {
+      class Fd extends qr {
       }
-      class kd extends C {
+      class $n extends C {
       }
-      class Od extends kd {
+      class Ad extends $n {
       }
-      class jd extends C {
+      class Sd extends $n {
       }
-      class Bd extends jd {
+      class Kn extends C {
+      }
+      class Ld extends Kn {
+      }
+      class Dd extends Kn {
+      }
+      class Id extends C {
+      }
+      class kd extends Id {
+      }
+      class eo extends C {
+      }
+      class Od extends eo {
+      }
+      class jd extends eo {
+      }
+      class Bd extends eo {
       }
       class Rd extends C {
       }
       class Nd extends Rd {
       }
-      class Gn extends C {
+      class zd extends C {
       }
-      class zd extends Gn {
+      class Vd extends zd {
       }
-      class Vd extends Gn {
+      class Ud extends C {
       }
-      class $n extends C {
-      }
-      class Ud extends $n {
-      }
-      class Wd extends $n {
-      }
-      class Gd extends C {
-      }
-      class $d extends Gd {
-      }
-      class Kn extends C {
-      }
-      class Kd extends Kn {
-      }
-      class Hd extends Kn {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
+      class Wd extends Ud {
       }
       class Hn extends C {
       }
-      class Qd extends Hn {
+      class Gd extends Hn {
       }
-      class Xd extends Hn {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
+      class $d extends Hn {
       }
       class Qn extends C {
       }
-      class Jd extends Qn {
+      class Kd extends Qn {
       }
-      class Yd extends Qn {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
+      class Hd extends Qn {
+      }
+      class Qd extends C {
+      }
+      class Xd extends Qd {
       }
       class Xn extends C {
       }
-      class Zd extends Xn {
+      class Jd extends Xn {
       }
-      class qd extends Xn {
+      class Yd extends Xn {
         /**
          * @param {any} model_inputs
          */
@@ -13136,31 +13100,67 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class eu extends C {
+      class Jn extends C {
       }
-      class tu extends eu {
+      class Zd extends Jn {
       }
-      class su extends C {
+      class qd extends Jn {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
       }
-      class ru extends su {
+      class Yn extends C {
+      }
+      class eu extends Yn {
+      }
+      class tu extends Yn {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
+      }
+      class Zn extends C {
+      }
+      class su extends Zn {
+      }
+      class ru extends Zn {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
       }
       class ou extends C {
       }
       class nu extends ou {
       }
-      class Jn extends C {
+      class au extends C {
       }
-      class au extends Jn {
+      class iu extends au {
       }
-      class iu extends Jn {
+      class lu extends C {
+      }
+      class cu extends lu {
+      }
+      class qn extends C {
+      }
+      class du extends qn {
+      }
+      class uu extends qn {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new lu(await super._call(l));
+          return new _u(await super._call(l));
         }
       }
-      class lu extends ne {
+      class _u extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.logits Classification logits (including no-object) for all queries.
@@ -13171,9 +13171,9 @@ var Jf = {
           super(), this.logits = l, this.pred_boxes = S;
         }
       }
-      class cu extends C {
+      class mu extends C {
       }
-      class du extends cu {
+      class hu extends mu {
         /**
          * Compute image embeddings and positional image embeddings, given the pixel values of an image.
          * @param {Object} model_inputs Object containing the model inputs.
@@ -13220,10 +13220,10 @@ var Jf = {
          * @returns {Promise<SamImageSegmentationOutput>} Object containing segmentation outputs
          */
         async _call(l) {
-          return new uu(await super._call(l));
+          return new pu(await super._call(l));
         }
       }
-      class uu extends ne {
+      class pu extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.iou_scores The output logits of the model.
@@ -13233,7 +13233,7 @@ var Jf = {
           super(), this.iou_scores = l, this.pred_masks = S;
         }
       }
-      class _u extends ne {
+      class fu extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.iou_scores The output logits of the model.
@@ -13244,9 +13244,9 @@ var Jf = {
           super(), this.iou_scores = l, this.pred_masks = S, this.object_score_logits = X;
         }
       }
-      class mu extends C {
+      class gu extends C {
       }
-      class eo extends mu {
+      class to extends gu {
         /**
          * Compute image embeddings and positional image embeddings, given the pixel values of an image.
          * @param {Object} model_inputs Object containing the model inputs.
@@ -13280,30 +13280,30 @@ var Jf = {
          * @returns {Promise<Sam2ImageSegmentationOutput>} Object containing segmentation outputs
          */
         async _call(l) {
-          return new _u(await super._call(l));
+          return new fu(await super._call(l));
         }
       }
-      class hu extends eo {
+      class Mu extends to {
       }
-      class pu extends eo {
+      class wu extends to {
       }
-      class Yn extends C {
+      class ea extends C {
       }
-      class fu extends Yn {
+      class Pu extends ea {
       }
-      class gu extends Yn {
+      class Tu extends ea {
       }
-      class Zn extends C {
+      class ta extends C {
       }
-      class Mu extends Zn {
+      class Eu extends ta {
       }
-      class wu extends Zn {
+      class bu extends ta {
       }
       class zs extends C {
       }
-      class Pu extends zs {
+      class yu extends zs {
       }
-      class Tu extends zs {
+      class vu extends zs {
         /**
          * @param {Object} model_inputs
          * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
@@ -13313,7 +13313,7 @@ var Jf = {
           return new Vs(await super._call(l));
         }
       }
-      class Eu extends zs {
+      class xu extends zs {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
@@ -13323,33 +13323,7 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class bu extends zs {
-        /**
-         * Calls the model on new inputs.
-         * @param {Object} model_inputs The inputs to the model.
-         * @returns {Promise<TokenClassifierOutput>} An object containing the model's output logits for sequence classification.
-         */
-        async _call(l) {
-          return new Bt(await super._call(l));
-        }
-      }
-      class yu extends C {
-      }
-      class vu extends yu {
-        /**
-         * @param {Object} model_inputs
-         * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
-         * @param {Tensor} model_inputs.attention_mask Mask to avoid performing convolution and attention on padding token indices. Mask values selected in [0, 1]
-         */
-        async _call(l) {
-          return new Vs(await super._call(l));
-        }
-      }
-      class qn extends C {
-      }
-      class xu extends qn {
-      }
-      class Cu extends qn {
+      class Cu extends zs {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
@@ -13362,12 +13336,6 @@ var Jf = {
       class Fu extends C {
       }
       class Au extends Fu {
-      }
-      class to extends C {
-      }
-      class Su extends to {
-      }
-      class Lu extends to {
         /**
          * @param {Object} model_inputs
          * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
@@ -13377,41 +13345,11 @@ var Jf = {
           return new Vs(await super._call(l));
         }
       }
-      class Du extends to {
-        /**
-         * Calls the model on new inputs.
-         * @param {Object} model_inputs The inputs to the model.
-         * @returns {Promise<SequenceClassifierOutput>} An object containing the model's output logits for sequence classification.
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
+      class sa extends C {
       }
-      class jr extends C {
+      class Su extends sa {
       }
-      class Iu extends jr {
-      }
-      class ku extends jr {
-        /**
-         * @param {Object} model_inputs
-         * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
-         * @param {Tensor} model_inputs.attention_mask Mask to avoid performing convolution and attention on padding token indices. Mask values selected in [0, 1]
-         */
-        async _call(l) {
-          return new Vs(await super._call(l));
-        }
-      }
-      class Ou extends jr {
-        /**
-         * Calls the model on new inputs.
-         * @param {Object} model_inputs The inputs to the model.
-         * @returns {Promise<SequenceClassifierOutput>} An object containing the model's output logits for sequence classification.
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
-      }
-      class ju extends jr {
+      class Lu extends sa {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
@@ -13421,11 +13359,73 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
+      class Du extends C {
+      }
+      class Iu extends Du {
+      }
       class so extends C {
       }
-      class Bu extends so {
+      class ku extends so {
       }
-      class Ru extends so {
+      class Ou extends so {
+        /**
+         * @param {Object} model_inputs
+         * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
+         * @param {Tensor} model_inputs.attention_mask Mask to avoid performing convolution and attention on padding token indices. Mask values selected in [0, 1]
+         */
+        async _call(l) {
+          return new Vs(await super._call(l));
+        }
+      }
+      class ju extends so {
+        /**
+         * Calls the model on new inputs.
+         * @param {Object} model_inputs The inputs to the model.
+         * @returns {Promise<SequenceClassifierOutput>} An object containing the model's output logits for sequence classification.
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
+      }
+      class Br extends C {
+      }
+      class Bu extends Br {
+      }
+      class Ru extends Br {
+        /**
+         * @param {Object} model_inputs
+         * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
+         * @param {Tensor} model_inputs.attention_mask Mask to avoid performing convolution and attention on padding token indices. Mask values selected in [0, 1]
+         */
+        async _call(l) {
+          return new Vs(await super._call(l));
+        }
+      }
+      class Nu extends Br {
+        /**
+         * Calls the model on new inputs.
+         * @param {Object} model_inputs The inputs to the model.
+         * @returns {Promise<SequenceClassifierOutput>} An object containing the model's output logits for sequence classification.
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
+      }
+      class zu extends Br {
+        /**
+         * Calls the model on new inputs.
+         * @param {Object} model_inputs The inputs to the model.
+         * @returns {Promise<TokenClassifierOutput>} An object containing the model's output logits for sequence classification.
+         */
+        async _call(l) {
+          return new Bt(await super._call(l));
+        }
+      }
+      class ro extends C {
+      }
+      class Vu extends ro {
+      }
+      class Uu extends ro {
         /**
          * @param {Object} model_inputs
          * @param {Tensor} model_inputs.input_features Float values of input mel-spectrogram.
@@ -13435,7 +13435,7 @@ var Jf = {
           return new Vs(await super._call(l));
         }
       }
-      class Nu extends so {
+      class Wu extends ro {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
@@ -13445,11 +13445,11 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class lp extends C {
+      class _p extends C {
       }
-      class zu extends zs {
+      class Gu extends zs {
       }
-      class Vu extends zs {
+      class $u extends zs {
         /**
          * @param {Object} model_inputs
          * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
@@ -13459,7 +13459,7 @@ var Jf = {
           return new Vs(await super._call(l));
         }
       }
-      class Uu extends zs {
+      class Ku extends zs {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
@@ -13469,11 +13469,11 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Pr extends C {
+      class Tr extends C {
       }
-      class Wu extends Pr {
+      class Hu extends Tr {
       }
-      class Gu extends Pr {
+      class Qu extends Tr {
         /**
          * @param {Object} model_inputs
          * @param {Tensor} model_inputs.input_values Float values of input raw speech waveform.
@@ -13483,7 +13483,7 @@ var Jf = {
           return new Vs(await super._call(l));
         }
       }
-      class $u extends Pr {
+      class Xu extends Tr {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
@@ -13493,17 +13493,17 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class Ku extends Pr {
+      class Ju extends Tr {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
          * @returns {Promise<XVectorOutput>} An object containing the model's output logits and speaker embeddings.
          */
         async _call(l) {
-          return new km(await super._call(l));
+          return new Rm(await super._call(l));
         }
       }
-      class Hu extends Pr {
+      class Yu extends Tr {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
@@ -13513,17 +13513,17 @@ var Jf = {
           return new Bt(await super._call(l));
         }
       }
-      class Qu extends C {
+      class Zu extends C {
       }
-      class Xu extends Qu {
+      class qu extends Zu {
       }
-      class ro extends C {
+      class oo extends C {
       }
-      class cp extends ro {
+      class mp extends oo {
       }
-      class Ju extends ro {
+      class e_ extends oo {
       }
-      class Yu extends ro {
+      class t_ extends oo {
         /**
          * @typedef {Object} SpeechOutput
          * @property {Tensor} [spectrogram] The predicted log-mel spectrogram of shape
@@ -13585,12 +13585,12 @@ var Jf = {
           };
         }
       }
-      class Zu extends C {
+      class s_ extends C {
         main_input_name = "spectrogram";
       }
-      class qu extends C {
+      class r_ extends C {
       }
-      class ea extends qu {
+      class ra extends r_ {
         async generate_speech({
           // Required inputs
           input_ids: l,
@@ -13629,51 +13629,51 @@ var Jf = {
           };
         }
       }
-      class e_ extends C {
+      class o_ extends C {
       }
-      class t_ extends e_ {
-      }
-      class ta extends C {
-      }
-      class s_ extends ta {
-      }
-      class r_ extends ta {
-      }
-      class sa extends C {
-      }
-      class o_ extends sa {
-      }
-      class n_ extends sa {
-      }
-      class ra extends C {
-      }
-      class a_ extends ra {
-      }
-      class i_ extends ra {
+      class n_ extends o_ {
       }
       class oa extends C {
       }
-      class l_ extends oa {
+      class a_ extends oa {
       }
-      class c_ extends oa {
+      class i_ extends oa {
       }
       class na extends C {
       }
-      class d_ extends na {
+      class l_ extends na {
       }
-      class u_ extends na {
+      class c_ extends na {
       }
       class aa extends C {
       }
-      class __ extends aa {
+      class d_ extends aa {
       }
-      class m_ extends aa {
+      class u_ extends aa {
       }
-      class oo extends C {
+      class ia extends C {
       }
-      class h_ extends oo {
+      class __ extends ia {
       }
-      class p_ extends oo {
+      class m_ extends ia {
+      }
+      class la extends C {
+      }
+      class h_ extends la {
+      }
+      class p_ extends la {
+      }
+      class ca extends C {
+      }
+      class f_ extends ca {
+      }
+      class g_ extends ca {
+      }
+      class no extends C {
+      }
+      class M_ extends no {
+      }
+      class w_ extends no {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -13683,7 +13683,7 @@ var Jf = {
           });
         }
       }
-      class f_ extends oo {
+      class P_ extends no {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -13693,37 +13693,37 @@ var Jf = {
           });
         }
       }
-      class g_ extends C {
+      class T_ extends C {
       }
-      class ia extends g_ {
+      class da extends T_ {
         /**
          * Calls the model on new inputs.
          * @param {Object} model_inputs The inputs to the model.
          * @returns {Promise<VitsModelOutput>} The outputs for the VITS model.
          */
         async _call(l) {
-          return new jm(await super._call(l));
+          return new zm(await super._call(l));
         }
       }
-      class no extends C {
+      class ao extends C {
       }
-      class dp extends no {
+      class hp extends ao {
       }
-      class M_ extends no {
+      class E_ extends ao {
       }
-      class w_ extends no {
+      class b_ extends ao {
       }
-      class la extends C {
+      class ua extends C {
       }
-      class P_ extends la {
+      class y_ extends ua {
       }
-      class T_ extends la {
+      class v_ extends ua {
       }
-      class ca extends C {
+      class _a extends C {
       }
-      class E_ extends ca {
+      class x_ extends _a {
       }
-      class b_ extends ca {
+      class C_ extends _a {
         /**
          * @param {any} model_inputs
          */
@@ -13731,13 +13731,13 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class da extends C {
+      class ma extends C {
       }
-      class up extends da {
+      class pp extends ma {
       }
-      class _p extends da {
+      class fp extends ma {
       }
-      class ua extends C {
+      class ha extends C {
         // NOTE: not MusicgenPreTrainedModel
         forward_params = [
           "input_ids",
@@ -13789,25 +13789,11 @@ var Jf = {
           return oe;
         }
       }
-      class ao extends C {
-      }
-      class y_ extends ao {
-      }
-      class v_ extends ao {
-        /**
-         * @param {any} model_inputs
-         */
-        async _call(l) {
-          return new rt(await super._call(l));
-        }
-      }
-      class x_ extends ao {
-      }
       class io extends C {
       }
-      class C_ extends io {
-      }
       class F_ extends io {
+      }
+      class A_ extends io {
         /**
          * @param {any} model_inputs
          */
@@ -13815,13 +13801,13 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class A_ extends io {
+      class S_ extends io {
       }
       class lo extends C {
       }
-      class S_ extends lo {
-      }
       class L_ extends lo {
+      }
+      class D_ extends lo {
         /**
          * @param {any} model_inputs
          */
@@ -13829,13 +13815,13 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class D_ extends lo {
+      class I_ extends lo {
       }
       class co extends C {
       }
-      class I_ extends co {
-      }
       class k_ extends co {
+      }
+      class O_ extends co {
         /**
          * @param {any} model_inputs
          */
@@ -13843,15 +13829,29 @@ var Jf = {
           return new rt(await super._call(l));
         }
       }
-      class O_ extends co {
+      class j_ extends co {
       }
-      class j_ extends C {
+      class uo extends C {
       }
-      class B_ extends j_ {
+      class B_ extends uo {
       }
-      class R_ extends C {
+      class R_ extends uo {
+        /**
+         * @param {any} model_inputs
+         */
+        async _call(l) {
+          return new rt(await super._call(l));
+        }
       }
-      class N_ extends R_ {
+      class N_ extends uo {
+      }
+      class z_ extends C {
+      }
+      class V_ extends z_ {
+      }
+      class U_ extends C {
+      }
+      class W_ extends U_ {
         forward_params = [
           // prepare_inputs_embeds
           "input_ids",
@@ -13915,7 +13915,7 @@ var Jf = {
           return De;
         }
       }
-      class z_ extends ne {
+      class G_ extends ne {
         constructor({ char_logits: l, bpe_logits: S, wp_logits: X }) {
           super(), this.char_logits = l, this.bpe_logits = S, this.wp_logits = X;
         }
@@ -13923,29 +13923,29 @@ var Jf = {
           return [this.char_logits, this.bpe_logits, this.wp_logits];
         }
       }
-      class V_ extends C {
+      class $_ extends C {
       }
-      class U_ extends V_ {
+      class K_ extends $_ {
         /**
          * @param {any} model_inputs
          */
         async _call(l) {
-          return new z_(await super._call(l));
+          return new G_(await super._call(l));
         }
       }
-      class _a extends C {
+      class pa extends C {
       }
-      class W_ extends _a {
+      class H_ extends pa {
       }
-      class G_ extends _a {
+      class Q_ extends pa {
       }
-      class ma extends C {
+      class fa extends C {
       }
-      class $_ extends ma {
+      class X_ extends fa {
       }
-      class K_ extends ma {
+      class J_ extends fa {
       }
-      class H_ extends C {
+      class Y_ extends C {
         forward_params = [
           "input_ids",
           "attention_mask",
@@ -13954,7 +13954,7 @@ var Jf = {
           "past_key_values"
         ];
       }
-      class ha extends H_ {
+      class ga extends Y_ {
         _merge_input_ids_with_audio_features(l) {
           const S = l.audio_features.dims.at(-1), X = l.audio_features.view(-1, S);
           return Q({
@@ -13965,13 +13965,13 @@ var Jf = {
           });
         }
       }
-      class Q_ extends ha {
+      class Z_ extends ga {
       }
-      class uo extends C {
+      class _o extends C {
         main_input_name = "input_values";
         forward_params = ["input_values"];
       }
-      class X_ extends ne {
+      class q_ extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.audio_codes Discrete code embeddings, of shape `(batch_size, num_quantizers, codes_length)`.
@@ -13980,7 +13980,7 @@ var Jf = {
           super(), this.audio_codes = l;
         }
       }
-      class J_ extends ne {
+      class em extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.audio_values Decoded audio values, of shape `(batch_size, num_channels, sequence_length)`.
@@ -13989,7 +13989,7 @@ var Jf = {
           super(), this.audio_values = l;
         }
       }
-      class Y_ extends uo {
+      class tm extends _o {
         /**
          * Encodes the input audio waveform into discrete codes.
          * @param {Object} inputs Model inputs
@@ -13997,7 +13997,7 @@ var Jf = {
          * @returns {Promise<MimiEncoderOutput>} The output tensor of shape `(batch_size, num_codebooks, sequence_length)`.
          */
         async encode(l) {
-          return new X_(await B(this.sessions.encoder_model, l));
+          return new q_(await B(this.sessions.encoder_model, l));
         }
         /**
          * Decodes the given frames into an output audio waveform.
@@ -14005,71 +14005,10 @@ var Jf = {
          * @returns {Promise<MimiDecoderOutput>} The output tensor of shape `(batch_size, num_channels, sequence_length)`.
          */
         async decode(l) {
-          return new J_(await B(this.sessions.decoder_model, l));
-        }
-      }
-      class Z_ extends uo {
-        /** @type {typeof PreTrainedModel.from_pretrained} */
-        static async from_pretrained(l, S = {}) {
-          return super.from_pretrained(l, {
-            ...S,
-            // Update default model file name if not provided
-            model_file_name: S.model_file_name ?? "encoder_model"
-          });
-        }
-      }
-      class q_ extends uo {
-        /** @type {typeof PreTrainedModel.from_pretrained} */
-        static async from_pretrained(l, S = {}) {
-          return super.from_pretrained(l, {
-            ...S,
-            // Update default model file name if not provided
-            model_file_name: S.model_file_name ?? "decoder_model"
-          });
-        }
-      }
-      class _o extends C {
-        main_input_name = "input_values";
-        forward_params = ["input_values"];
-      }
-      class em extends ne {
-        /**
-         * @param {Object} output The output of the model.
-         * @param {Tensor} output.audio_codes Discrete code embeddings, of shape `(batch_size, num_quantizers, codes_length)`.
-         */
-        constructor({ audio_codes: l }) {
-          super(), this.audio_codes = l;
-        }
-      }
-      class tm extends ne {
-        /**
-         * @param {Object} output The output of the model.
-         * @param {Tensor} output.audio_values Decoded audio values, of shape `(batch_size, num_channels, sequence_length)`.
-         */
-        constructor({ audio_values: l }) {
-          super(), this.audio_values = l;
+          return new em(await B(this.sessions.decoder_model, l));
         }
       }
       class sm extends _o {
-        /**
-         * Encodes the input audio waveform into discrete codes.
-         * @param {Object} inputs Model inputs
-         * @param {Tensor} [inputs.input_values] Float values of the input audio waveform, of shape `(batch_size, channels, sequence_length)`).
-         * @returns {Promise<DacEncoderOutput>} The output tensor of shape `(batch_size, num_codebooks, sequence_length)`.
-         */
-        async encode(l) {
-          return new em(await B(this.sessions.encoder_model, l));
-        }
-        /**
-         * Decodes the given frames into an output audio waveform.
-         * @param {DacEncoderOutput} inputs The encoded audio codes.
-         * @returns {Promise<DacDecoderOutput>} The output tensor of shape `(batch_size, num_channels, sequence_length)`.
-         */
-        async decode(l) {
-          return new tm(await B(this.sessions.decoder_model, l));
-        }
-      }
-      class rm extends _o {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -14079,7 +14018,7 @@ var Jf = {
           });
         }
       }
-      class om extends _o {
+      class rm extends _o {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -14093,7 +14032,68 @@ var Jf = {
         main_input_name = "input_values";
         forward_params = ["input_values"];
       }
-      class nm extends mo {
+      class om extends ne {
+        /**
+         * @param {Object} output The output of the model.
+         * @param {Tensor} output.audio_codes Discrete code embeddings, of shape `(batch_size, num_quantizers, codes_length)`.
+         */
+        constructor({ audio_codes: l }) {
+          super(), this.audio_codes = l;
+        }
+      }
+      class nm extends ne {
+        /**
+         * @param {Object} output The output of the model.
+         * @param {Tensor} output.audio_values Decoded audio values, of shape `(batch_size, num_channels, sequence_length)`.
+         */
+        constructor({ audio_values: l }) {
+          super(), this.audio_values = l;
+        }
+      }
+      class am extends mo {
+        /**
+         * Encodes the input audio waveform into discrete codes.
+         * @param {Object} inputs Model inputs
+         * @param {Tensor} [inputs.input_values] Float values of the input audio waveform, of shape `(batch_size, channels, sequence_length)`).
+         * @returns {Promise<DacEncoderOutput>} The output tensor of shape `(batch_size, num_codebooks, sequence_length)`.
+         */
+        async encode(l) {
+          return new om(await B(this.sessions.encoder_model, l));
+        }
+        /**
+         * Decodes the given frames into an output audio waveform.
+         * @param {DacEncoderOutput} inputs The encoded audio codes.
+         * @returns {Promise<DacDecoderOutput>} The output tensor of shape `(batch_size, num_channels, sequence_length)`.
+         */
+        async decode(l) {
+          return new nm(await B(this.sessions.decoder_model, l));
+        }
+      }
+      class im extends mo {
+        /** @type {typeof PreTrainedModel.from_pretrained} */
+        static async from_pretrained(l, S = {}) {
+          return super.from_pretrained(l, {
+            ...S,
+            // Update default model file name if not provided
+            model_file_name: S.model_file_name ?? "encoder_model"
+          });
+        }
+      }
+      class lm extends mo {
+        /** @type {typeof PreTrainedModel.from_pretrained} */
+        static async from_pretrained(l, S = {}) {
+          return super.from_pretrained(l, {
+            ...S,
+            // Update default model file name if not provided
+            model_file_name: S.model_file_name ?? "decoder_model"
+          });
+        }
+      }
+      class ho extends C {
+        main_input_name = "input_values";
+        forward_params = ["input_values"];
+      }
+      class cm extends ho {
         /**
          * Encodes the input audio waveform into discrete codes.
          * @param {Object} inputs Model inputs
@@ -14112,7 +14112,7 @@ var Jf = {
           return await B(this.sessions.decoder_model, l);
         }
       }
-      class am extends mo {
+      class dm extends ho {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -14122,7 +14122,7 @@ var Jf = {
           });
         }
       }
-      class im extends mo {
+      class um extends ho {
         /** @type {typeof PreTrainedModel.from_pretrained} */
         static async from_pretrained(l, S = {}) {
           return super.from_pretrained(l, {
@@ -14186,261 +14186,261 @@ var Jf = {
             return await Ke[1].from_pretrained(l, He);
           }
           if (this.BASE_IF_FAIL)
-            return Im.has(_t) || console.warn(`Unknown model class "${_t}", attempting to construct from base class.`), await C.from_pretrained(l, He);
+            return Bm.has(_t) || console.warn(`Unknown model class "${_t}", attempting to construct from base class.`), await C.from_pretrained(l, He);
           throw Error(`Unsupported model type: ${_t}`);
         }
       }
-      const mp = /* @__PURE__ */ new Map([
+      const gp = /* @__PURE__ */ new Map([
         ["bert", ["BertModel", Me]],
         ["neobert", ["NeoBertModel", Ie]],
         ["modernbert", ["ModernBertModel", Ae]],
         ["nomic_bert", ["NomicBertModel", gt]],
-        ["roformer", ["RoFormerModel", mr]],
+        ["roformer", ["RoFormerModel", hr]],
         ["electra", ["ElectraModel", it]],
-        ["esm", ["EsmModel", Ys]],
-        ["convbert", ["ConvBertModel", fr]],
+        ["esm", ["EsmModel", Zs]],
+        ["convbert", ["ConvBertModel", gr]],
         ["camembert", ["CamembertModel", V]],
         ["deberta", ["DebertaModel", st]],
-        ["deberta-v2", ["DebertaV2Model", rs]],
-        ["mpnet", ["MPNetModel", Zs]],
+        ["deberta-v2", ["DebertaV2Model", os]],
+        ["mpnet", ["MPNetModel", qs]],
         ["albert", ["AlbertModel", Be]],
-        ["distilbert", ["DistilBertModel", Xs]],
-        ["roberta", ["RobertaModel", Ti]],
-        ["xlm", ["XLMModel", xi]],
-        ["xlm-roberta", ["XLMRobertaModel", Li]],
-        ["clap", ["ClapModel", h_]],
-        ["clip", ["CLIPModel", Yi]],
-        ["clipseg", ["CLIPSegModel", ll]],
-        ["chinese_clip", ["ChineseCLIPModel", ol]],
-        ["siglip", ["SiglipModel", el]],
-        ["jina_clip", ["JinaCLIPModel", nl]],
-        ["mobilebert", ["MobileBertModel", os]],
+        ["distilbert", ["DistilBertModel", Js]],
+        ["roberta", ["RobertaModel", vi]],
+        ["xlm", ["XLMModel", Si]],
+        ["xlm-roberta", ["XLMRobertaModel", Oi]],
+        ["clap", ["ClapModel", M_]],
+        ["clip", ["CLIPModel", tl]],
+        ["clipseg", ["CLIPSegModel", _l]],
+        ["chinese_clip", ["ChineseCLIPModel", ll]],
+        ["siglip", ["SiglipModel", ol]],
+        ["jina_clip", ["JinaCLIPModel", cl]],
+        ["mobilebert", ["MobileBertModel", ns]],
         ["squeezebert", ["SqueezeBertModel", I]],
-        ["wav2vec2", ["Wav2Vec2Model", Pu]],
-        ["wav2vec2-bert", ["Wav2Vec2BertModel", Bu]],
-        ["unispeech", ["UniSpeechModel", Su]],
-        ["unispeech-sat", ["UniSpeechSatModel", Iu]],
-        ["hubert", ["HubertModel", zu]],
-        ["wavlm", ["WavLMModel", Wu]],
-        ["audio-spectrogram-transformer", ["ASTModel", ji]],
-        ["vits", ["VitsModel", ia]],
-        ["pyannote", ["PyAnnoteModel", xu]],
-        ["wespeaker-resnet", ["WeSpeakerResNetModel", Au]],
-        ["detr", ["DetrModel", ed]],
-        ["rt_detr", ["RTDetrModel", rd]],
-        ["rt_detr_v2", ["RTDetrV2Model", nd]],
-        ["rf_detr", ["RFDetrModel", ld]],
-        ["d_fine", ["DFineModel", ud]],
-        ["table-transformer", ["TableTransformerModel", md]],
-        ["vit", ["ViTModel", xc]],
-        ["ijepa", ["IJepaModel", Fc]],
-        ["pvt", ["PvtModel", Dc]],
-        ["vit_msn", ["ViTMSNModel", jc]],
-        ["vit_mae", ["ViTMAEModel", Oc]],
-        ["groupvit", ["GroupViTModel", Nc]],
-        ["fastvit", ["FastViTModel", zc]],
-        ["mobilevit", ["MobileViTModel", Gc]],
-        ["mobilevitv2", ["MobileViTV2Model", Kc]],
-        ["owlvit", ["OwlViTModel", Qc]],
-        ["owlv2", ["Owlv2Model", Jc]],
-        ["beit", ["BeitModel", Zc]],
-        ["deit", ["DeiTModel", fd]],
-        ["hiera", ["HieraModel", Md]],
-        ["convnext", ["ConvNextModel", Kd]],
-        ["convnextv2", ["ConvNextV2Model", Qd]],
-        ["dinov2", ["Dinov2Model", Jd]],
-        ["dinov2_with_registers", ["Dinov2WithRegistersModel", Zd]],
-        ["dinov3_vit", ["DINOv3ViTModel", tu]],
-        ["dinov3_convnext", ["DINOv3ConvNextModel", ru]],
-        ["resnet", ["ResNetModel", Pd]],
-        ["swin", ["SwinModel", Ed]],
-        ["swin2sr", ["Swin2SRModel", vd]],
-        ["donut-swin", ["DonutSwinModel", $d]],
-        ["yolos", ["YolosModel", au]],
-        ["dpt", ["DPTModel", Cd]],
-        ["glpn", ["GLPNModel", Ud]],
-        ["hifigan", ["SpeechT5HifiGan", Zu]],
-        ["efficientnet", ["EfficientNetModel", E_]],
-        ["decision_transformer", ["DecisionTransformerModel", B_]],
-        ["patchtst", ["PatchTSTForPrediction", W_]],
-        ["patchtsmixer", ["PatchTSMixerForPrediction", $_]],
-        ["mobilenet_v1", ["MobileNetV1Model", y_]],
-        ["mobilenet_v2", ["MobileNetV2Model", C_]],
-        ["mobilenet_v3", ["MobileNetV3Model", S_]],
-        ["mobilenet_v4", ["MobileNetV4Model", I_]],
-        ["maskformer", ["MaskFormerModel", zd]],
-        ["mgp-str", ["MgpstrForSceneTextRecognition", U_]],
-        ["style_text_to_speech_2", ["StyleTextToSpeech2Model", Xu]]
-      ]), hp = /* @__PURE__ */ new Map([
+        ["wav2vec2", ["Wav2Vec2Model", yu]],
+        ["wav2vec2-bert", ["Wav2Vec2BertModel", Vu]],
+        ["unispeech", ["UniSpeechModel", ku]],
+        ["unispeech-sat", ["UniSpeechSatModel", Bu]],
+        ["hubert", ["HubertModel", Gu]],
+        ["wavlm", ["WavLMModel", Hu]],
+        ["audio-spectrogram-transformer", ["ASTModel", zi]],
+        ["vits", ["VitsModel", da]],
+        ["pyannote", ["PyAnnoteModel", Su]],
+        ["wespeaker-resnet", ["WeSpeakerResNetModel", Iu]],
+        ["detr", ["DetrModel", od]],
+        ["rt_detr", ["RTDetrModel", id]],
+        ["rt_detr_v2", ["RTDetrV2Model", cd]],
+        ["rf_detr", ["RFDetrModel", _d]],
+        ["d_fine", ["DFineModel", pd]],
+        ["table-transformer", ["TableTransformerModel", gd]],
+        ["vit", ["ViTModel", Sc]],
+        ["ijepa", ["IJepaModel", Dc]],
+        ["pvt", ["PvtModel", jc]],
+        ["vit_msn", ["ViTMSNModel", zc]],
+        ["vit_mae", ["ViTMAEModel", Nc]],
+        ["groupvit", ["GroupViTModel", Wc]],
+        ["fastvit", ["FastViTModel", Gc]],
+        ["mobilevit", ["MobileViTModel", Qc]],
+        ["mobilevitv2", ["MobileViTV2Model", Jc]],
+        ["owlvit", ["OwlViTModel", Zc]],
+        ["owlv2", ["Owlv2Model", ed]],
+        ["beit", ["BeitModel", sd]],
+        ["deit", ["DeiTModel", Pd]],
+        ["hiera", ["HieraModel", Ed]],
+        ["convnext", ["ConvNextModel", Jd]],
+        ["convnextv2", ["ConvNextV2Model", Zd]],
+        ["dinov2", ["Dinov2Model", eu]],
+        ["dinov2_with_registers", ["Dinov2WithRegistersModel", su]],
+        ["dinov3_vit", ["DINOv3ViTModel", nu]],
+        ["dinov3_convnext", ["DINOv3ConvNextModel", iu]],
+        ["resnet", ["ResNetModel", yd]],
+        ["swin", ["SwinModel", xd]],
+        ["swin2sr", ["Swin2SRModel", Ad]],
+        ["donut-swin", ["DonutSwinModel", Xd]],
+        ["yolos", ["YolosModel", du]],
+        ["dpt", ["DPTModel", Ld]],
+        ["glpn", ["GLPNModel", Kd]],
+        ["hifigan", ["SpeechT5HifiGan", s_]],
+        ["efficientnet", ["EfficientNetModel", x_]],
+        ["decision_transformer", ["DecisionTransformerModel", V_]],
+        ["patchtst", ["PatchTSTForPrediction", H_]],
+        ["patchtsmixer", ["PatchTSMixerForPrediction", X_]],
+        ["mobilenet_v1", ["MobileNetV1Model", F_]],
+        ["mobilenet_v2", ["MobileNetV2Model", L_]],
+        ["mobilenet_v3", ["MobileNetV3Model", k_]],
+        ["mobilenet_v4", ["MobileNetV4Model", B_]],
+        ["maskformer", ["MaskFormerModel", Gd]],
+        ["mgp-str", ["MgpstrForSceneTextRecognition", K_]],
+        ["style_text_to_speech_2", ["StyleTextToSpeech2Model", qu]]
+      ]), Mp = /* @__PURE__ */ new Map([
         ["t5", ["T5Model", at]],
         ["longt5", ["LongT5Model", Dt]],
-        ["mt5", ["MT5Model", ps]],
+        ["mt5", ["MT5Model", gs]],
         ["bart", ["BartModel", Rs]],
         ["mbart", ["MBartModel", Cs]],
-        ["marian", ["MarianModel", fu]],
-        ["whisper", ["WhisperModel", Ri]],
-        ["m2m_100", ["M2M100Model", Mu]],
+        ["marian", ["MarianModel", Pu]],
+        ["whisper", ["WhisperModel", Ui]],
+        ["m2m_100", ["M2M100Model", Eu]],
         ["blenderbot", ["BlenderbotModel", kt]],
-        ["blenderbot-small", ["BlenderbotSmallModel", is]]
-      ]), pp = /* @__PURE__ */ new Map([
-        ["mimi", ["MimiModel", Y_]],
-        ["dac", ["DacModel", sm]],
-        ["snac", ["SnacModel", nm]]
-      ]), fp = /* @__PURE__ */ new Map([
-        ["bloom", ["BloomModel", Pc]],
-        ["jais", ["JAISModel", _l]],
-        ["gpt2", ["GPT2Model", dl]],
-        ["gptj", ["GPTJModel", Ml]],
-        ["gpt_bigcode", ["GPTBigCodeModel", Pl]],
-        ["gpt_neo", ["GPTNeoModel", hl]],
-        ["gpt_neox", ["GPTNeoXModel", fl]],
-        ["codegen", ["CodeGenModel", El]],
-        ["llama", ["LlamaModel", yl]],
-        ["nanochat", ["NanoChatModel", Fl]],
-        ["arcee", ["ArceeModel", Sl]],
-        ["lfm2", ["Lfm2Model", Dl]],
-        ["smollm3", ["SmolLM3Model", kl]],
-        ["exaone", ["ExaoneModel", zl]],
-        ["olmo", ["OlmoModel", Gl]],
-        ["olmo2", ["Olmo2Model", Kl]],
-        ["mobilellm", ["MobileLLMModel", Ul]],
-        ["granite", ["GraniteModel", Ql]],
-        ["granitemoehybrid", ["GraniteMoeHybridModel", Jl]],
-        ["cohere", ["CohereModel", Zl]],
-        ["gemma", ["GemmaModel", ec]],
-        ["gemma2", ["Gemma2Model", sc]],
-        ["vaultgemma", ["VaultGemmaModel", oc]],
-        ["gemma3_text", ["Gemma3Model", ac]],
-        ["helium", ["HeliumModel", jl]],
-        ["glm", ["GlmModel", Rl]],
-        ["openelm", ["OpenELMModel", lc]],
-        ["qwen2", ["Qwen2Model", dc]],
-        ["qwen3", ["Qwen3Model", _c]],
-        ["phi", ["PhiModel", fc]],
-        ["phi3", ["Phi3Model", Mc]],
-        ["mpt", ["MptModel", Ec]],
-        ["opt", ["OPTModel", yc]],
-        ["mistral", ["MistralModel", s_]],
-        ["ministral", ["MinistralModel", o_]],
-        ["ministral3", ["Ministral3Model", a_]],
-        ["ernie4_5", ["Ernie4_5Model", l_]],
-        ["starcoder2", ["Starcoder2Model", d_]],
-        ["falcon", ["FalconModel", __]],
-        ["stablelm", ["StableLmModel", P_]],
+        ["blenderbot-small", ["BlenderbotSmallModel", cs]]
+      ]), wp = /* @__PURE__ */ new Map([
+        ["mimi", ["MimiModel", tm]],
+        ["dac", ["DacModel", am]],
+        ["snac", ["SnacModel", cm]]
+      ]), Pp = /* @__PURE__ */ new Map([
+        ["bloom", ["BloomModel", yc]],
+        ["jais", ["JAISModel", fl]],
+        ["gpt2", ["GPT2Model", hl]],
+        ["gptj", ["GPTJModel", El]],
+        ["gpt_bigcode", ["GPTBigCodeModel", yl]],
+        ["gpt_neo", ["GPTNeoModel", Ml]],
+        ["gpt_neox", ["GPTNeoXModel", Pl]],
+        ["codegen", ["CodeGenModel", xl]],
+        ["llama", ["LlamaModel", Fl]],
+        ["nanochat", ["NanoChatModel", Dl]],
+        ["arcee", ["ArceeModel", kl]],
+        ["lfm2", ["Lfm2Model", jl]],
+        ["smollm3", ["SmolLM3Model", Rl]],
+        ["exaone", ["ExaoneModel", Gl]],
+        ["olmo", ["OlmoModel", Ql]],
+        ["olmo2", ["Olmo2Model", Jl]],
+        ["mobilellm", ["MobileLLMModel", Kl]],
+        ["granite", ["GraniteModel", Zl]],
+        ["granitemoehybrid", ["GraniteMoeHybridModel", ec]],
+        ["cohere", ["CohereModel", sc]],
+        ["gemma", ["GemmaModel", oc]],
+        ["gemma2", ["Gemma2Model", ac]],
+        ["vaultgemma", ["VaultGemmaModel", lc]],
+        ["gemma3_text", ["Gemma3Model", dc]],
+        ["helium", ["HeliumModel", zl]],
+        ["glm", ["GlmModel", Ul]],
+        ["openelm", ["OpenELMModel", _c]],
+        ["qwen2", ["Qwen2Model", hc]],
+        ["qwen3", ["Qwen3Model", fc]],
+        ["phi", ["PhiModel", Pc]],
+        ["phi3", ["Phi3Model", Ec]],
+        ["mpt", ["MptModel", xc]],
+        ["opt", ["OPTModel", Fc]],
+        ["mistral", ["MistralModel", a_]],
+        ["ministral", ["MinistralModel", l_]],
+        ["ministral3", ["Ministral3Model", d_]],
+        ["ernie4_5", ["Ernie4_5Model", __]],
+        ["starcoder2", ["Starcoder2Model", h_]],
+        ["falcon", ["FalconModel", f_]],
+        ["stablelm", ["StableLmModel", y_]],
         ["modernbert-decoder", ["ModernBertDecoderModel", ut]]
-      ]), pa = /* @__PURE__ */ new Map([
-        ["speecht5", ["SpeechT5ForSpeechToText", Ju]],
-        ["whisper", ["WhisperForConditionalGeneration", Do]],
-        ["lite-whisper", ["LiteWhisperForConditionalGeneration", Ni]],
-        ["moonshine", ["MoonshineForConditionalGeneration", zi]]
-      ]), lm = /* @__PURE__ */ new Map([
-        ["speecht5", ["SpeechT5ForTextToSpeech", Yu]]
-      ]), cm = /* @__PURE__ */ new Map([
-        ["vits", ["VitsModel", ia]],
-        ["musicgen", ["MusicgenForConditionalGeneration", ua]],
-        ["supertonic", ["SupertonicForConditionalGeneration", ea]]
-      ]), dm = /* @__PURE__ */ new Map([
+      ]), Ma = /* @__PURE__ */ new Map([
+        ["speecht5", ["SpeechT5ForSpeechToText", e_]],
+        ["whisper", ["WhisperForConditionalGeneration", Oo]],
+        ["lite-whisper", ["LiteWhisperForConditionalGeneration", Wi]],
+        ["moonshine", ["MoonshineForConditionalGeneration", Gi]]
+      ]), _m = /* @__PURE__ */ new Map([
+        ["speecht5", ["SpeechT5ForTextToSpeech", t_]]
+      ]), mm = /* @__PURE__ */ new Map([
+        ["vits", ["VitsModel", da]],
+        ["musicgen", ["MusicgenForConditionalGeneration", ha]],
+        ["supertonic", ["SupertonicForConditionalGeneration", ra]]
+      ]), hm = /* @__PURE__ */ new Map([
         ["bert", ["BertForSequenceClassification", ce]],
         ["neobert", ["NeoBertForSequenceClassification", We]],
         ["modernbert", ["ModernBertForSequenceClassification", Je]],
-        ["roformer", ["RoFormerForSequenceClassification", pr]],
-        ["electra", ["ElectraForSequenceClassification", _]],
+        ["roformer", ["RoFormerForSequenceClassification", fr]],
+        ["electra", ["ElectraForSequenceClassification", m]],
         ["esm", ["EsmForSequenceClassification", Os]],
-        ["convbert", ["ConvBertForSequenceClassification", $s]],
+        ["convbert", ["ConvBertForSequenceClassification", Ks]],
         ["camembert", ["CamembertForSequenceClassification", _e]],
         ["deberta", ["DebertaForSequenceClassification", nt]],
         ["deberta-v2", ["DebertaV2ForSequenceClassification", Ss]],
-        ["mpnet", ["MPNetForSequenceClassification", qs]],
+        ["mpnet", ["MPNetForSequenceClassification", er]],
         ["albert", ["AlbertForSequenceClassification", Re]],
         ["distilbert", ["DistilBertForSequenceClassification", Is]],
-        ["roberta", ["RobertaForSequenceClassification", bi]],
-        ["xlm", ["XLMForSequenceClassification", Fi]],
-        ["xlm-roberta", ["XLMRobertaForSequenceClassification", Ii]],
+        ["roberta", ["RobertaForSequenceClassification", Ci]],
+        ["xlm", ["XLMForSequenceClassification", Di]],
+        ["xlm-roberta", ["XLMRobertaForSequenceClassification", Bi]],
         ["bart", ["BartForSequenceClassification", Kt]],
-        ["mbart", ["MBartForSequenceClassification", es]],
+        ["mbart", ["MBartForSequenceClassification", ts]],
         ["mobilebert", ["MobileBertForSequenceClassification", Se]],
         ["squeezebert", ["SqueezeBertForSequenceClassification", H]]
-      ]), um = /* @__PURE__ */ new Map([
+      ]), pm = /* @__PURE__ */ new Map([
         ["bert", ["BertForTokenClassification", xe]],
         ["neobert", ["NeoBertForTokenClassification", Le]],
         ["modernbert", ["ModernBertForTokenClassification", Ye]],
         ["roformer", ["RoFormerForTokenClassification", Lt]],
         ["electra", ["ElectraForTokenClassification", R]],
         ["esm", ["EsmForTokenClassification", js]],
-        ["convbert", ["ConvBertForTokenClassification", Ks]],
+        ["convbert", ["ConvBertForTokenClassification", Hs]],
         ["camembert", ["CamembertForTokenClassification", ze]],
         ["deberta", ["DebertaForTokenClassification", Mt]],
         ["deberta-v2", ["DebertaV2ForTokenClassification", Ls]],
-        ["mpnet", ["MPNetForTokenClassification", Hr]],
-        ["distilbert", ["DistilBertForTokenClassification", Js]],
-        ["roberta", ["RobertaForTokenClassification", yi]],
-        ["xlm", ["XLMForTokenClassification", Ai]],
-        ["xlm-roberta", ["XLMRobertaForTokenClassification", ki]]
-      ]), fa = /* @__PURE__ */ new Map([
+        ["mpnet", ["MPNetForTokenClassification", Qr]],
+        ["distilbert", ["DistilBertForTokenClassification", Ys]],
+        ["roberta", ["RobertaForTokenClassification", Fi]],
+        ["xlm", ["XLMForTokenClassification", Ii]],
+        ["xlm-roberta", ["XLMRobertaForTokenClassification", Ri]]
+      ]), wa = /* @__PURE__ */ new Map([
         ["t5", ["T5ForConditionalGeneration", At]],
-        ["longt5", ["LongT5ForConditionalGeneration", qt]],
-        ["mt5", ["MT5ForConditionalGeneration", er]],
+        ["longt5", ["LongT5ForConditionalGeneration", es]],
+        ["mt5", ["MT5ForConditionalGeneration", tr]],
         ["bart", ["BartForConditionalGeneration", xt]],
         ["mbart", ["MBartForConditionalGeneration", As]],
-        ["marian", ["MarianMTModel", gu]],
-        ["m2m_100", ["M2M100ForConditionalGeneration", wu]],
+        ["marian", ["MarianMTModel", Tu]],
+        ["m2m_100", ["M2M100ForConditionalGeneration", bu]],
         ["blenderbot", ["BlenderbotForConditionalGeneration", jt]],
-        ["blenderbot-small", ["BlenderbotSmallForConditionalGeneration", gr]]
-      ]), ga = /* @__PURE__ */ new Map([
-        ["bloom", ["BloomForCausalLM", Tc]],
-        ["gpt2", ["GPT2LMHeadModel", ul]],
-        ["jais", ["JAISLMHeadModel", ml]],
-        ["gptj", ["GPTJForCausalLM", wl]],
-        ["gpt_bigcode", ["GPTBigCodeForCausalLM", Tl]],
-        ["gpt_neo", ["GPTNeoForCausalLM", pl]],
-        ["gpt_neox", ["GPTNeoXForCausalLM", gl]],
-        ["codegen", ["CodeGenForCausalLM", bl]],
-        ["llama", ["LlamaForCausalLM", vl]],
-        ["nanochat", ["NanoChatForCausalLM", Al]],
-        ["llama4_text", ["Llama4ForCausalLM", Cl]],
-        ["arcee", ["ArceeForCausalLM", Ll]],
-        ["lfm2", ["Lfm2ForCausalLM", Il]],
-        ["smollm3", ["SmolLM3ForCausalLM", Ol]],
-        ["exaone", ["ExaoneForCausalLM", Vl]],
-        ["olmo", ["OlmoForCausalLM", $l]],
-        ["olmo2", ["Olmo2ForCausalLM", Hl]],
-        ["mobilellm", ["MobileLLMForCausalLM", Wl]],
-        ["granite", ["GraniteForCausalLM", Xl]],
-        ["granitemoehybrid", ["GraniteMoeHybridForCausalLM", Yl]],
-        ["cohere", ["CohereForCausalLM", ql]],
-        ["gemma", ["GemmaForCausalLM", tc]],
-        ["gemma2", ["Gemma2ForCausalLM", rc]],
-        ["vaultgemma", ["VaultGemmaForCausalLM", nc]],
-        ["gemma3_text", ["Gemma3ForCausalLM", ic]],
-        ["helium", ["HeliumForCausalLM", Bl]],
-        ["glm", ["GlmForCausalLM", Nl]],
-        ["openelm", ["OpenELMForCausalLM", cc]],
-        ["qwen2", ["Qwen2ForCausalLM", uc]],
-        ["qwen3", ["Qwen3ForCausalLM", mc]],
-        ["phi", ["PhiForCausalLM", gc]],
-        ["phi3", ["Phi3ForCausalLM", wc]],
-        ["mpt", ["MptForCausalLM", bc]],
-        ["opt", ["OPTForCausalLM", vc]],
+        ["blenderbot-small", ["BlenderbotSmallForConditionalGeneration", Mr]]
+      ]), Pa = /* @__PURE__ */ new Map([
+        ["bloom", ["BloomForCausalLM", vc]],
+        ["gpt2", ["GPT2LMHeadModel", pl]],
+        ["jais", ["JAISLMHeadModel", gl]],
+        ["gptj", ["GPTJForCausalLM", bl]],
+        ["gpt_bigcode", ["GPTBigCodeForCausalLM", vl]],
+        ["gpt_neo", ["GPTNeoForCausalLM", wl]],
+        ["gpt_neox", ["GPTNeoXForCausalLM", Tl]],
+        ["codegen", ["CodeGenForCausalLM", Cl]],
+        ["llama", ["LlamaForCausalLM", Al]],
+        ["nanochat", ["NanoChatForCausalLM", Il]],
+        ["llama4_text", ["Llama4ForCausalLM", Ll]],
+        ["arcee", ["ArceeForCausalLM", Ol]],
+        ["lfm2", ["Lfm2ForCausalLM", Bl]],
+        ["smollm3", ["SmolLM3ForCausalLM", Nl]],
+        ["exaone", ["ExaoneForCausalLM", $l]],
+        ["olmo", ["OlmoForCausalLM", Xl]],
+        ["olmo2", ["Olmo2ForCausalLM", Yl]],
+        ["mobilellm", ["MobileLLMForCausalLM", Hl]],
+        ["granite", ["GraniteForCausalLM", ql]],
+        ["granitemoehybrid", ["GraniteMoeHybridForCausalLM", tc]],
+        ["cohere", ["CohereForCausalLM", rc]],
+        ["gemma", ["GemmaForCausalLM", nc]],
+        ["gemma2", ["Gemma2ForCausalLM", ic]],
+        ["vaultgemma", ["VaultGemmaForCausalLM", cc]],
+        ["gemma3_text", ["Gemma3ForCausalLM", uc]],
+        ["helium", ["HeliumForCausalLM", Vl]],
+        ["glm", ["GlmForCausalLM", Wl]],
+        ["openelm", ["OpenELMForCausalLM", mc]],
+        ["qwen2", ["Qwen2ForCausalLM", pc]],
+        ["qwen3", ["Qwen3ForCausalLM", gc]],
+        ["phi", ["PhiForCausalLM", Tc]],
+        ["phi3", ["Phi3ForCausalLM", bc]],
+        ["mpt", ["MptForCausalLM", Cc]],
+        ["opt", ["OPTForCausalLM", Ac]],
         ["mbart", ["MBartForCausalLM", Fs]],
-        ["mistral", ["MistralForCausalLM", r_]],
-        ["ministral", ["MinistralForCausalLM", n_]],
-        ["ministral3", ["Ministral3ForCausalLM", i_]],
-        ["ernie4_5", ["Ernie4_5ForCausalLM", c_]],
-        ["starcoder2", ["Starcoder2ForCausalLM", u_]],
-        ["falcon", ["FalconForCausalLM", m_]],
-        ["trocr", ["TrOCRForCausalLM", t_]],
-        ["stablelm", ["StableLmForCausalLM", T_]],
+        ["mistral", ["MistralForCausalLM", i_]],
+        ["ministral", ["MinistralForCausalLM", c_]],
+        ["ministral3", ["Ministral3ForCausalLM", u_]],
+        ["ernie4_5", ["Ernie4_5ForCausalLM", m_]],
+        ["starcoder2", ["Starcoder2ForCausalLM", p_]],
+        ["falcon", ["FalconForCausalLM", g_]],
+        ["trocr", ["TrOCRForCausalLM", n_]],
+        ["stablelm", ["StableLmForCausalLM", v_]],
         ["modernbert-decoder", ["ModernBertDecoderForCausalLM", $t]],
         // Also image-text-to-text
-        ["phi3_v", ["Phi3VForCausalLM", No]]
-      ]), gp = /* @__PURE__ */ new Map([
-        ["multi_modality", ["MultiModalityCausalLM", N_]]
-      ]), _m = /* @__PURE__ */ new Map([
+        ["phi3_v", ["Phi3VForCausalLM", Uo]]
+      ]), Tp = /* @__PURE__ */ new Map([
+        ["multi_modality", ["MultiModalityCausalLM", W_]]
+      ]), fm = /* @__PURE__ */ new Map([
         ["bert", ["BertForMaskedLM", ge]],
         ["neobert", ["NeoBertForMaskedLM", Ee]],
         ["modernbert", ["ModernBertForMaskedLM", ve]],
-        ["roformer", ["RoFormerForMaskedLM", hr]],
-        ["electra", ["ElectraForMaskedLM", Qs]],
+        ["roformer", ["RoFormerForMaskedLM", pr]],
+        ["electra", ["ElectraForMaskedLM", Xs]],
         ["esm", ["EsmForMaskedLM", ks]],
         ["convbert", ["ConvBertForMaskedLM", Ze]],
         ["camembert", ["CamembertForMaskedLM", te]],
@@ -14449,304 +14449,292 @@ var Jf = {
         ["mpnet", ["MPNetForMaskedLM", Bs]],
         ["albert", ["AlbertForMaskedLM", Oe]],
         ["distilbert", ["DistilBertForMaskedLM", ys]],
-        ["roberta", ["RobertaForMaskedLM", Ei]],
-        ["xlm", ["XLMWithLMHeadModel", Ci]],
-        ["xlm-roberta", ["XLMRobertaForMaskedLM", Di]],
+        ["roberta", ["RobertaForMaskedLM", xi]],
+        ["xlm", ["XLMWithLMHeadModel", Li]],
+        ["xlm-roberta", ["XLMRobertaForMaskedLM", ji]],
         ["mobilebert", ["MobileBertForMaskedLM", Fe]],
         ["squeezebert", ["SqueezeBertForMaskedLM", G]]
-      ]), mm = /* @__PURE__ */ new Map([
+      ]), gm = /* @__PURE__ */ new Map([
         ["bert", ["BertForQuestionAnswering", ie]],
         ["neobert", ["NeoBertForQuestionAnswering", tt]],
-        ["roformer", ["RoFormerForQuestionAnswering", Zt]],
+        ["roformer", ["RoFormerForQuestionAnswering", qt]],
         ["electra", ["ElectraForQuestionAnswering", F]],
-        ["convbert", ["ConvBertForQuestionAnswering", Hs]],
+        ["convbert", ["ConvBertForQuestionAnswering", Qs]],
         ["camembert", ["CamembertForQuestionAnswering", Qe]],
         ["deberta", ["DebertaForQuestionAnswering", Ht]],
         ["deberta-v2", ["DebertaV2ForQuestionAnswering", Ds]],
         ["mpnet", ["MPNetForQuestionAnswering", se]],
         ["albert", ["AlbertForQuestionAnswering", Ne]],
-        ["distilbert", ["DistilBertForQuestionAnswering", hs]],
-        ["roberta", ["RobertaForQuestionAnswering", vi]],
-        ["xlm", ["XLMForQuestionAnswering", Si]],
-        ["xlm-roberta", ["XLMRobertaForQuestionAnswering", Oi]],
+        ["distilbert", ["DistilBertForQuestionAnswering", fs]],
+        ["roberta", ["RobertaForQuestionAnswering", Ai]],
+        ["xlm", ["XLMForQuestionAnswering", ki]],
+        ["xlm-roberta", ["XLMRobertaForQuestionAnswering", Ni]],
         ["mobilebert", ["MobileBertForQuestionAnswering", $e]],
         ["squeezebert", ["SqueezeBertForQuestionAnswering", le]]
-      ]), Ma = /* @__PURE__ */ new Map([
-        ["vision-encoder-decoder", ["VisionEncoderDecoderModel", ko]],
-        ["idefics3", ["Idefics3ForConditionalGeneration", Xr]],
-        ["smolvlm", ["SmolVLMForConditionalGeneration", Ro]]
-      ]), hm = /* @__PURE__ */ new Map([
-        ["llava", ["LlavaForConditionalGeneration", Qr]],
-        ["llava_onevision", ["LlavaOnevisionForConditionalGeneration", Vi]],
-        ["moondream1", ["Moondream1ForConditionalGeneration", Ui]],
-        ["florence2", ["Florence2ForConditionalGeneration", Gi]],
-        ["qwen2-vl", ["Qwen2VLForConditionalGeneration", pc]],
-        ["idefics3", ["Idefics3ForConditionalGeneration", Xr]],
-        ["smolvlm", ["SmolVLMForConditionalGeneration", Ro]],
-        ["paligemma", ["PaliGemmaForConditionalGeneration", Ki]],
-        ["llava_qwen2", ["LlavaQwen2ForCausalLM", jo]],
-        ["gemma3n", ["Gemma3nForConditionalGeneration", Bo]],
-        ["mistral3", ["Mistral3ForConditionalGeneration", Hi]]
-      ]), pm = /* @__PURE__ */ new Map([
-        ["ultravox", ["UltravoxModel", ha]],
-        ["voxtral", ["VoxtralForConditionalGeneration", Q_]]
-      ]), Mp = /* @__PURE__ */ new Map([
-        ["vision-encoder-decoder", ["VisionEncoderDecoderModel", ko]]
-      ]), fm = /* @__PURE__ */ new Map([
-        ["vit", ["ViTForImageClassification", Cc]],
-        ["ijepa", ["IJepaForImageClassification", Ac]],
-        ["pvt", ["PvtForImageClassification", Ic]],
-        ["vit_msn", ["ViTMSNForImageClassification", Bc]],
-        ["fastvit", ["FastViTForImageClassification", Vc]],
-        ["mobilevit", ["MobileViTForImageClassification", $c]],
-        ["mobilevitv2", ["MobileViTV2ForImageClassification", Hc]],
-        ["beit", ["BeitForImageClassification", qc]],
-        ["deit", ["DeiTForImageClassification", gd]],
-        ["hiera", ["HieraForImageClassification", wd]],
-        ["convnext", ["ConvNextForImageClassification", Hd]],
-        ["convnextv2", ["ConvNextV2ForImageClassification", Xd]],
-        ["dinov2", ["Dinov2ForImageClassification", Yd]],
-        ["dinov2_with_registers", ["Dinov2WithRegistersForImageClassification", qd]],
-        ["resnet", ["ResNetForImageClassification", Td]],
-        ["swin", ["SwinForImageClassification", bd]],
-        ["segformer", ["SegformerForImageClassification", M_]],
-        ["efficientnet", ["EfficientNetForImageClassification", b_]],
-        ["mobilenet_v1", ["MobileNetV1ForImageClassification", v_]],
-        ["mobilenet_v2", ["MobileNetV2ForImageClassification", F_]],
-        ["mobilenet_v3", ["MobileNetV3ForImageClassification", L_]],
-        ["mobilenet_v4", ["MobileNetV4ForImageClassification", k_]]
-      ]), gm = /* @__PURE__ */ new Map([
-        ["detr", ["DetrForObjectDetection", td]],
-        ["rt_detr", ["RTDetrForObjectDetection", od]],
-        ["rt_detr_v2", ["RTDetrV2ForObjectDetection", ad]],
-        ["rf_detr", ["RFDetrForObjectDetection", cd]],
-        ["d_fine", ["DFineForObjectDetection", _d]],
-        ["table-transformer", ["TableTransformerForObjectDetection", hd]],
-        ["yolos", ["YolosForObjectDetection", iu]]
+      ]), Ta = /* @__PURE__ */ new Map([
+        ["vision-encoder-decoder", ["VisionEncoderDecoderModel", Bo]],
+        ["idefics3", ["Idefics3ForConditionalGeneration", Jr]],
+        ["smolvlm", ["SmolVLMForConditionalGeneration", Vo]]
       ]), Mm = /* @__PURE__ */ new Map([
-        ["owlvit", ["OwlViTForObjectDetection", Xc]],
-        ["owlv2", ["Owlv2ForObjectDetection", Yc]],
-        ["grounding-dino", ["GroundingDinoForObjectDetection", nu]]
-      ]), Tr = /* @__PURE__ */ new Map([
-        // TODO: Do not add new models here
-        ["detr", ["DetrForSegmentation", Dn]],
-        ["clipseg", ["CLIPSegForImageSegmentation", cl]]
+        ["llava", ["LlavaForConditionalGeneration", Xr]],
+        ["llava_onevision", ["LlavaOnevisionForConditionalGeneration", $i]],
+        ["moondream1", ["Moondream1ForConditionalGeneration", Ki]],
+        ["florence2", ["Florence2ForConditionalGeneration", Qi]],
+        ["qwen2-vl", ["Qwen2VLForConditionalGeneration", wc]],
+        ["idefics3", ["Idefics3ForConditionalGeneration", Jr]],
+        ["smolvlm", ["SmolVLMForConditionalGeneration", Vo]],
+        ["paligemma", ["PaliGemmaForConditionalGeneration", Ji]],
+        ["llava_qwen2", ["LlavaQwen2ForCausalLM", No]],
+        ["gemma3n", ["Gemma3nForConditionalGeneration", zo]],
+        ["mistral3", ["Mistral3ForConditionalGeneration", Yi]]
       ]), wm = /* @__PURE__ */ new Map([
-        ["segformer", ["SegformerForSemanticSegmentation", w_]],
-        ["sapiens", ["SapiensForSemanticSegmentation", Ld]],
-        ["swin", ["SwinForSemanticSegmentation", yd]],
-        ["mobilenet_v1", ["MobileNetV1ForSemanticSegmentation", x_]],
-        ["mobilenet_v2", ["MobileNetV2ForSemanticSegmentation", A_]],
-        ["mobilenet_v3", ["MobileNetV3ForSemanticSegmentation", D_]],
-        ["mobilenet_v4", ["MobileNetV4ForSemanticSegmentation", O_]]
+        ["ultravox", ["UltravoxModel", ga]],
+        ["voxtral", ["VoxtralForConditionalGeneration", Z_]]
+      ]), Ep = /* @__PURE__ */ new Map([
+        ["vision-encoder-decoder", ["VisionEncoderDecoderModel", Bo]]
       ]), Pm = /* @__PURE__ */ new Map([
-        ["detr", ["DetrForSegmentation", Dn]],
-        ["maskformer", ["MaskFormerForInstanceSegmentation", Vd]]
+        ["vit", ["ViTForImageClassification", Lc]],
+        ["ijepa", ["IJepaForImageClassification", Ic]],
+        ["pvt", ["PvtForImageClassification", Bc]],
+        ["vit_msn", ["ViTMSNForImageClassification", Vc]],
+        ["fastvit", ["FastViTForImageClassification", $c]],
+        ["mobilevit", ["MobileViTForImageClassification", Xc]],
+        ["mobilevitv2", ["MobileViTV2ForImageClassification", Yc]],
+        ["beit", ["BeitForImageClassification", rd]],
+        ["deit", ["DeiTForImageClassification", Td]],
+        ["hiera", ["HieraForImageClassification", bd]],
+        ["convnext", ["ConvNextForImageClassification", Yd]],
+        ["convnextv2", ["ConvNextV2ForImageClassification", qd]],
+        ["dinov2", ["Dinov2ForImageClassification", tu]],
+        ["dinov2_with_registers", ["Dinov2WithRegistersForImageClassification", ru]],
+        ["resnet", ["ResNetForImageClassification", vd]],
+        ["swin", ["SwinForImageClassification", Cd]],
+        ["segformer", ["SegformerForImageClassification", E_]],
+        ["efficientnet", ["EfficientNetForImageClassification", C_]],
+        ["mobilenet_v1", ["MobileNetV1ForImageClassification", A_]],
+        ["mobilenet_v2", ["MobileNetV2ForImageClassification", D_]],
+        ["mobilenet_v3", ["MobileNetV3ForImageClassification", O_]],
+        ["mobilenet_v4", ["MobileNetV4ForImageClassification", R_]]
       ]), Tm = /* @__PURE__ */ new Map([
-        ["sam", ["SamModel", du]],
-        ["sam2", ["Sam2Model", eo]],
-        ["edgetam", ["EdgeTamModel", hu]],
-        ["sam3_tracker", ["Sam3TrackerModel", pu]]
+        ["detr", ["DetrForObjectDetection", nd]],
+        ["rt_detr", ["RTDetrForObjectDetection", ld]],
+        ["rt_detr_v2", ["RTDetrV2ForObjectDetection", dd]],
+        ["rf_detr", ["RFDetrForObjectDetection", md]],
+        ["d_fine", ["DFineForObjectDetection", fd]],
+        ["table-transformer", ["TableTransformerForObjectDetection", Md]],
+        ["yolos", ["YolosForObjectDetection", uu]]
       ]), Em = /* @__PURE__ */ new Map([
-        ["wav2vec2", ["Wav2Vec2ForCTC", Tu]],
-        ["wav2vec2-bert", ["Wav2Vec2BertForCTC", Ru]],
-        ["unispeech", ["UniSpeechForCTC", Lu]],
-        ["unispeech-sat", ["UniSpeechSatForCTC", ku]],
-        ["wavlm", ["WavLMForCTC", Gu]],
-        ["hubert", ["HubertForCTC", Vu]],
-        ["parakeet_ctc", ["ParakeetForCTC", vu]]
+        ["owlvit", ["OwlViTForObjectDetection", qc]],
+        ["owlv2", ["Owlv2ForObjectDetection", td]],
+        ["grounding-dino", ["GroundingDinoForObjectDetection", cu]]
+      ]), Er = /* @__PURE__ */ new Map([
+        // TODO: Do not add new models here
+        ["detr", ["DetrForSegmentation", On]],
+        ["clipseg", ["CLIPSegForImageSegmentation", ml]]
       ]), bm = /* @__PURE__ */ new Map([
-        ["wav2vec2", ["Wav2Vec2ForSequenceClassification", Eu]],
-        ["wav2vec2-bert", ["Wav2Vec2BertForSequenceClassification", Nu]],
-        ["unispeech", ["UniSpeechForSequenceClassification", Du]],
-        ["unispeech-sat", ["UniSpeechSatForSequenceClassification", Ou]],
-        ["wavlm", ["WavLMForSequenceClassification", $u]],
-        ["hubert", ["HubertForSequenceClassification", Uu]],
-        ["audio-spectrogram-transformer", ["ASTForAudioClassification", Bi]]
+        ["segformer", ["SegformerForSemanticSegmentation", b_]],
+        ["sapiens", ["SapiensForSemanticSegmentation", Od]],
+        ["swin", ["SwinForSemanticSegmentation", Fd]],
+        ["mobilenet_v1", ["MobileNetV1ForSemanticSegmentation", S_]],
+        ["mobilenet_v2", ["MobileNetV2ForSemanticSegmentation", I_]],
+        ["mobilenet_v3", ["MobileNetV3ForSemanticSegmentation", j_]],
+        ["mobilenet_v4", ["MobileNetV4ForSemanticSegmentation", N_]]
       ]), ym = /* @__PURE__ */ new Map([
-        ["wavlm", ["WavLMForXVector", Ku]]
+        ["detr", ["DetrForSegmentation", On]],
+        ["maskformer", ["MaskFormerForInstanceSegmentation", $d]]
       ]), vm = /* @__PURE__ */ new Map([
-        ["unispeech-sat", ["UniSpeechSatForAudioFrameClassification", ju]],
-        ["wavlm", ["WavLMForAudioFrameClassification", Hu]],
-        ["wav2vec2", ["Wav2Vec2ForAudioFrameClassification", bu]],
-        ["pyannote", ["PyAnnoteForAudioFrameClassification", Cu]]
+        ["sam", ["SamModel", hu]],
+        ["sam2", ["Sam2Model", to]],
+        ["edgetam", ["EdgeTamModel", Mu]],
+        ["sam3_tracker", ["Sam3TrackerModel", wu]]
       ]), xm = /* @__PURE__ */ new Map([
-        ["vitmatte", ["VitMatteForImageMatting", Wc]]
-      ]), wp = /* @__PURE__ */ new Map([
-        ["patchtst", ["PatchTSTForPrediction", G_]],
-        ["patchtsmixer", ["PatchTSMixerForPrediction", K_]]
+        ["wav2vec2", ["Wav2Vec2ForCTC", vu]],
+        ["wav2vec2-bert", ["Wav2Vec2BertForCTC", Uu]],
+        ["unispeech", ["UniSpeechForCTC", Ou]],
+        ["unispeech-sat", ["UniSpeechSatForCTC", Ru]],
+        ["wavlm", ["WavLMForCTC", Qu]],
+        ["hubert", ["HubertForCTC", $u]],
+        ["parakeet_ctc", ["ParakeetForCTC", Au]]
       ]), Cm = /* @__PURE__ */ new Map([
-        ["swin2sr", ["Swin2SRForImageSuperResolution", xd]]
+        ["wav2vec2", ["Wav2Vec2ForSequenceClassification", xu]],
+        ["wav2vec2-bert", ["Wav2Vec2BertForSequenceClassification", Wu]],
+        ["unispeech", ["UniSpeechForSequenceClassification", ju]],
+        ["unispeech-sat", ["UniSpeechSatForSequenceClassification", Nu]],
+        ["wavlm", ["WavLMForSequenceClassification", Xu]],
+        ["hubert", ["HubertForSequenceClassification", Ku]],
+        ["audio-spectrogram-transformer", ["ASTForAudioClassification", Vi]]
       ]), Fm = /* @__PURE__ */ new Map([
-        ["dpt", ["DPTForDepthEstimation", Fd]],
-        ["depth_anything", ["DepthAnythingForDepthEstimation", Sd]],
-        ["glpn", ["GLPNForDepthEstimation", Wd]],
-        ["sapiens", ["SapiensForDepthEstimation", Dd]],
-        ["depth_pro", ["DepthProForDepthEstimation", Od]],
-        ["metric3d", ["Metric3DForDepthEstimation", Bd]],
-        ["metric3dv2", ["Metric3Dv2ForDepthEstimation", Nd]]
+        ["wavlm", ["WavLMForXVector", Ju]]
       ]), Am = /* @__PURE__ */ new Map([
-        ["sapiens", ["SapiensForNormalEstimation", Id]]
+        ["unispeech-sat", ["UniSpeechSatForAudioFrameClassification", zu]],
+        ["wavlm", ["WavLMForAudioFrameClassification", Yu]],
+        ["wav2vec2", ["Wav2Vec2ForAudioFrameClassification", Cu]],
+        ["pyannote", ["PyAnnoteForAudioFrameClassification", Lu]]
       ]), Sm = /* @__PURE__ */ new Map([
-        ["vitpose", ["VitPoseForPoseEstimation", Lc]]
+        ["vitmatte", ["VitMatteForImageMatting", Hc]]
+      ]), bp = /* @__PURE__ */ new Map([
+        ["patchtst", ["PatchTSTForPrediction", Q_]],
+        ["patchtsmixer", ["PatchTSMixerForPrediction", J_]]
       ]), Lm = /* @__PURE__ */ new Map([
-        ["clip", ["CLIPVisionModelWithProjection", qi]],
-        ["siglip", ["SiglipVisionModel", sl]],
-        ["jina_clip", ["JinaCLIPVisionModel", il]]
-      ]), Dm = [
+        ["swin2sr", ["Swin2SRForImageSuperResolution", Sd]]
+      ]), Dm = /* @__PURE__ */ new Map([
+        ["dpt", ["DPTForDepthEstimation", Dd]],
+        ["depth_anything", ["DepthAnythingForDepthEstimation", kd]],
+        ["glpn", ["GLPNForDepthEstimation", Hd]],
+        ["sapiens", ["SapiensForDepthEstimation", jd]],
+        ["depth_pro", ["DepthProForDepthEstimation", Nd]],
+        ["metric3d", ["Metric3DForDepthEstimation", Vd]],
+        ["metric3dv2", ["Metric3Dv2ForDepthEstimation", Wd]]
+      ]), Im = /* @__PURE__ */ new Map([
+        ["sapiens", ["SapiensForNormalEstimation", Bd]]
+      ]), km = /* @__PURE__ */ new Map([
+        ["vitpose", ["VitPoseForPoseEstimation", Oc]]
+      ]), Om = /* @__PURE__ */ new Map([
+        ["clip", ["CLIPVisionModelWithProjection", rl]],
+        ["siglip", ["SiglipVisionModel", al]],
+        ["jina_clip", ["JinaCLIPVisionModel", ul]]
+      ]), jm = [
         // MODEL_MAPPING_NAMES:
-        [mp, b.EncoderOnly],
-        [hp, b.EncoderDecoder],
-        [fp, b.DecoderOnly],
-        [pp, b.AutoEncoder],
-        [dm, b.EncoderOnly],
-        [um, b.EncoderOnly],
-        [fa, b.Seq2Seq],
-        [pa, b.Seq2Seq],
-        [ga, b.DecoderOnly],
-        [gp, b.MultiModality],
-        [_m, b.EncoderOnly],
-        [mm, b.EncoderOnly],
-        [Ma, b.Vision2Seq],
-        [hm, b.ImageTextToText],
-        [pm, b.AudioTextToText],
+        [gp, b.EncoderOnly],
+        [Mp, b.EncoderDecoder],
+        [Pp, b.DecoderOnly],
+        [wp, b.AutoEncoder],
+        [hm, b.EncoderOnly],
+        [pm, b.EncoderOnly],
+        [wa, b.Seq2Seq],
+        [Ma, b.Seq2Seq],
+        [Pa, b.DecoderOnly],
+        [Tp, b.MultiModality],
         [fm, b.EncoderOnly],
-        [Tr, b.EncoderOnly],
+        [gm, b.EncoderOnly],
+        [Ta, b.Vision2Seq],
+        [Mm, b.ImageTextToText],
+        [wm, b.AudioTextToText],
         [Pm, b.EncoderOnly],
-        [wm, b.EncoderOnly],
+        [Er, b.EncoderOnly],
+        [ym, b.EncoderOnly],
+        [bm, b.EncoderOnly],
+        [Sm, b.EncoderOnly],
+        [bp, b.EncoderOnly],
+        [Lm, b.EncoderOnly],
+        [Dm, b.EncoderOnly],
+        [Im, b.EncoderOnly],
+        [km, b.EncoderOnly],
+        [Tm, b.EncoderOnly],
+        [Em, b.EncoderOnly],
+        [vm, b.MaskGeneration],
         [xm, b.EncoderOnly],
-        [wp, b.EncoderOnly],
         [Cm, b.EncoderOnly],
+        [_m, b.Seq2Seq],
+        [mm, b.EncoderOnly],
         [Fm, b.EncoderOnly],
         [Am, b.EncoderOnly],
-        [Sm, b.EncoderOnly],
-        [gm, b.EncoderOnly],
-        [Mm, b.EncoderOnly],
-        [Tm, b.MaskGeneration],
-        [Em, b.EncoderOnly],
-        [bm, b.EncoderOnly],
-        [lm, b.Seq2Seq],
-        [cm, b.EncoderOnly],
-        [ym, b.EncoderOnly],
-        [vm, b.EncoderOnly],
         // Custom:
-        [Lm, b.EncoderOnly]
+        [Om, b.EncoderOnly]
       ];
-      for (const [i, l] of Dm)
+      for (const [i, l] of jm)
         for (const [S, X] of i.values())
           P.set(S, l), g.set(X, S), M.set(S, X);
-      const Pp = [
+      const yp = [
         // OVERRIDE:
         // TODO: Refactor to allow class to specify model
-        ["MusicgenForConditionalGeneration", ua, b.Musicgen],
-        ["Phi3VForCausalLM", No, b.Phi3V],
-        ["CLIPTextModelWithProjection", Zi, b.EncoderOnly],
-        ["SiglipTextModel", tl, b.EncoderOnly],
-        ["JinaCLIPTextModel", al, b.EncoderOnly],
-        ["ClapTextModelWithProjection", p_, b.EncoderOnly],
-        ["ClapAudioModelWithProjection", f_, b.EncoderOnly],
-        ["DacEncoderModel", rm, b.EncoderOnly],
-        ["DacDecoderModel", om, b.EncoderOnly],
-        ["MimiEncoderModel", Z_, b.EncoderOnly],
-        ["MimiDecoderModel", q_, b.EncoderOnly],
-        ["SnacEncoderModel", am, b.EncoderOnly],
-        ["SnacDecoderModel", im, b.EncoderOnly],
-        ["Gemma3nForConditionalGeneration", Bo, b.ImageAudioTextToText],
-        ["SupertonicForConditionalGeneration", ea, b.Supertonic]
+        ["MusicgenForConditionalGeneration", ha, b.Musicgen],
+        ["Phi3VForCausalLM", Uo, b.Phi3V],
+        ["CLIPTextModelWithProjection", sl, b.EncoderOnly],
+        ["SiglipTextModel", nl, b.EncoderOnly],
+        ["JinaCLIPTextModel", dl, b.EncoderOnly],
+        ["ClapTextModelWithProjection", w_, b.EncoderOnly],
+        ["ClapAudioModelWithProjection", P_, b.EncoderOnly],
+        ["DacEncoderModel", im, b.EncoderOnly],
+        ["DacDecoderModel", lm, b.EncoderOnly],
+        ["MimiEncoderModel", sm, b.EncoderOnly],
+        ["MimiDecoderModel", rm, b.EncoderOnly],
+        ["SnacEncoderModel", dm, b.EncoderOnly],
+        ["SnacDecoderModel", um, b.EncoderOnly],
+        ["Gemma3nForConditionalGeneration", zo, b.ImageAudioTextToText],
+        ["SupertonicForConditionalGeneration", ra, b.Supertonic]
       ];
-      for (const [i, l, S] of Pp)
+      for (const [i, l, S] of yp)
         P.set(i, S), g.set(l, i), M.set(i, l);
-      const Im = /* @__PURE__ */ new Map([
-        ["modnet", Tr],
-        ["birefnet", Tr],
-        ["isnet", Tr],
-        ["ben", Tr]
+      const Bm = /* @__PURE__ */ new Map([
+        ["modnet", Er],
+        ["birefnet", Er],
+        ["isnet", Er],
+        ["ben", Er]
       ]);
-      for (const [i, l] of Im.entries())
+      for (const [i, l] of Bm.entries())
         l.set(i, ["PreTrainedModel", C]), P.set(i, b.EncoderOnly), g.set(C, i), M.set(i, C);
-      class Tp extends ht {
+      class vp extends ht {
         /** @type {Map<string, Object>[]} */
         // @ts-ignore
-        static MODEL_CLASS_MAPPINGS = Dm.map((l) => l[0]);
+        static MODEL_CLASS_MAPPINGS = jm.map((l) => l[0]);
         static BASE_IF_FAIL = !0;
       }
-      class Ep extends ht {
-        static MODEL_CLASS_MAPPINGS = [dm];
-      }
-      class bp extends ht {
-        static MODEL_CLASS_MAPPINGS = [um];
-      }
-      class yp extends ht {
-        static MODEL_CLASS_MAPPINGS = [fa];
-      }
-      class vp extends ht {
-        static MODEL_CLASS_MAPPINGS = [pa];
-      }
       class xp extends ht {
-        static MODEL_CLASS_MAPPINGS = [lm];
+        static MODEL_CLASS_MAPPINGS = [hm];
       }
       class Cp extends ht {
-        static MODEL_CLASS_MAPPINGS = [cm];
+        static MODEL_CLASS_MAPPINGS = [pm];
       }
       class Fp extends ht {
-        static MODEL_CLASS_MAPPINGS = [ga];
+        static MODEL_CLASS_MAPPINGS = [wa];
       }
       class Ap extends ht {
-        static MODEL_CLASS_MAPPINGS = [_m];
-      }
-      class Sp extends ht {
-        static MODEL_CLASS_MAPPINGS = [mm];
-      }
-      class Lp extends ht {
         static MODEL_CLASS_MAPPINGS = [Ma];
       }
+      class Sp extends ht {
+        static MODEL_CLASS_MAPPINGS = [_m];
+      }
+      class Lp extends ht {
+        static MODEL_CLASS_MAPPINGS = [mm];
+      }
       class Dp extends ht {
-        static MODEL_CLASS_MAPPINGS = [fm];
+        static MODEL_CLASS_MAPPINGS = [Pa];
       }
       class Ip extends ht {
-        static MODEL_CLASS_MAPPINGS = [Tr];
+        static MODEL_CLASS_MAPPINGS = [fm];
       }
       class kp extends ht {
-        static MODEL_CLASS_MAPPINGS = [wm];
-      }
-      class Op extends ht {
-        static MODEL_CLASS_MAPPINGS = [Pm];
-      }
-      class jp extends ht {
         static MODEL_CLASS_MAPPINGS = [gm];
       }
+      class Op extends ht {
+        static MODEL_CLASS_MAPPINGS = [Ta];
+      }
+      class jp extends ht {
+        static MODEL_CLASS_MAPPINGS = [Pm];
+      }
       class Bp extends ht {
-        static MODEL_CLASS_MAPPINGS = [Mm];
+        static MODEL_CLASS_MAPPINGS = [Er];
       }
       class Rp extends ht {
-        static MODEL_CLASS_MAPPINGS = [Tm];
-      }
-      class Np extends ht {
-        static MODEL_CLASS_MAPPINGS = [Em];
-      }
-      class zp extends ht {
         static MODEL_CLASS_MAPPINGS = [bm];
       }
-      class Vp extends ht {
+      class Np extends ht {
         static MODEL_CLASS_MAPPINGS = [ym];
+      }
+      class zp extends ht {
+        static MODEL_CLASS_MAPPINGS = [Tm];
+      }
+      class Vp extends ht {
+        static MODEL_CLASS_MAPPINGS = [Em];
       }
       class Up extends ht {
         static MODEL_CLASS_MAPPINGS = [vm];
       }
       class Wp extends ht {
-        static MODEL_CLASS_MAPPINGS = [Mp];
-      }
-      class Gp extends ht {
         static MODEL_CLASS_MAPPINGS = [xm];
       }
-      class $p extends ht {
+      class Gp extends ht {
         static MODEL_CLASS_MAPPINGS = [Cm];
       }
-      class Kp extends ht {
+      class $p extends ht {
         static MODEL_CLASS_MAPPINGS = [Fm];
       }
-      class Hp extends ht {
+      class Kp extends ht {
         static MODEL_CLASS_MAPPINGS = [Am];
+      }
+      class Hp extends ht {
+        static MODEL_CLASS_MAPPINGS = [Ep];
       }
       class Qp extends ht {
         static MODEL_CLASS_MAPPINGS = [Sm];
@@ -14755,12 +14743,24 @@ var Jf = {
         static MODEL_CLASS_MAPPINGS = [Lm];
       }
       class Jp extends ht {
-        static MODEL_CLASS_MAPPINGS = [hm];
+        static MODEL_CLASS_MAPPINGS = [Dm];
       }
       class Yp extends ht {
-        static MODEL_CLASS_MAPPINGS = [pm];
+        static MODEL_CLASS_MAPPINGS = [Im];
       }
-      class Zp extends ne {
+      class Zp extends ht {
+        static MODEL_CLASS_MAPPINGS = [km];
+      }
+      class qp extends ht {
+        static MODEL_CLASS_MAPPINGS = [Om];
+      }
+      class ef extends ht {
+        static MODEL_CLASS_MAPPINGS = [Mm];
+      }
+      class tf extends ht {
+        static MODEL_CLASS_MAPPINGS = [wm];
+      }
+      class sf extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.logits The output logits of the model.
@@ -14786,7 +14786,7 @@ var Jf = {
           X.length > 0 && (this.attentions = X);
         }
       }
-      class km extends ne {
+      class Rm extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.logits Classification hidden states before AMSoftmax, of shape `(batch_size, config.xvector_output_dim)`.
@@ -14833,7 +14833,7 @@ var Jf = {
           super(), this.logits = l;
         }
       }
-      class qp extends ne {
+      class rf extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.logits Prediction scores of the language modeling head (scores for each vocabulary token before softmax).
@@ -14844,7 +14844,7 @@ var Jf = {
           super(), this.logits = l, this.past_key_values = S;
         }
       }
-      class Om extends ne {
+      class Nm extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.alphas Estimated alpha values, of shape `(batch_size, num_channels, height, width)`.
@@ -14853,7 +14853,7 @@ var Jf = {
           super(), this.alphas = l;
         }
       }
-      class jm extends ne {
+      class zm extends ne {
         /**
          * @param {Object} output The output of the model.
          * @param {Tensor} output.waveform The final audio waveform predicted by the model, of shape `(batch_size, sequence_length)`.
@@ -14896,7 +14896,7 @@ var Jf = {
       class h extends r.FeatureExtractor {
         constructor(u) {
           super(u);
-          const c = this.config.sampling_rate, m = (0, n.mel_filter_bank)(
+          const c = this.config.sampling_rate, _ = (0, n.mel_filter_bank)(
             257,
             // num_frequency_bins
             this.config.num_mel_bins,
@@ -14914,7 +14914,7 @@ var Jf = {
             !0
             // triangularize_in_mel_space
           );
-          this.mel_filters = m, this.window = (0, n.window_function)(400, "hann", {
+          this.mel_filters = _, this.window = (0, n.window_function)(400, "hann", {
             periodic: !1
           }), this.mean = this.config.mean, this.std = this.config.std;
         }
@@ -14957,9 +14957,9 @@ var Jf = {
           (0, r.validate_audio_inputs)(u, "ASTFeatureExtractor");
           const c = await this._extract_fbank_features(u, this.config.max_length);
           if (this.config.do_normalize) {
-            const m = this.std * 2, p = c.data;
+            const _ = this.std * 2, p = c.data;
             for (let d = 0; d < p.length; ++d)
-              p[d] = (p[d] - this.mean) / m;
+              p[d] = (p[d] - this.mean) / _;
           }
           return {
             input_values: c.unsqueeze_(0)
@@ -15000,8 +15000,8 @@ var Jf = {
       );
       class w {
         /** @type {typeof FeatureExtractor.from_pretrained} */
-        static async from_pretrained(c, m = {}) {
-          const p = await (0, n.getModelJSON)(c, r.FEATURE_EXTRACTOR_NAME, !0, m), d = p.feature_extractor_type, a = h[d];
+        static async from_pretrained(c, _ = {}) {
+          const p = await (0, n.getModelJSON)(c, r.FEATURE_EXTRACTOR_NAME, !0, _), d = p.feature_extractor_type, a = h[d];
           if (!a)
             throw new Error(`Unknown feature_extractor_type: '${d}'. Please report this at ${r.GITHUB_ISSUE_URL}.`);
           return new a(p);
@@ -15039,8 +15039,8 @@ var Jf = {
       );
       class u {
         /** @type {typeof ImageProcessor.from_pretrained} */
-        static async from_pretrained(m, p = {}) {
-          const d = await (0, n.getModelJSON)(m, r.IMAGE_PROCESSOR_NAME, !0, p), a = d.image_processor_type ?? d.feature_extractor_type;
+        static async from_pretrained(_, p = {}) {
+          const d = await (0, n.getModelJSON)(_, r.IMAGE_PROCESSOR_NAME, !0, p), a = d.image_processor_type ?? d.feature_extractor_type;
           let y = w[a?.replace(/Fast$/, "")];
           return y || (a !== void 0 && console.warn(`Image processor type '${a}' not found, assuming base ImageProcessor. Please report this at ${r.GITHUB_ISSUE_URL}.`), y = h.ImageProcessor), new y(d);
         }
@@ -15058,7 +15058,7 @@ var Jf = {
         /* harmony export */
         AutoProcessor: () => (
           /* binding */
-          m
+          _
         )
         /* harmony export */
       });
@@ -15081,7 +15081,7 @@ var Jf = {
         /*! ../feature_extractors.js */
         "./src/models/feature_extractors.js"
       );
-      class m {
+      class _ {
         /** @type {typeof Processor.from_pretrained} */
         static async from_pretrained(d, a = {}) {
           const y = await (0, n.getModelJSON)(d, r.IMAGE_PROCESSOR_NAME, !0, a), { image_processor_type: T, feature_extractor_type: A, processor_class: K } = y;
@@ -15264,15 +15264,15 @@ var Jf = {
          * @returns {Promise<Tensor>} An object containing the mel spectrogram data as a Float32Array, its dimensions as an array of numbers, and a boolean indicating whether the waveform was longer than the max length.
          * @private
          */
-        async _get_input_mel(u, c, m, p) {
+        async _get_input_mel(u, c, _, p) {
           let d;
           const a = u.length - c;
           if (a > 0)
-            if (m === "rand_trunc") {
+            if (_ === "rand_trunc") {
               const y = Math.floor(Math.random() * (a + 1));
               u = u.subarray(y, y + c), d = await this._extract_fbank_features(u, this.mel_filters_slaney, this.config.nb_max_samples);
             } else
-              throw new Error(`Truncation strategy "${m}" not implemented`);
+              throw new Error(`Truncation strategy "${_}" not implemented`);
           else {
             if (a < 0) {
               let y = new Float64Array(c);
@@ -15284,8 +15284,8 @@ var Jf = {
                   y.set(u, T);
               u = y;
             }
-            if (m === "fusion")
-              throw new Error(`Truncation strategy "${m}" not implemented`);
+            if (_ === "fusion")
+              throw new Error(`Truncation strategy "${_}" not implemented`);
             d = await this._extract_fbank_features(u, this.mel_filters_slaney, this.config.nb_max_samples);
           }
           return d.unsqueeze_(0);
@@ -15305,7 +15305,7 @@ var Jf = {
          * @param {number} [max_length=null] The maximum number of frames to return.
          * @returns {Promise<Tensor>} An object containing the log-Mel spectrogram data as a Float32Array and its dimensions as an array of numbers.
          */
-        async _extract_fbank_features(u, c, m = null) {
+        async _extract_fbank_features(u, c, _ = null) {
           return (0, n.spectrogram)(
             u,
             this.window,
@@ -15319,7 +15319,7 @@ var Jf = {
               mel_filters: c,
               log_mel: "dB",
               // Custom
-              max_num_frames: m,
+              max_num_frames: _,
               do_pad: !1,
               transpose: !0
             }
@@ -15408,8 +15408,8 @@ var Jf = {
           if (c === void 0)
             throw new Error("Size dictionary must contain 'shortest_edge' key.");
           if (c < 384) {
-            const m = Math.floor(c / this.crop_pct), [p, d] = this.get_resize_output_image_size(u, {
-              shortest_edge: m
+            const _ = Math.floor(c / this.crop_pct), [p, d] = this.get_resize_output_image_size(u, {
+              shortest_edge: _
             });
             u = await u.resize(p, d, {
               resample: this.resample
@@ -15513,8 +15513,8 @@ var Jf = {
          * @returns {Promise<DetrFeatureExtractorResult>} An object containing the concatenated pixel values of the preprocessed images.
          */
         async _call(c) {
-          const m = await super._call(c), p = [m.pixel_values.dims[0], 64, 64], d = (0, n.full)(p, 1n);
-          return { ...m, pixel_mask: d };
+          const _ = await super._call(c), p = [_.pixel_values.dims[0], 64, 64], d = (0, n.full)(p, 1n);
+          return { ..._, pixel_mask: d };
         }
         /** @type {typeof post_process_object_detection} */
         post_process_object_detection(...c) {
@@ -15581,14 +15581,14 @@ var Jf = {
         "./src/base/image_processors_utils.js"
       );
       class n extends r.ImageProcessor {
-        pad_image(u, c, m, p = {}) {
+        pad_image(u, c, _, p = {}) {
           const [d, a, y] = c;
           let T = this.image_mean;
           Array.isArray(this.image_mean) || (T = new Array(y).fill(T));
           let A = this.image_std;
           Array.isArray(A) || (A = new Array(y).fill(T));
           const K = T.map((v, x) => -v / A[x]);
-          return super.pad_image(u, c, m, {
+          return super.pad_image(u, c, _, {
             center: !0,
             // Since normalization is done after padding, we need to use certain constant values to ensure the same behaviour is observed.
             // For more information, see https://github.com/huggingface/transformers/blob/main/src/transformers/models/donut/image_processing_donut.py#L433-L451
@@ -15690,7 +15690,7 @@ var Jf = {
           const c = this.config.feature_size;
           if (u.length % c !== 0)
             throw new Error(`The length of the audio data must be a multiple of the number of channels (${c}).`);
-          const m = [
+          const _ = [
             1,
             /* batch_size */
             c,
@@ -15699,7 +15699,7 @@ var Jf = {
             /* num_samples */
           ];
           return {
-            input_values: new n.Tensor("float32", u, m)
+            input_values: new n.Tensor("float32", u, _)
           };
         }
       }
@@ -15751,7 +15751,7 @@ var Jf = {
         /* harmony export */
         ParakeetFeatureExtractor: () => (
           /* reexport safe */
-          m.ParakeetFeatureExtractor
+          _.ParakeetFeatureExtractor
         ),
         /* harmony export */
         PyAnnoteFeatureExtractor: () => (
@@ -15808,7 +15808,7 @@ var Jf = {
       ), c = e(
         /*! ./moonshine/feature_extraction_moonshine.js */
         "./src/models/moonshine/feature_extraction_moonshine.js"
-      ), m = e(
+      ), _ = e(
         /*! ./parakeet/feature_extraction_parakeet.js */
         "./src/models/parakeet/feature_extraction_parakeet.js"
       ), p = e(
@@ -15866,8 +15866,8 @@ var Jf = {
       class w extends r.Processor {
         static tokenizer_class = h.AutoTokenizer;
         static image_processor_class = n.AutoImageProcessor;
-        constructor(c, m, p) {
-          super(c, m, p);
+        constructor(c, _, p) {
+          super(c, _, p);
           const {
             // @ts-expect-error TS2339
             tasks_answer_post_processing_type: d,
@@ -15888,19 +15888,19 @@ var Jf = {
          */
         construct_prompts(c) {
           typeof c == "string" && (c = [c]);
-          const m = [];
+          const _ = [];
           for (const p of c)
             if (this.task_prompts_without_inputs.has(p))
-              m.push(this.task_prompts_without_inputs.get(p));
+              _.push(this.task_prompts_without_inputs.get(p));
             else {
               for (const [d, a] of this.task_prompts_with_input)
                 if (p.includes(d)) {
-                  m.push(a.replaceAll("{input}", p).replaceAll(d, ""));
+                  _.push(a.replaceAll("{input}", p).replaceAll(d, ""));
                   break;
                 }
-              m.length !== c.length && m.push(p);
+              _.length !== c.length && _.push(p);
             }
-          return m;
+          return _;
         }
         /**
          * Post-process the output of the model to each of the task outputs.
@@ -15908,8 +15908,8 @@ var Jf = {
          * @param {string} task The task to post-process the text for.
          * @param {[number, number]} image_size The size of the image. height x width.
          */
-        post_process_generation(c, m, p) {
-          const d = this.tasks_answer_post_processing_type.get(m) ?? "pure_text";
+        post_process_generation(c, _, p) {
+          const d = this.tasks_answer_post_processing_type.get(_) ?? "pure_text";
           c = c.replaceAll("<s>", "").replaceAll("</s>", "");
           let a;
           switch (d) {
@@ -15931,16 +15931,16 @@ var Jf = {
               a = { labels: A, [y]: K };
               break;
             default:
-              throw new Error(`Task "${m}" (of type "${d}") not yet implemented.`);
+              throw new Error(`Task "${_}" (of type "${d}") not yet implemented.`);
           }
-          return { [m]: a };
+          return { [_]: a };
         }
         // NOTE: images and text are switched from the python version
         // `images` is required, `text` is optional
-        async _call(c, m = null, p = {}) {
-          if (!c && !m)
+        async _call(c, _ = null, p = {}) {
+          if (!c && !_)
             throw new Error("Either text or images must be provided");
-          const d = await this.image_processor(c, p), a = m ? this.tokenizer(this.construct_prompts(m), p) : {};
+          const d = await this.image_processor(c, p), a = _ ? this.tokenizer(this.construct_prompts(_), p) : {};
           return {
             ...d,
             ...a
@@ -15978,14 +15978,14 @@ var Jf = {
         constructor(c) {
           super(c);
           const {
-            fft_length: m,
+            fft_length: _,
             feature_size: p,
             min_frequency: d,
             max_frequency: a,
             sampling_rate: y,
             frame_length: T
           } = this.config, A = (0, h.mel_filter_bank)(
-            Math.floor(1 + m / 2),
+            Math.floor(1 + _ / 2),
             // num_frequency_bins
             p,
             // num_mel_filters
@@ -16010,7 +16010,7 @@ var Jf = {
          * @param {number} max_length The maximum number of frames to return.
          * @returns {Promise<Tensor>} An object containing the log-Mel spectrogram data as a Float32Array and its dimensions as an array of numbers.
          */
-        async _extract_fbank_features(c, m) {
+        async _extract_fbank_features(c, _) {
           return (0, h.spectrogram)(
             c,
             this.window,
@@ -16046,12 +16046,12 @@ var Jf = {
          * @returns {Promise<{ input_features: Tensor, input_features_mask: Tensor }>} A Promise resolving to an object containing the extracted input features and attention masks as Tensors.
          */
         async _call(c, {
-          max_length: m = 48e4,
+          max_length: _ = 48e4,
           truncation: p = !0,
           padding: d = !0,
           pad_to_multiple_of: a = 128
         } = {}) {
-          if ((0, r.validate_audio_inputs)(c, "Gemma3nAudioFeatureExtractor"), p && c.length > m && (c = c.slice(0, m)), d && c.length % a !== 0) {
+          if ((0, r.validate_audio_inputs)(c, "Gemma3nAudioFeatureExtractor"), p && c.length > _ && (c = c.slice(0, _)), d && c.length % a !== 0) {
             const A = a - c.length % a, K = new Float64Array(c.length + A);
             K.set(c), this.config.padding_value !== 0 && K.fill(this.config.padding_value, c.length), c = K;
           }
@@ -16105,8 +16105,8 @@ var Jf = {
         static tokenizer_class = w.AutoTokenizer;
         static uses_processor_config = !0;
         static uses_chat_template_file = !0;
-        constructor(m, p, d) {
-          super(m, p, d), this.audio_seq_length = this.config.audio_seq_length, this.image_seq_length = this.config.image_seq_length;
+        constructor(_, p, d) {
+          super(_, p, d), this.audio_seq_length = this.config.audio_seq_length, this.image_seq_length = this.config.image_seq_length;
           const {
             // Audio tokens
             audio_token_id: a,
@@ -16140,13 +16140,13 @@ ${v}${P}${L}
          * @param {RawAudio|RawAudio[]|RawAudio[][]} audio
          * @returns {Promise<any>}
          */
-        async _call(m, p = null, d = null, a = {}) {
-          typeof m == "string" && (m = [m]);
+        async _call(_, p = null, d = null, a = {}) {
+          typeof _ == "string" && (_ = [_]);
           let y;
-          d && (y = await this.feature_extractor(d, a), m = m.map((K) => K.replaceAll(this.audio_token, this.full_audio_sequence)));
+          d && (y = await this.feature_extractor(d, a), _ = _.map((K) => K.replaceAll(this.audio_token, this.full_audio_sequence)));
           let T;
-          return p && (T = await this.image_processor(p, a), m = m.map((K) => K.replaceAll(this.image_token, this.full_image_sequence))), {
-            ...this.tokenizer(m, a),
+          return p && (T = await this.image_processor(p, a), _ = _.map((K) => K.replaceAll(this.image_token, this.full_image_sequence))), {
+            ...this.tokenizer(_, a),
             ...T,
             ...y
           };
@@ -16207,7 +16207,7 @@ ${v}${P}${L}
          * @returns {Promise<GroundingDinoFeatureExtractorResult>} An object containing the concatenated pixel values of the preprocessed images.
          */
         async _call(u) {
-          const c = await super._call(u), m = c.pixel_values.dims, p = (0, n.ones)([m[0], m[2], m[3]]);
+          const c = await super._call(u), _ = c.pixel_values.dims, p = (0, n.ones)([_[0], _[2], _[3]]);
           return { ...c, pixel_mask: p };
         }
       }
@@ -16241,8 +16241,8 @@ ${v}${P}${L}
         /*! ../../base/image_processors_utils.js */
         "./src/base/image_processors_utils.js"
       );
-      function u(m, p) {
-        const a = m.dims.at(-1) - 1, y = m.tolist();
+      function u(_, p) {
+        const a = _.dims.at(-1) - 1, y = _.tolist();
         y.fill(!1, 0, 1), y.fill(!1, a);
         const T = p.tolist();
         return y.map((A, K) => A ? K : null).filter((A) => A !== null).map((A) => T[A]);
@@ -16332,14 +16332,14 @@ ${v}${P}${L}
          * it will be split into patches of this size, and the original image will be concatenated with the patches, resized to max_size.
          */
         get_resize_for_vision_encoder(u, c) {
-          let [m, p] = u.dims.slice(-2);
-          const d = p / m;
-          return p >= m ? (p = Math.ceil(p / c) * c, m = Math.floor(p / d), m = Math.ceil(m / c) * c) : (m = Math.ceil(m / c) * c, p = Math.floor(m * d), p = Math.ceil(p / c) * c), { height: m, width: p };
+          let [_, p] = u.dims.slice(-2);
+          const d = p / _;
+          return p >= _ ? (p = Math.ceil(p / c) * c, _ = Math.floor(p / d), _ = Math.ceil(_ / c) * c) : (_ = Math.ceil(_ / c) * c, p = Math.floor(_ * d), p = Math.ceil(p / c) * c), { height: _, width: p };
         }
         /** @param {RawImage|RawImage[]|RawImage[][]} images */
         async _call(u, {
           do_image_splitting: c = null,
-          return_row_col_info: m = !1
+          return_row_col_info: _ = !1
         } = {}) {
           let p;
           if (!Array.isArray(u))
@@ -16402,14 +16402,14 @@ ${v}${P}${L}
             pixel_attention_mask: M,
             original_sizes: T,
             reshaped_input_sizes: A,
-            ...m ? { rows: a, cols: y } : {}
+            ..._ ? { rows: a, cols: y } : {}
           };
         }
         async split_image(u, { longest_edge: c }) {
-          const m = c, p = c, d = [], [a, y] = u.dims.slice(-2);
+          const _ = c, p = c, d = [], [a, y] = u.dims.slice(-2);
           let T = 0, A = 0;
-          if (a > m || y > p) {
-            T = Math.ceil(a / m), A = Math.ceil(y / p);
+          if (a > _ || y > p) {
+            T = Math.ceil(a / _), A = Math.ceil(y / p);
             const K = Math.ceil(a / T), v = Math.ceil(y / A);
             for (let b = 0; b < T; ++b)
               for (let P = 0; P < A; ++P) {
@@ -16418,7 +16418,7 @@ ${v}${P}${L}
                 const D = [g, M], $ = [j, E], B = await (0, n.slice)(u, D, $, [2, 3]);
                 d.push(B);
               }
-            const x = m, L = p;
+            const x = _, L = p;
             (a !== x || y !== L) && (u = await (0, n.interpolate_4d)(u, {
               size: [x, L]
             }));
@@ -16475,7 +16475,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       function c(d, a, y, T) {
         return `${a}${T}` + y.repeat(d) + `${a}`;
       }
-      function m(d, a, y, T, A, K) {
+      function _(d, a, y, T, A, K) {
         return d === 0 && a === 0 ? c(
           y,
           T,
@@ -16512,7 +16512,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             const g = a[M], E = K[M], j = v[M];
             L.push((0, w.count)(g, this.image_token));
             const D = E.map(
-              (N, J) => m(
+              (N, J) => _(
                 N,
                 j[J],
                 x,
@@ -16607,12 +16607,12 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         DetrFeatureExtractor: () => (
           /* reexport safe */
-          m.DetrFeatureExtractor
+          _.DetrFeatureExtractor
         ),
         /* harmony export */
         DetrImageProcessor: () => (
           /* reexport safe */
-          m.DetrImageProcessor
+          _.DetrImageProcessor
         ),
         /* harmony export */
         DonutFeatureExtractor: () => (
@@ -16859,7 +16859,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       ), c = e(
         /*! ./deit/image_processing_deit.js */
         "./src/models/deit/image_processing_deit.js"
-      ), m = e(
+      ), _ = e(
         /*! ./detr/image_processing_detr.js */
         "./src/models/detr/image_processing_detr.js"
       ), p = e(
@@ -17003,11 +17003,11 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             ...w
           }), this.constant_values = this.config.background_color.map((u) => u * this.rescale_factor);
         }
-        pad_image(w, u, c, m) {
+        pad_image(w, u, c, _) {
           return super.pad_image(w, u, c, {
             constant_values: this.constant_values,
             center: !0,
-            ...m
+            ..._
           });
         }
       }
@@ -17024,7 +17024,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         VLChatProcessor: () => (
           /* binding */
-          m
+          _
         )
         /* harmony export */
       });
@@ -17047,7 +17047,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /*! ../../utils/image.js */
         "./src/utils/image.js"
       );
-      class m extends r.Processor {
+      class _ extends r.Processor {
         static image_processor_class = n.AutoImageProcessor;
         static tokenizer_class = h.AutoTokenizer;
         static uses_processor_config = !0;
@@ -17158,7 +17158,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       );
       class n extends r.ImageProcessor {
         constructor(w) {
-          const { resize_mode: u, fill_color: c, interpolation: m, size: p, ...d } = w, a = u === "squash" ? { width: p, height: p } : u === "shortest" ? { shortest_edge: p } : { longest_edge: p }, y = m === "bicubic" ? 3 : 2;
+          const { resize_mode: u, fill_color: c, interpolation: _, size: p, ...d } = w, a = u === "squash" ? { width: p, height: p } : u === "shortest" ? { shortest_edge: p } : { longest_edge: p }, y = _ === "bicubic" ? 3 : 2;
           super({
             ...d,
             size: a,
@@ -17199,10 +17199,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       class w extends r.Processor {
         static tokenizer_class = h.AutoTokenizer;
         static image_processor_class = n.AutoImageProcessor;
-        async _call(c = null, m = null, p = {}) {
-          if (!c && !m)
+        async _call(c = null, _ = null, p = {}) {
+          if (!c && !_)
             throw new Error("Either text or images must be provided");
-          const d = c ? this.tokenizer(c, p) : {}, a = m ? await this.image_processor(m, p) : {};
+          const d = c ? this.tokenizer(c, p) : {}, a = _ ? await this.image_processor(_, p) : {};
           return {
             ...d,
             ...a
@@ -17244,17 +17244,17 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @typedef {import('../../utils/image.js').RawImage} RawImage
          */
         // `images` is required, `text` is optional
-        async _call(c, m = null, p = {}) {
+        async _call(c, _ = null, p = {}) {
           const d = await this.image_processor(c, p);
-          if (m) {
+          if (_) {
             const [y, T] = d.pixel_values.dims.slice(-2), { image_token: A, patch_size: K, num_additional_image_tokens: v } = this.config, x = Math.floor(
               y / K
             ) * Math.floor(T / K) + v;
-            m = structuredClone(m), Array.isArray(m) || (m = [m]);
-            for (let L = 0; L < m.length; ++L)
-              m[L] = m[L].replace(A, A.repeat(x));
+            _ = structuredClone(_), Array.isArray(_) || (_ = [_]);
+            for (let L = 0; L < _.length; ++L)
+              _[L] = _[L].replace(A, A.repeat(x));
           }
-          const a = m ? this.tokenizer(m, p) : {};
+          const a = _ ? this.tokenizer(_, p) : {};
           return {
             ...d,
             ...a
@@ -17860,8 +17860,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         "./src/tokenizers.js"
       );
       const w = "<image>";
-      function u(m, p, d, a, y) {
-        return `${a.repeat(d * y)}${p}${m}
+      function u(_, p, d, a, y) {
+        return `${a.repeat(d * y)}${p}${_}
 `;
       }
       class c extends r.Processor {
@@ -17931,8 +17931,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       );
       const w = 1e-5;
       class u extends r.FeatureExtractor {
-        constructor(m) {
-          super(m), this.config.mel_filters ??= (0, h.mel_filter_bank)(
+        constructor(_) {
+          super(_), this.config.mel_filters ??= (0, h.mel_filter_bank)(
             Math.floor(1 + this.config.n_fft / 2),
             // num_frequency_bins
             this.config.feature_size,
@@ -17960,13 +17960,13 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {Float32Array|Float64Array} waveform The audio waveform to process.
          * @returns {Promise<Tensor>} An object containing the log-Mel spectrogram data as a Float32Array and its dimensions as an array of numbers.
          */
-        async _extract_fbank_features(m) {
+        async _extract_fbank_features(_) {
           const p = this.config.preemphasis;
-          m = new Float64Array(m);
-          for (let a = m.length - 1; a >= 1; --a)
-            m[a] -= p * m[a - 1];
+          _ = new Float64Array(_);
+          for (let a = _.length - 1; a >= 1; --a)
+            _[a] -= p * _[a - 1];
           return await (0, h.spectrogram)(
-            m,
+            _,
             this.window,
             // window
             this.window.length,
@@ -17992,10 +17992,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {Float32Array|Float64Array} audio The audio data as a Float32Array/Float64Array.
          * @returns {Promise<{ input_features: Tensor; attention_mask: Tensor; }>} A Promise resolving to an object containing the extracted input features as a Tensor.
          */
-        async _call(m) {
-          (0, r.validate_audio_inputs)(m, "ParakeetFeatureExtractor");
-          const p = await this._extract_fbank_features(m), d = Math.floor(
-            (m.length + Math.floor(this.config.n_fft / 2) * 2 - this.config.n_fft) / this.config.hop_length
+        async _call(_) {
+          (0, r.validate_audio_inputs)(_, "ParakeetFeatureExtractor");
+          const p = await this._extract_fbank_features(_), d = Math.floor(
+            (_.length + Math.floor(this.config.n_fft / 2) * 2 - this.config.n_fft) / this.config.hop_length
           ), a = (
             /** @type {Float32Array} */
             p.data
@@ -18048,7 +18048,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /*! ../../utils/tensor.js */
         "./src/utils/tensor.js"
       );
-      const h = 336, w = [2, 3], { ceil: u, floor: c, sqrt: m } = Math;
+      const h = 336, w = [2, 3], { ceil: u, floor: c, sqrt: _ } = Math;
       class p extends r.ImageProcessor {
         constructor(a) {
           super({
@@ -18063,7 +18063,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         }
         calc_num_image_tokens_from_image_size(a, y) {
           const { num_img_tokens: T } = this.config;
-          return c((c(y / h) * c(a / h) + 1) * T + 1 + (c(y / h) + 1) * m(T));
+          return c((c(y / h) * c(a / h) + 1) * T + 1 + (c(y / h) + 1) * _(T));
         }
         /** @type {ImageProcessor['get_resize_output_image_size']} */
         get_resize_output_image_size(a, y) {
@@ -18087,7 +18087,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         async _call(a, {
           num_crops: y = null
         } = {}) {
-          if (this._num_crops = y ??= this.config.num_crops, y < 4 || m(y) % 1 !== 0)
+          if (this._num_crops = y ??= this.config.num_crops, y < 4 || _(y) % 1 !== 0)
             throw new Error("num_crops must be a square number >= 4");
           Array.isArray(a) || (a = [a]);
           const T = a.length, A = await Promise.all(a.map((g) => this.preprocess(g))), K = A.map((g) => g.original_size), v = A.map((g) => g.reshaped_input_size), x = [];
@@ -18098,7 +18098,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
               mode: "bicubic"
             });
             if (y > 0) {
-              const $ = [], B = m(y), N = c(j / B), J = c(E / B);
+              const $ = [], B = _(y), N = c(j / B), J = c(E / B);
               for (let ee = 0; ee < B; ++ee)
                 for (let q = 0; q < B; ++q) {
                   let Z, he, de, ye;
@@ -18214,9 +18214,9 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           const { longest_edge: c } = u;
           if (c === void 0)
             throw new Error("size must contain 'longest_edge'");
-          const [m, p] = w.size, d = Math.max(m, p) / c;
-          let a = m, y = p;
-          d > 1 && (a = Math.floor(m / d), y = Math.floor(p / d));
+          const [_, p] = w.size, d = Math.max(_, p) / c;
+          let a = _, y = p;
+          d > 1 && (a = Math.floor(_ / d), y = Math.floor(p / d));
           const { patch_size: T, spatial_merge_size: A } = this.config;
           if (!A)
             throw new Error("config must contain 'spatial_merge_size'");
@@ -18259,17 +18259,17 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @typedef {import('../../utils/image.js').RawImage} RawImage
          */
         // `images` is required, `text` is optional
-        async _call(c, m = null, p = {}) {
+        async _call(c, _ = null, p = {}) {
           const d = await this.image_processor(c, p);
-          if (m) {
+          if (_) {
             const [y, T] = d.pixel_values.dims.slice(-2), { image_token: A, image_break_token: K, image_end_token: v, patch_size: x, spatial_merge_size: L } = this.config, b = x * L, P = Math.floor(y / b), M = Math.floor(T / b);
-            m = structuredClone(m), Array.isArray(m) || (m = [m]);
-            for (let g = 0; g < m.length; ++g) {
+            _ = structuredClone(_), Array.isArray(_) || (_ = [_]);
+            for (let g = 0; g < _.length; ++g) {
               const E = A.repeat(M), j = E + K, D = E + v, $ = j.repeat(P - 1) + D;
-              m[g] = m[g].replace(A, $);
+              _[g] = _[g].replace(A, $);
             }
           }
-          const a = m ? this.tokenizer(m, p) : {};
+          const a = _ ? this.tokenizer(_, p) : {};
           return {
             ...d,
             ...a
@@ -18314,7 +18314,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         LlavaProcessor: () => (
           /* reexport safe */
-          m.LlavaProcessor
+          _.LlavaProcessor
         ),
         /* harmony export */
         MgpstrProcessor: () => (
@@ -18431,7 +18431,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       ), c = e(
         /*! ./jina_clip/processing_jina_clip.js */
         "./src/models/jina_clip/processing_jina_clip.js"
-      ), m = e(
+      ), _ = e(
         /*! ./llava/processing_llava.js */
         "./src/models/llava/processing_llava.js"
       ), p = e(
@@ -18544,7 +18544,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          */
         async _call(c) {
           (0, r.validate_audio_inputs)(c, "PyAnnoteFeatureExtractor"), c instanceof Float64Array && (c = new Float32Array(c));
-          const m = [
+          const _ = [
             1,
             /* batch_size */
             1,
@@ -18553,7 +18553,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             /* num_samples */
           ];
           return {
-            input_values: new n.Tensor("float32", c, m)
+            input_values: new n.Tensor("float32", c, _)
           };
         }
         /**
@@ -18570,8 +18570,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {number} num_samples Number of samples in the input audio.
          * @returns {Array<Array<{ id: number, start: number, end: number, confidence: number }>>} The post-processed speaker diarization results.
          */
-        post_process_speaker_diarization(c, m) {
-          const p = m / this.samples_to_frames(m) / this.config.sampling_rate, d = [];
+        post_process_speaker_diarization(c, _) {
+          const p = _ / this.samples_to_frames(_) / this.config.sampling_rate, d = [];
           for (const a of c.tolist()) {
             const y = [];
             let T = -1;
@@ -18664,8 +18664,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       );
       class h extends r.ImageProcessor {
         async _call(u, ...c) {
-          const { pixel_values: m, original_sizes: p, reshaped_input_sizes: d } = await super._call(u, ...c);
-          let a = m;
+          const { pixel_values: _, original_sizes: p, reshaped_input_sizes: d } = await super._call(u, ...c);
+          let a = _;
           const { temporal_patch_size: y, merge_size: T, patch_size: A } = this.config;
           a.dims[0] === 1 && (a = (0, n.cat)(Array.from({ length: y }, () => a), 0));
           const K = a.dims[0] / y, v = a.dims[1], x = Math.floor(a.dims[2] / A), L = Math.floor(a.dims[3] / A), b = a.view(
@@ -18731,10 +18731,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param  {...any} args 
          * @returns {Promise<any>}
          */
-        async _call(c, m = null, ...p) {
+        async _call(c, _ = null, ...p) {
           Array.isArray(c) || (c = [c]);
           let d, a;
-          if (m && (d = await this.image_processor(m), a = d.image_grid_thw), a) {
+          if (_ && (d = await this.image_processor(_), a = d.image_grid_thw), a) {
             let T = this.image_processor.config.merge_size ** 2, A = 0;
             const K = a.tolist();
             c = c.map((v) => {
@@ -18814,7 +18814,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {import("../../base/image_processors_utils.js").HeightWidth[]} reshaped_input_sizes 
          * @returns {Tensor}
          */
-        reshape_input_points(c, m, p, d = !1) {
+        reshape_input_points(c, _, p, d = !1) {
           c = structuredClone(c);
           let a = (0, n.calculateDimensions)(c);
           if (a.length === 3)
@@ -18822,7 +18822,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           else if (a.length !== 4)
             throw Error("The input_points must be a 4D tensor of shape `batch_size`, `point_batch_size`, `nb_points_per_image`, `2`.");
           for (let y = 0; y < c.length; ++y) {
-            const [T, A] = m[y], [K, v] = p[y], x = [
+            const [T, A] = _[y], [K, v] = p[y], x = [
               v / A,
               K / T
             ];
@@ -18843,13 +18843,13 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {Tensor} input_points 
          * @returns {Tensor}
          */
-        add_input_labels(c, m) {
+        add_input_labels(c, _) {
           let p = (0, n.calculateDimensions)(c);
           if (p.length === 2)
             p = [1, ...p], c = [c];
           else if (p.length !== 3)
             throw Error("The input_points must be a 4D tensor of shape `batch_size`, `point_batch_size`, `nb_points_per_image`, `2`.");
-          if (p.some((d, a) => d !== m.dims[a]))
+          if (p.some((d, a) => d !== _.dims[a]))
             throw Error(`The first ${p.length} dimensions of 'input_points' and 'input_labels' must be the same.`);
           return new h.Tensor(
             "int64",
@@ -18878,13 +18878,13 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Promise<SamImageProcessorResult>}
          */
         async _call(c, {
-          input_points: m = null,
+          input_points: _ = null,
           input_labels: p = null,
           input_boxes: d = null
         } = {}) {
           const a = await super._call(c);
-          if (m && (a.input_points = this.reshape_input_points(
-            m,
+          if (_ && (a.input_points = this.reshape_input_points(
+            _,
             a.original_sizes,
             a.reshaped_input_sizes
           )), p) {
@@ -18912,7 +18912,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {number} [options.pad_size.width] The width the images were padded to.
          * @returns {Promise<Tensor[]>} Batched masks in batch_size, num_channels, height, width) format, where (height, width) is given by original_size.
          */
-        async post_process_masks(c, m, p, {
+        async post_process_masks(c, _, p, {
           mask_threshold: d = 0,
           binarize: a = !0,
           pad_size: y = null
@@ -18920,8 +18920,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           const T = [];
           y = y ?? this.pad_size ?? this.size;
           const A = [y.height, y.width];
-          for (let K = 0; K < m.length; ++K) {
-            const v = m[K], x = p[K];
+          for (let K = 0; K < _.length; ++K) {
+            const v = _[K], x = p[K];
             let L = await (0, h.interpolate_4d)(
               c[K],
               { mode: "bilinear", size: A }
@@ -18957,7 +18957,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * scaled down by crop_n_points_downscale_factor**n.
          * @returns {Object} An object containing the crop boxes, number of points per crop, cropped images, and input labels.
          */
-        generate_crop_boxes(c, m, {
+        generate_crop_boxes(c, _, {
           crop_n_layers: p = 0,
           overlap_ratio: d = 512 / 1500,
           points_per_crop: a = 32,
@@ -19103,16 +19103,16 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       class w extends r.FeatureExtractor {
         constructor(c) {
           super(c);
-          const m = this.config.sampling_rate, p = (0, h.mel_filter_bank)(
+          const _ = this.config.sampling_rate, p = (0, h.mel_filter_bank)(
             257,
             // num_frequency_bins
             this.config.num_mel_bins,
             // num_mel_filters
             20,
             // min_frequency
-            Math.floor(m / 2),
+            Math.floor(_ / 2),
             // max_frequency
-            m,
+            _,
             // sampling_rate
             null,
             // norm
@@ -19131,7 +19131,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {number} max_length The maximum number of frames to return.
          * @returns {Promise<Tensor>} An object containing the log-Mel spectrogram data as a Float32Array and its dimensions as an array of numbers.
          */
-        async _extract_fbank_features(c, m) {
+        async _extract_fbank_features(c, _) {
           return c = c.map((p) => p * 32768), (0, h.spectrogram)(
             c,
             this.window,
@@ -19150,7 +19150,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
               mel_floor: 1192092955078125e-22,
               remove_dc_offset: !0,
               // Custom
-              max_num_frames: m,
+              max_num_frames: _,
               transpose: !0
             }
           );
@@ -19166,7 +19166,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Promise<{ input_features: Tensor, attention_mask?: Tensor }>} A Promise resolving to an object containing the extracted input features and attention masks as Tensors.
          */
         async _call(c, {
-          padding: m = !0,
+          padding: _ = !0,
           pad_to_multiple_of: p = 2,
           do_normalize_per_mel_bins: d = !0,
           return_attention_mask: a = !0
@@ -19192,7 +19192,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             }
           }
           let T;
-          if (m) {
+          if (_) {
             const [P, M] = y.dims, g = (
               /** @type {Float32Array} */
               y.data
@@ -19443,7 +19443,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         "./src/base/image_processors_utils.js"
       );
       class n extends r.ImageProcessor {
-        pad_image(w, u, c, m = {}) {
+        pad_image(w, u, c, _ = {}) {
           const [p, d, a] = u;
           return super.pad_image(w, u, {
             // NOTE: For Swin2SR models, the original python implementation adds padding even when the image's width/height is already
@@ -19455,7 +19455,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             mode: "symmetric",
             center: !1,
             constant_values: -1,
-            ...m
+            ..._
           });
         }
       }
@@ -19494,12 +19494,12 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {string} text The text input to process.
          * @param {Float32Array} audio The audio input to process.
          */
-        async _call(c, m = null, p = {}) {
+        async _call(c, _ = null, p = {}) {
           if (Array.isArray(c))
             throw new Error("Batched inputs are not supported yet.");
           let d = {};
-          if (m) {
-            const y = m.length, { input_features: T } = await this.feature_extractor(m, {
+          if (_) {
+            const y = _.length, { input_features: T } = await this.feature_extractor(_, {
               ...p,
               max_length: y
             }), A = Math.round(y / this.config.encoder_ds_factor + 1e-4), K = 1 + Math.ceil(A / this.config.stack_factor);
@@ -19582,20 +19582,20 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          */
         async _call(u, c) {
           Array.isArray(u) || (u = [u]), Array.isArray(c) || (c = [c]);
-          const m = await Promise.all(u.map((a) => this.preprocess(a))), p = await Promise.all(c.map((a) => this.preprocess(a, {
+          const _ = await Promise.all(u.map((a) => this.preprocess(a))), p = await Promise.all(c.map((a) => this.preprocess(a, {
             do_normalize: !1,
             do_convert_rgb: !1,
             do_convert_grayscale: !0
           })));
           return {
-            pixel_values: (0, n.stack)(m.map(
+            pixel_values: (0, n.stack)(_.map(
               // Concatenate images and trimaps
               (a, y) => (0, n.cat)([a.pixel_values, p[y].pixel_values], 0)
             ), 0),
             // Original sizes of images
-            original_sizes: m.map((a) => a.original_size),
+            original_sizes: _.map((a) => a.original_size),
             // Reshaped sizes of images, before padding or cropping
-            reshaped_input_sizes: m.map((a) => a.reshaped_input_size)
+            reshaped_input_sizes: _.map((a) => a.reshaped_input_size)
           };
         }
       }
@@ -19641,9 +19641,9 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           // kernel_size = 11,
           // target_sizes = null,
         } = {}) {
-          const m = w.tolist(), [p, d, a, y] = w.dims, T = [];
+          const _ = w.tolist(), [p, d, a, y] = w.dims, T = [];
           for (let A = 0; A < p; ++A) {
-            const K = m[A], v = u[A], x = [];
+            const K = _[A], v = u[A], x = [];
             for (let L = 0; L < v.length; ++L) {
               const b = v[L], P = [], M = [], g = [], E = b.at(-2) / y, j = b.at(-1) / a;
               for (let D = 0; D < K.length; ++D) {
@@ -19705,7 +19705,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /*! ../../utils/tensor.js */
         "./src/utils/tensor.js"
       );
-      const u = "[AUDIO]", c = "[BEGIN_AUDIO]", m = 375;
+      const u = "[AUDIO]", c = "[BEGIN_AUDIO]", _ = 375;
       function p(a, y) {
         const T = [];
         for (let A = 0; A < a.length; A += y)
@@ -19739,7 +19739,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             for (let D = 0; D < M.length; ++D) {
               j += c;
               for (let $ = 0; $ < M[D]; ++$)
-                j += u.repeat(m);
+                j += u.repeat(_);
               j += x[D + 1];
             }
             y = j;
@@ -19783,8 +19783,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Float32Array} 
          */
         _zero_mean_unit_var_norm(u) {
-          const m = u.reduce((d, a) => d + a, 0) / u.length, p = u.reduce((d, a) => d + (a - m) ** 2, 0) / u.length;
-          return u.map((d) => (d - m) / Math.sqrt(p + 1e-7));
+          const _ = u.reduce((d, a) => d + a, 0) / u.length, p = u.reduce((d, a) => d + (a - _) ** 2, 0) / u.length;
+          return u.map((d) => (d - _) / Math.sqrt(p + 1e-7));
         }
         /**
          * Asynchronously extracts features from a given audio using the provided configuration.
@@ -19795,10 +19795,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           (0, r.validate_audio_inputs)(u, "Wav2Vec2FeatureExtractor"), u instanceof Float64Array && (u = new Float32Array(u));
           let c = u;
           this.config.do_normalize && (c = this._zero_mean_unit_var_norm(c));
-          const m = [1, c.length];
+          const _ = [1, c.length];
           return {
-            input_values: new n.Tensor("float32", c, m),
-            attention_mask: new n.Tensor("int64", new BigInt64Array(c.length).fill(1n), m)
+            input_values: new n.Tensor("float32", c, _),
+            attention_mask: new n.Tensor("int64", new BigInt64Array(c.length).fill(1n), _)
           };
         }
       }
@@ -19912,7 +19912,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       class h extends r.FeatureExtractor {
         constructor(u) {
           super(u);
-          const c = this.config.sampling_rate, m = (0, n.mel_filter_bank)(
+          const c = this.config.sampling_rate, _ = (0, n.mel_filter_bank)(
             257,
             // num_frequency_bins
             this.config.num_mel_bins,
@@ -19930,7 +19930,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             !0
             // triangularize_in_mel_space
           );
-          this.mel_filters = m, this.window = (0, n.window_function)(400, "hamming", {
+          this.mel_filters = _, this.window = (0, n.window_function)(400, "hamming", {
             periodic: !1
           }), this.min_num_frames = this.config.min_num_frames;
         }
@@ -19972,7 +19972,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           (0, r.validate_audio_inputs)(u, "WeSpeakerFeatureExtractor");
           const c = (await this._extract_fbank_features(u)).unsqueeze_(0);
           if (this.config.fbank_centering_span === null) {
-            const m = (
+            const _ = (
               /** @type {Float32Array} */
               c.mean(1).data
             ), p = (
@@ -19984,7 +19984,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
               for (let v = 0; v < a; ++v) {
                 const x = A + v * y;
                 for (let L = 0; L < y; ++L)
-                  p[x + L] -= m[K + L];
+                  p[x + L] -= _[K + L];
               }
             }
           }
@@ -20138,8 +20138,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         u = u.toLowerCase();
         let c = h.get(u);
         if (c === void 0) {
-          const m = u.match(/^<\|([a-z]{2})\|>$/);
-          if (m && (u = m[1]), n.has(u))
+          const _ = u.match(/^<\|([a-z]{2})\|>$/);
+          if (_ && (u = _[1]), n.has(u))
             c = u;
           else {
             const d = u.length === 2 ? n.keys() : n.values();
@@ -20205,7 +20205,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Promise<Tensor>} An object containing the log-Mel spectrogram data as a Float32Array and its dimensions as an array of numbers.
          */
         async _extract_fbank_features(c) {
-          const m = await (0, n.spectrogram)(
+          const _ = await (0, n.spectrogram)(
             c,
             this.window,
             // window
@@ -20224,13 +20224,13 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
                 // 3000
               )
             }
-          ), p = m.data, d = (0, h.max)(
+          ), p = _.data, d = (0, h.max)(
             /** @type {Float32Array} */
             p
           )[0];
           for (let a = 0; a < p.length; ++a)
             p[a] = (Math.max(p[a], d - 8) + 4) / 4;
-          return m;
+          return _;
         }
         /**
          * Asynchronously extracts features from a given audio using the provided configuration.
@@ -20238,11 +20238,11 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Promise<{ input_features: Tensor }>} A Promise resolving to an object containing the extracted input features as a Tensor.
          */
         async _call(c, {
-          max_length: m = null
+          max_length: _ = null
         } = {}) {
           (0, r.validate_audio_inputs)(c, "WhisperFeatureExtractor");
           let p;
-          const d = m ?? this.config.n_samples;
+          const d = _ ?? this.config.n_samples;
           return c.length > d ? (c.length > this.config.n_samples && console.warn(
             "Attempting to extract features for audio longer than 30 seconds. If using a pipeline to extract transcript from a long audio clip, remember to specify `chunk_length_s` and/or `stride_length_s`."
           ), p = c.slice(0, d)) : (p = new Float32Array(d), p.set(c)), {
@@ -20439,7 +20439,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /*! ../utils/tensor.js */
         "./src/utils/tensor.js"
       );
-      const h = async (u, c, m) => {
+      const h = async (u, c, _) => {
         const p = await (0, r.createInferenceSession)(
           new Uint8Array(u),
           c
@@ -20448,9 +20448,9 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           /** @type {any} */
           (async (d) => {
             const a = (0, r.isONNXProxy)(), y = Object.fromEntries(Object.entries(d).map(([A, K]) => [A, (a ? K.clone() : K).ort_tensor])), T = await (0, r.runInferenceSession)(p, y);
-            return Array.isArray(m) ? m.map((A) => new n.Tensor(T[A])) : new n.Tensor(T[
+            return Array.isArray(_) ? _.map((A) => new n.Tensor(T[A])) : new n.Tensor(T[
               /** @type {string} */
-              m
+              _
             ]);
           })
         );
@@ -20692,7 +20692,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       ), c = e(
         /*! ./utils/maths.js */
         "./src/utils/maths.js"
-      ), m = e(
+      ), _ = e(
         /*! ./utils/audio.js */
         "./src/utils/audio.js"
       ), p = e(
@@ -20706,7 +20706,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         return Array.isArray(Te) || (Te = [Te]), await Promise.all(Te.map((z) => d.RawImage.read(z)));
       }
       async function y(Te, z) {
-        return Array.isArray(Te) || (Te = [Te]), await Promise.all(Te.map((C) => typeof C == "string" || C instanceof URL ? (0, m.read_audio)(C, z) : C instanceof Float64Array ? new Float32Array(C) : C));
+        return Array.isArray(Te) || (Te = [Te]), await Promise.all(Te.map((C) => typeof C == "string" || C instanceof URL ? (0, _.read_audio)(C, z) : C instanceof Float64Array ? new Float32Array(C) : C));
       }
       function T(Te, z) {
         z && (Te = Te.map((Me) => Me | 0));
@@ -21298,11 +21298,11 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
               const Ae = fe * ue, ve = fe * Me, Je = Ae - 2 * ve;
               let Ye = 0;
               for (; ; ) {
-                const wt = Ye + Ae, ut = We.subarray(Ye, wt), $t = await this.processor(ut), ss = Ye === 0, gt = wt >= We.length;
+                const wt = Ye + Ae, ut = We.subarray(Ye, wt), $t = await this.processor(ut), rs = Ye === 0, gt = wt >= We.length;
                 if (Le.push({
                   stride: [
                     ut.length,
-                    ss ? 0 : ve,
+                    rs ? 0 : ve,
                     gt ? 0 : ve
                   ],
                   input_features: $t.input_features,
@@ -21719,7 +21719,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             num_inference_steps: ne,
             speed: ue
           });
-          return new m.RawAudio(
+          return new _.RawAudio(
             ce.data,
             me
           );
@@ -21729,7 +21729,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             padding: !0,
             truncation: !0
           }), { waveform: ne } = await this.model(C), ue = this.model.config.sampling_rate;
-          return new m.RawAudio(
+          return new _.RawAudio(
             ne.data,
             ue
           );
@@ -21742,7 +21742,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           });
           C = await this._prepare_speaker_embeddings(C), C = C.view(1, -1);
           const { waveform: ue } = await this.model.generate_speech(ne, C, { vocoder: this.vocoder }), me = this.processor.feature_extractor.config.sampling_rate;
-          return new m.RawAudio(
+          return new _.RawAudio(
             ue.data,
             me
           );
@@ -22189,12 +22189,12 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         AlbertTokenizer: () => (
           /* binding */
-          Ks
+          Hs
         ),
         /* harmony export */
         AutoTokenizer: () => (
           /* binding */
-          Hr
+          Qr
         ),
         /* harmony export */
         BartTokenizer: () => (
@@ -22204,7 +22204,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         BertTokenizer: () => (
           /* binding */
-          $s
+          Ks
         ),
         /* harmony export */
         BlenderbotSmallTokenizer: () => (
@@ -22239,7 +22239,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         CodeLlamaTokenizer: () => (
           /* binding */
-          rs
+          os
         ),
         /* harmony export */
         CohereTokenizer: () => (
@@ -22259,7 +22259,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         DebertaV2Tokenizer: () => (
           /* binding */
-          Qs
+          Xs
         ),
         /* harmony export */
         DistilBertTokenizer: () => (
@@ -22274,7 +22274,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         EsmTokenizer: () => (
           /* binding */
-          as
+          ls
         ),
         /* harmony export */
         FalconTokenizer: () => (
@@ -22299,12 +22299,12 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         Grok1Tokenizer: () => (
           /* binding */
-          Js
+          Ys
         ),
         /* harmony export */
         HerbertTokenizer: () => (
           /* binding */
-          _
+          m
         ),
         /* harmony export */
         LlamaTokenizer: () => (
@@ -22339,12 +22339,12 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         MgpstrTokenizer: () => (
           /* binding */
-          qs
+          er
         ),
         /* harmony export */
         MobileBertTokenizer: () => (
           /* binding */
-          Hs
+          Qs
         ),
         /* harmony export */
         NllbTokenizer: () => (
@@ -22364,7 +22364,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         Qwen2Tokenizer: () => (
           /* binding */
-          Xs
+          Js
         ),
         /* harmony export */
         RoFormerTokenizer: () => (
@@ -22389,7 +22389,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         SqueezeBertTokenizer: () => (
           /* binding */
-          ms
+          ps
         ),
         /* harmony export */
         T5Tokenizer: () => (
@@ -22404,17 +22404,17 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         VitsTokenizer: () => (
           /* binding */
-          Zs
+          qs
         ),
         /* harmony export */
         Wav2Vec2CTCTokenizer: () => (
           /* binding */
-          os
+          ns
         ),
         /* harmony export */
         WhisperTokenizer: () => (
           /* binding */
-          Ys
+          Zs
         ),
         /* harmony export */
         XLMRobertaTokenizer: () => (
@@ -22451,7 +22451,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       ), c = e(
         /*! ./utils/data-structures.js */
         "./src/utils/data-structures.js"
-      ), m = e(
+      ), _ = e(
         /*! @huggingface/jinja */
         "./node_modules/@huggingface/jinja/dist/index.js"
       ), p = e(
@@ -23121,11 +23121,11 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             case "BertPreTokenizer":
               return new C(f);
             case "Sequence":
-              return new ns(f);
+              return new is(f);
             case "Whitespace":
-              return new mr(f);
-            case "WhitespaceSplit":
               return new hr(f);
+            case "WhitespaceSplit":
+              return new pr(f);
             case "Metaspace":
               return new $t(f);
             case "ByteLevel":
@@ -23137,7 +23137,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             case "Digits":
               return new Me(f);
             case "Replace":
-              return new pr(f);
+              return new fr(f);
             case "FixedLength":
               return new Lt(f);
             default:
@@ -23443,7 +23443,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             case "WordPiece":
               return new Ae(f);
             case "Metaspace":
-              return new ss(f);
+              return new rs(f);
             case "ByteLevel":
               return new ve(f);
             case "Replace":
@@ -23688,7 +23688,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           );
         }
       }
-      class ss extends Ee {
+      class rs extends Ee {
         /**
          * Constructs a new MetaspaceDecoder object.
          * @param {Object} config The configuration object for the MetaspaceDecoder.
@@ -23725,7 +23725,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return f = f.replace(/[\u0001-\u0008\u000B\u000E-\u001F\u007F\u008F\u009F]/gm, ""), f = f.replace(/[\u0009\u000A\u000C\u000D\u00A0\u1680\u2000-\u200F\u2028\u2029\u202F\u205F\u2581\u3000\uFEFF\uFFFD]/gm, " "), f.includes("～") ? f = f.split("～").map((G) => G.normalize("NFKC")).join("～") : f = f.normalize("NFKC"), f;
         }
       }
-      class ns extends z {
+      class is extends z {
         /**
          * Creates an instance of PreTokenizerSequence.
          * @param {Object} config The configuration object for the pre-tokenizer sequence.
@@ -23744,7 +23744,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return this.tokenizers.reduce((G, H) => H.pre_tokenize(G, I), [f]);
         }
       }
-      class mr extends z {
+      class hr extends z {
         /**
          * Creates an instance of WhitespacePreTokenizer.
          * @param {Object} config The configuration object for the pre-tokenizer.
@@ -23762,7 +23762,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return f.match(/\w+|[^\w\s]+/g) || [];
         }
       }
-      class hr extends z {
+      class pr extends z {
         /**
          * Creates an instance of WhitespaceSplit.
          * @param {Object} config The configuration object for the pre-tokenizer.
@@ -23780,7 +23780,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return P(f);
         }
       }
-      class pr extends z {
+      class fr extends z {
         /**
          * @param {Object} config The configuration options for the pre-tokenizer.
          * @param {Object} config.pattern The pattern used to split the text. Can be a string or a regex object.
@@ -23820,7 +23820,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return G;
         }
       }
-      const Zt = [
+      const qt = [
         "bos_token",
         "eos_token",
         "unk_token",
@@ -23836,7 +23836,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           se[H] = G === "right" ? (0, n.mergeArrays)(se[H], Be) : (0, n.mergeArrays)(Be, se[H]);
         }
       }
-      function fr(se, f) {
+      function gr(se, f) {
         for (const I of Object.keys(se))
           se[I].length = f;
       }
@@ -23971,7 +23971,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             "`max_length` is ignored when `padding: true` and there is no truncation strategy. To pad to max length, use `padding: 'max_length'`."
           ), we = this.model_max_length) : H === !1 && (console.warn("Truncation was not explicitly activated but `max_length` is provided a specific value, please use `truncation: true` to explicitly truncate examples to max length."), le = !0)), H === !0 && (we = Math.min((0, w.max)(Oe.map((at) => at.input_ids.length))[0], we ?? 1 / 0)), we = Math.min(we, this.model_max_length ?? 1 / 0), H || le)
             for (let at = 0; at < Oe.length; ++at)
-              Oe[at].input_ids.length !== we && (Oe[at].input_ids.length > we ? le && fr(Oe[at], we) : H && bs(
+              Oe[at].input_ids.length !== we && (Oe[at].input_ids.length > we ? le && gr(Oe[at], we) : H && bs(
                 Oe[at],
                 we,
                 (At) => At === "input_ids" ? this.pad_token_id : 0,
@@ -24265,13 +24265,13 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           if (H = this.get_chat_template({ chat_template: H, tools: I }), typeof H != "string")
             throw Error(`chat_template must be a string, but got ${typeof H}`);
           let zt = this._compiled_template_cache.get(H);
-          zt === void 0 && (zt = new m.Template(H), this._compiled_template_cache.set(H, zt));
+          zt === void 0 && (zt = new _.Template(H), this._compiled_template_cache.set(H, zt));
           const Dt = /* @__PURE__ */ Object.create(null);
-          for (const Vt of Zt) {
-            const ps = this.getToken(Vt);
-            ps && (Dt[Vt] = ps);
+          for (const Vt of qt) {
+            const gs = this.getToken(Vt);
+            gs && (Dt[Vt] = gs);
           }
-          const qt = zt.render({
+          const es = zt.render({
             messages: f,
             add_generation_prompt: le,
             tools: I,
@@ -24280,7 +24280,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             ...At
           });
           if (we) {
-            const Vt = this._call(qt, {
+            const Vt = this._call(es, {
               add_special_tokens: !1,
               padding: Be,
               truncation: Re,
@@ -24290,11 +24290,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             });
             return ct ? Vt : Vt.input_ids;
           }
-          return qt;
+          return es;
         }
-      }
-      class $s extends Ze {
-        return_token_type_ids = !0;
       }
       class Ks extends Ze {
         return_token_type_ids = !0;
@@ -24302,16 +24299,19 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       class Hs extends Ze {
         return_token_type_ids = !0;
       }
-      class ms extends Ze {
+      class Qs extends Ze {
+        return_token_type_ids = !0;
+      }
+      class ps extends Ze {
         return_token_type_ids = !0;
       }
       class it extends Ze {
         return_token_type_ids = !0;
       }
-      class Qs extends Ze {
+      class Xs extends Ze {
         return_token_type_ids = !0;
       }
-      class _ extends Ze {
+      class m extends Ze {
         return_token_type_ids = !0;
       }
       class R extends Ze {
@@ -24351,7 +24351,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Object} Object to be passed to the model.
          */
         _build_translation_inputs(f, I, G) {
-          return hs(this, f, I, G);
+          return fs(this, f, I, G);
         }
       }
       class Ve extends st {
@@ -24383,7 +24383,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return I.length > 1 && I[0] === Ht && this.special_tokens.includes(I[1]) && (I = I.slice(1)), I;
         }
       }
-      class rs extends Ze {
+      class os extends Ze {
       }
       class Qt extends Ze {
       }
@@ -24393,15 +24393,15 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       }
       class Ds extends Ze {
       }
-      class as extends Ze {
-      }
-      class Xs extends Ze {
-      }
-      class Is extends Ze {
+      class ls extends Ze {
       }
       class Js extends Ze {
       }
-      function hs(se, f, I, G) {
+      class Is extends Ze {
+      }
+      class Ys extends Ze {
+      }
+      function fs(se, f, I, G) {
         if (!("language_codes" in se) || !Array.isArray(se.language_codes))
           throw new Error("Tokenizer must have `language_codes` attribute set and it should be an array of language ids.");
         if (!("languageRegex" in se) || !(se.languageRegex instanceof RegExp))
@@ -24434,7 +24434,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Object} Object to be passed to the model.
          */
         _build_translation_inputs(f, I, G) {
-          return hs(this, f, I, G);
+          return fs(this, f, I, G);
         }
       }
       class vs extends Ze {
@@ -24449,10 +24449,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Object} Object to be passed to the model.
          */
         _build_translation_inputs(f, I, G) {
-          return hs(this, f, I, G);
+          return fs(this, f, I, G);
         }
       }
-      class Ys extends Ze {
+      class Zs extends Ze {
         get timestamp_begin() {
           return this.model.convert_tokens_to_ids(["<|notimestamps|>"])[0] + 1;
         }
@@ -24478,33 +24478,33 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           const Ne = [];
           let Oe = Re(), ct = 0;
           const at = this.timestamp_begin, zt = at + 1500;
-          let Dt = [], qt = [], Vt = !1, ps = null;
-          const er = new Set(this.all_special_ids);
+          let Dt = [], es = [], Vt = !1, gs = null;
+          const tr = new Set(this.all_special_ids);
           for (const xt of f) {
             const Kt = xt.tokens, Jt = Be ? xt.token_timestamps : null;
             let Cs = null, As = at;
             if ("stride" in xt) {
               const [Ut, kt, jt] = xt.stride;
-              if (ct -= kt, ps = Ut - jt, kt && (As = kt / H + at), jt)
+              if (ct -= kt, gs = Ut - jt, kt && (As = kt / H + at), jt)
                 for (let Ot = Kt.length - 1; Ot >= 0; --Ot) {
-                  const is = Number(Kt[Ot]);
-                  if (is >= at) {
-                    if (Cs !== null && (is - at) * H < ps)
+                  const cs = Number(Kt[Ot]);
+                  if (cs >= at) {
+                    if (Cs !== null && (cs - at) * H < gs)
                       break;
-                    Cs = is;
+                    Cs = cs;
                   }
                 }
             }
-            let es = [], Fs = [];
+            let ts = [], Fs = [];
             for (let Ut = 0; Ut < Kt.length; ++Ut) {
               const kt = Number(Kt[Ut]);
-              if (er.has(kt)) {
+              if (tr.has(kt)) {
                 const jt = this.decode([kt]), Ot = p.WHISPER_LANGUAGE_MAPPING.get(jt.slice(2, -2));
                 if (Ot !== void 0) {
                   if (we !== null && Ot !== we && !I) {
-                    Dt.push(es);
-                    const is = this.findLongestCommonSequence(Dt)[0], gr = this.decode(is);
-                    Oe.text = gr, Ne.push(Oe), Dt = [], es = [], Oe = Re();
+                    Dt.push(ts);
+                    const cs = this.findLongestCommonSequence(Dt)[0], Mr = this.decode(cs);
+                    Oe.text = Mr, Ne.push(Oe), Dt = [], ts = [], Oe = Re();
                   }
                   we = Oe.language = Ot;
                 }
@@ -24517,23 +24517,23 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
                 else if (Oe.timestamp[0] === null)
                   Oe.timestamp[0] = Ot;
                 else if (Ot !== Oe.timestamp[0]) {
-                  Oe.timestamp[1] = Ot, Dt.push(es), Be && qt.push(Fs);
-                  const [is, gr] = this.findLongestCommonSequence(
+                  Oe.timestamp[1] = Ot, Dt.push(ts), Be && es.push(Fs);
+                  const [cs, Mr] = this.findLongestCommonSequence(
                     Dt,
-                    qt
-                  ), Ns = this.decode(is);
+                    es
+                  ), Ns = this.decode(cs);
                   Oe.text = Ns, Be && (Oe.words = this.collateWordTimestamps(
-                    is,
-                    gr,
+                    cs,
+                    Mr,
                     we
-                  )), Ne.push(Oe), Dt = [], es = [], qt = [], Fs = [], Oe = Re();
+                  )), Ne.push(Oe), Dt = [], ts = [], es = [], Fs = [], Oe = Re();
                 }
-              } else if (es.push(kt), Be) {
+              } else if (ts.push(kt), Be) {
                 let jt = (0, w.round)(Jt[Ut] + ct, 2), Ot;
                 if (Ut + 1 < Jt.length) {
                   Ot = (0, w.round)(Jt[Ut + 1] + ct, 2);
-                  const is = this.decode([kt]);
-                  g.test(is) && (Ot = (0, w.round)(Math.min(jt + H, Ot), 2));
+                  const cs = this.decode([kt]);
+                  g.test(cs) && (Ot = (0, w.round)(Math.min(jt + H, Ot), 2));
                 } else
                   Ot = null;
                 Fs.push([jt, Ot]);
@@ -24543,14 +24543,14 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
               const [Ut, kt, jt] = xt.stride;
               ct += Ut - jt;
             }
-            es.length > 0 ? (Dt.push(es), Be && qt.push(Fs)) : Dt.every((Ut) => Ut.length === 0) && (Oe = Re(), Dt = [], es = [], qt = [], Fs = []);
+            ts.length > 0 ? (Dt.push(ts), Be && es.push(Fs)) : Dt.every((Ut) => Ut.length === 0) && (Oe = Re(), Dt = [], ts = [], es = [], Fs = []);
           }
           if (Dt.length > 0) {
             if (le && I)
               throw new Error(
                 "Whisper did not predict an ending timestamp, which can happen if audio is cut off in the middle of a word. Also make sure WhisperTimeStampLogitsProcessor was used during generation."
               );
-            const [xt, Kt] = this.findLongestCommonSequence(Dt, qt), Jt = this.decode(xt);
+            const [xt, Kt] = this.findLongestCommonSequence(Dt, es), Jt = this.decode(xt);
             Oe.text = Jt, Be && (Oe.words = this.collateWordTimestamps(
               xt,
               Kt,
@@ -24594,13 +24594,13 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
               const Rs = Math.max(0, H - Xt), xt = Math.min(H, H + At - Xt), Kt = G.slice(Rs, xt), Jt = Math.max(0, Xt - H), Cs = Math.min(At, Xt), As = Oe.slice(Jt, Cs);
               if (Kt.length !== As.length)
                 throw new Error("There is a bug within whisper `decode_asr` function, please report it. Dropping to prevent bad inference.");
-              let es;
-              we ? es = Kt.filter((kt, jt) => kt === As[jt] && Re[Rs + jt] <= I[Ne][Jt + jt]).length : es = Kt.filter((kt, jt) => kt === As[jt]).length;
-              const Fs = Xt / 1e4, Ut = es / Xt + Fs;
-              es > 1 && Ut > ct && (ct = Ut, at = [Rs, xt, Jt, Cs]);
+              let ts;
+              we ? ts = Kt.filter((kt, jt) => kt === As[jt] && Re[Rs + jt] <= I[Ne][Jt + jt]).length : ts = Kt.filter((kt, jt) => kt === As[jt]).length;
+              const Fs = Xt / 1e4, Ut = ts / Xt + Fs;
+              ts > 1 && Ut > ct && (ct = Ut, at = [Rs, xt, Jt, Cs]);
             }
-            const [zt, Dt, qt, Vt] = at, ps = Math.floor((Dt + zt) / 2), er = Math.floor((Vt + qt) / 2);
-            le.push(...G.slice(0, ps)), G = Oe.slice(er), H = G.length, we && (Be.push(...Re.slice(0, ps)), Re = I[Ne].slice(er));
+            const [zt, Dt, es, Vt] = at, gs = Math.floor((Dt + zt) / 2), tr = Math.floor((Vt + es) / 2);
+            le.push(...G.slice(0, gs)), G = Oe.slice(tr), H = G.length, we && (Be.push(...Re.slice(0, gs)), Re = I[Ne].slice(tr));
           }
           return le.push(...G), we ? (Be.push(...Re), [le, Be]) : [le, []];
         }
@@ -24688,8 +24688,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         splitTokensOnSpaces(f) {
           const [I, G, H] = this.splitTokensOnUnicode(f), le = [], we = [], Be = [], Re = new RegExp(`^[${M}]$`, "gu");
           for (let Ne = 0; Ne < I.length; ++Ne) {
-            const Oe = I[Ne], ct = G[Ne], at = H[Ne], At = ct[0] >= this.model.tokens_to_ids.get("<|endoftext|>"), zt = Oe.startsWith(" "), Dt = Oe.trim(), qt = Re.test(Dt);
-            if (At || zt || qt || le.length === 0)
+            const Oe = I[Ne], ct = G[Ne], at = H[Ne], At = ct[0] >= this.model.tokens_to_ids.get("<|endoftext|>"), zt = Oe.startsWith(" "), Dt = Oe.trim(), es = Re.test(Dt);
+            if (At || zt || es || le.length === 0)
               le.push(Oe), we.push(ct), Be.push(at);
             else {
               const Vt = le.length - 1;
@@ -24757,7 +24757,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           }
         }
       }
-      class os extends Ze {
+      class ns extends Ze {
       }
       class Fe extends Ze {
       }
@@ -24767,37 +24767,37 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       }
       class Pt extends Ze {
       }
-      class Zs extends Ze {
+      class qs extends Ze {
         constructor(f, I) {
           super(f, I), this.decoder = new ut({});
         }
       }
       class Bs extends Ze {
       }
-      class qs extends Ze {
+      class er extends Ze {
       }
-      class Hr {
+      class Qr {
         static TOKENIZER_CLASS_MAPPING = {
           T5Tokenizer: ze,
           DistilBertTokenizer: O,
           CamembertTokenizer: V,
           DebertaTokenizer: it,
-          DebertaV2Tokenizer: Qs,
-          BertTokenizer: $s,
-          HerbertTokenizer: _,
+          DebertaV2Tokenizer: Xs,
+          BertTokenizer: Ks,
+          HerbertTokenizer: m,
           ConvBertTokenizer: R,
           RoFormerTokenizer: F,
           XLMTokenizer: te,
           ElectraTokenizer: _e,
-          MobileBertTokenizer: Hs,
-          SqueezeBertTokenizer: ms,
-          AlbertTokenizer: Ks,
+          MobileBertTokenizer: Qs,
+          SqueezeBertTokenizer: ps,
+          AlbertTokenizer: Hs,
           GPT2Tokenizer: Qe,
           BartTokenizer: je,
           MBartTokenizer: st,
           MBart50Tokenizer: Ve,
           RobertaTokenizer: nt,
-          WhisperTokenizer: Ys,
+          WhisperTokenizer: Zs,
           CodeGenTokenizer: ks,
           CLIPTokenizer: Os,
           SiglipTokenizer: js,
@@ -24806,23 +24806,23 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           NllbTokenizer: ys,
           M2M100Tokenizer: vs,
           LlamaTokenizer: Nt,
-          CodeLlamaTokenizer: rs,
+          CodeLlamaTokenizer: os,
           XLMRobertaTokenizer: Qt,
           MPNetTokenizer: Ss,
           FalconTokenizer: Ls,
           GPTNeoXTokenizer: Ds,
-          EsmTokenizer: as,
-          Wav2Vec2CTCTokenizer: os,
+          EsmTokenizer: ls,
+          Wav2Vec2CTCTokenizer: ns,
           BlenderbotTokenizer: Fe,
           BlenderbotSmallTokenizer: Se,
           SpeechT5Tokenizer: $e,
           NougatTokenizer: Pt,
-          VitsTokenizer: Zs,
-          Qwen2Tokenizer: Xs,
+          VitsTokenizer: qs,
+          Qwen2Tokenizer: Js,
           GemmaTokenizer: Is,
-          Grok1Tokenizer: Js,
+          Grok1Tokenizer: Ys,
           CohereTokenizer: Bs,
-          MgpstrTokenizer: qs,
+          MgpstrTokenizer: er,
           // Base case:
           PreTrainedTokenizer: Ze
         };
@@ -24894,7 +24894,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         read_audio: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         spectrogram: () => (
@@ -24927,7 +24927,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /*! node:fs */
         "?7992"
       );
-      async function m(N, J) {
+      async function _(N, J) {
         if (typeof AudioContext > "u")
           throw Error(
             "Unable to load audio from path/URL since `AudioContext` is not available in your environment. Instead, audio data should be passed directly to the pipeline/processor. For more information and some example code, see https://huggingface.co/docs/transformers.js/guides/node-audio-processing."
@@ -25307,7 +25307,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         GENERATION_CONFIG_NAME: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         GITHUB_ISSUE_URL: () => (
@@ -25326,7 +25326,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         )
         /* harmony export */
       });
-      const r = "https://github.com/huggingface/transformers.js/issues/new/choose", n = "config.json", h = "preprocessor_config.json", w = h, u = "processor_config.json", c = "chat_template.jinja", m = "generation_config.json";
+      const r = "https://github.com/huggingface/transformers.js/issues/new/choose", n = "config.json", h = "preprocessor_config.json", w = h, u = "processor_config.json", c = "chat_template.jinja", _ = "generation_config.json";
     })
   ),
   /***/
@@ -25340,7 +25340,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         calculateDimensions: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         calculateReflectOffset: () => (
@@ -25432,7 +25432,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       function c(x) {
         return x == null || x === -1;
       }
-      function m(x) {
+      function _(x) {
         const L = [];
         let b = x;
         for (; Array.isArray(b); )
@@ -25503,7 +25503,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         LRUCache: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         PriorityQueue: () => (
@@ -25864,7 +25864,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return T < y && a.push(d.slice(T)), a;
         }
       }
-      class m {
+      class _ {
         /**
          * Creates an LRUCache instance.
          * @param {number} capacity The maximum number of items the cache can hold.
@@ -25980,18 +25980,18 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         "./src/utils/devices.js"
       );
       const h = /* @__PURE__ */ (function() {
-        let m;
+        let _;
         return async function() {
-          if (m === void 0)
+          if (_ === void 0)
             if (!r.apis.IS_WEBGPU_AVAILABLE)
-              m = !1;
+              _ = !1;
             else
               try {
-                m = (await navigator.gpu.requestAdapter()).features.has("shader-f16");
+                _ = (await navigator.gpu.requestAdapter()).features.has("shader-f16");
               } catch {
-                m = !1;
+                _ = !1;
               }
-          return m;
+          return _;
         };
       })(), w = Object.freeze({
         auto: "auto",
@@ -26120,7 +26120,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         jpeg: "image/jpeg",
         gif: "image/gif"
       };
-      class m {
+      class _ {
         /**
          * Creates a new `FileResponse` object.
          * @param {string} filePath
@@ -26156,7 +26156,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {FileResponse} A new FileResponse object with the same properties as the current object.
          */
         clone() {
-          let E = new m(this.filePath);
+          let E = new _(this.filePath);
           return E.exists = this.exists, E.status = this.status, E.statusText = this.statusText, E.headers = new Headers(this.headers), E;
         }
         /**
@@ -26216,7 +26216,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
       }
       async function y(g) {
         if (h.env.useFS && !p(g, ["http:", "https:", "blob:"]))
-          return new m(
+          return new _(
             g instanceof URL ? g.protocol === "file:" ? g.pathname : g.toString() : g
           );
         if (typeof process < "u" && process?.release?.name === "node") {
@@ -26262,7 +26262,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Promise<FileResponse | undefined>}
          */
         async match(E) {
-          let j = n.join(this.path, E), D = new m(j);
+          let j = n.join(this.path, E), D = new _(j);
           if (D.exists)
             return D;
         }
@@ -26453,10 +26453,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             throw new Error("Cannot return path in a browser environment.");
           return k;
         }
-        if (ye instanceof m)
+        if (ye instanceof _)
           return ye.filePath;
         const U = await B?.match(Z);
-        if (U instanceof m)
+        if (U instanceof _)
           return U.filePath;
         if (U instanceof Response)
           return new Uint8Array(await U.arrayBuffer());
@@ -26536,14 +26536,14 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /*! sharp */
         "?2b25"
       );
-      let c, m, p;
+      let c, _, p;
       const d = h.apis.IS_BROWSER_ENV || h.apis.IS_WEBWORKER_ENV;
       if (d)
         c = (K, v) => {
           if (!self.OffscreenCanvas)
             throw new Error("OffscreenCanvas not supported by this browser.");
           return new self.OffscreenCanvas(K, v);
-        }, p = self.createImageBitmap, m = self.ImageData;
+        }, p = self.createImageBitmap, _ = self.ImageData;
       else if (u)
         p = async (K) => {
           const x = (await K.metadata()).channels, { data: L, info: b } = await K.rotate().raw().toBuffer({ resolveWithObject: !0 }), P = new T(new Uint8ClampedArray(L), b.width, b.height, b.channels);
@@ -26936,7 +26936,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         toCanvas() {
           if (!d)
             throw new Error("toCanvas() is only supported in browser environments.");
-          const v = this.clone().rgba(), x = c(v.width, v.height), L = new m(v.data, v.width, v.height);
+          const v = this.clone().rgba(), x = c(v.width, v.height), L = new _(v.data, v.width, v.height);
           return x.getContext("2d").putImageData(L, 0, 0), x;
         }
         /**
@@ -27078,7 +27078,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         magnitude: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         max: () => (
@@ -27160,10 +27160,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         return M;
       }
       function c(b, P) {
-        const M = u(b, P), g = m(b), E = m(P);
+        const M = u(b, P), g = _(b), E = _(P);
         return M / (g * E);
       }
-      function m(b) {
+      function _(b) {
         return Math.sqrt(b.reduce((P, M) => P + M * M, 0));
       }
       function p(b) {
@@ -27400,15 +27400,15 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
             const q = $ >>> 1, Z = q >>> 1, he = Z >>> 1;
             for (B = 0; B < E; B += $)
               for (let de = 0, ye = 0; de <= he; de += 2, ye += D) {
-                const Q = B + de, k = Q + Z, U = k + Z, Y = U + Z, re = P[Q], Pe = P[Q + 1], be = P[k], ke = P[k + 1], Te = P[U], z = P[U + 1], C = P[Y], ne = P[Y + 1], ue = re, me = Pe, Me = W[ye], ge = g * W[ye + 1], ce = be * Me - ke * ge, xe = be * ge + ke * Me, ie = W[2 * ye], fe = g * W[2 * ye + 1], Ie = Te * ie - z * fe, Ee = Te * fe + z * ie, We = W[3 * ye], Le = g * W[3 * ye + 1], tt = C * We - ne * Le, Ue = C * Le + ne * We, Ae = ue + Ie, ve = me + Ee, Je = ue - Ie, Ye = me - Ee, wt = ce + tt, ut = xe + Ue, $t = g * (ce - tt), ss = g * (xe - Ue);
-                if (P[Q] = Ae + wt, P[Q + 1] = ve + ut, P[k] = Je + ss, P[k + 1] = Ye - $t, de === 0) {
+                const Q = B + de, k = Q + Z, U = k + Z, Y = U + Z, re = P[Q], Pe = P[Q + 1], be = P[k], ke = P[k + 1], Te = P[U], z = P[U + 1], C = P[Y], ne = P[Y + 1], ue = re, me = Pe, Me = W[ye], ge = g * W[ye + 1], ce = be * Me - ke * ge, xe = be * ge + ke * Me, ie = W[2 * ye], fe = g * W[2 * ye + 1], Ie = Te * ie - z * fe, Ee = Te * fe + z * ie, We = W[3 * ye], Le = g * W[3 * ye + 1], tt = C * We - ne * Le, Ue = C * Le + ne * We, Ae = ue + Ie, ve = me + Ee, Je = ue - Ie, Ye = me - Ee, wt = ce + tt, ut = xe + Ue, $t = g * (ce - tt), rs = g * (xe - Ue);
+                if (P[Q] = Ae + wt, P[Q + 1] = ve + ut, P[k] = Je + rs, P[k + 1] = Ye - $t, de === 0) {
                   P[U] = Ae - wt, P[U + 1] = ve - ut;
                   continue;
                 }
                 if (de === he)
                   continue;
-                const gt = B + Z - de, ns = B + q - de;
-                P[gt] = Je - g * ss, P[gt + 1] = -Ye - g * $t, P[ns] = Ae - g * wt, P[ns + 1] = -ve + g * ut;
+                const gt = B + Z - de, is = B + q - de;
+                P[gt] = Je - g * rs, P[gt + 1] = -Ye - g * $t, P[is] = Ae - g * wt, P[is + 1] = -ve + g * ut;
               }
           }
           const ee = E >>> 1;
@@ -27643,7 +27643,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         /* harmony export */
         permute: () => (
           /* binding */
-          m
+          _
         ),
         /* harmony export */
         quantize_embeddings: () => (
@@ -28051,7 +28051,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @returns {Tensor} The permuted tensor.
          */
         permute(...k) {
-          return m(this, k);
+          return _(this, k);
         }
         // TODO: implement transpose. For now (backwards compatibility), it's just an alias for permute()
         transpose(...k) {
@@ -28339,7 +28339,7 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           }, [[]]);
         return re[0];
       }
-      function m(Q, k) {
+      function _(Q, k) {
         const [U, Y] = (0, r.permute_data)(Q.data, Q.dims, k);
         return new u(Q.type, U, Y);
       }
@@ -28678,8 +28678,8 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {RawImage} image
          * @param {number} timestamp
          */
-        constructor(m, p) {
-          this.image = m, this.timestamp = p;
+        constructor(_, p) {
+          this.image = _, this.timestamp = p;
         }
       }
       class w {
@@ -28687,9 +28687,9 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
          * @param {RawVideoFrame[]|RawImage[]} frames
          * @param {number} duration
          */
-        constructor(m, p) {
-          m.length > 0 && m[0] instanceof r.RawImage && (m = m.map((d, a) => new h(d, (a + 1) / (m.length + 1) * p))), this.frames = /** @type {RawVideoFrame[]} */
-          m, this.duration = p;
+        constructor(_, p) {
+          _.length > 0 && _[0] instanceof r.RawImage && (_ = _.map((d, a) => new h(d, (a + 1) / (_.length + 1) * p))), this.frames = /** @type {RawVideoFrame[]} */
+          _, this.duration = p;
         }
         get width() {
           return this.frames[0].image.width;
@@ -28701,10 +28701,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
           return this.frames.length / this.duration;
         }
       }
-      async function u(c, { num_frames: m = null, fps: p = null } = {}) {
+      async function u(c, { num_frames: _ = null, fps: p = null } = {}) {
         if (!n.apis.IS_BROWSER_ENV)
           throw new Error("`load_video` is currently only supported in browser environments.");
-        if (m == null && p == null)
+        if (_ == null && p == null)
           throw new Error("Either num_frames or fps must be provided.");
         const d = [], a = document.createElement("video");
         if (a.crossOrigin = "anonymous", a.muted = !0, typeof c == "string")
@@ -28721,10 +28721,10 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
         }
         const y = a.duration;
         let T, A;
-        m != null ? (T = m, A = m === 1 ? 0 : y / (m - 1)) : (A = 1 / p, T = Math.floor(y / A));
+        _ != null ? (T = _, A = _ === 1 ? 0 : y / (_ - 1)) : (A = 1 / p, T = Math.floor(y / A));
         let K = [];
         for (let L = 0; L < T; ++L)
-          K.push(m === 1 ? y / 2 : L * A);
+          K.push(_ === 1 ? y / 2 : L * A);
         const v = document.createElement("canvas");
         v.width = a.videoWidth, v.height = a.videoHeight;
         const x = v.getContext("2d", { willReadFrequently: !0 });
@@ -28740,12 +28740,12 @@ ${T}${K}` + A.repeat(d) + `${T}`, v;
     })
   )
   /******/
-}, rh = {};
+}, ih = {};
 function mt(o) {
-  var t = rh[o];
+  var t = ih[o];
   if (t !== void 0)
     return t.exports;
-  var e = rh[o] = {
+  var e = ih[o] = {
     /******/
     // no module.id needed
     /******/
@@ -28754,7 +28754,7 @@ function mt(o) {
     exports: {}
     /******/
   };
-  return Jf[o](e, e.exports, mt), e.exports;
+  return eg[o](e, e.exports, mt), e.exports;
 }
 (() => {
   var o = Object.getPrototypeOf ? (e) => Object.getPrototypeOf(e) : (e) => e.__proto__, t;
@@ -29964,7 +29964,7 @@ var s = {};
     /* harmony export */
     FFT: () => (
       /* reexport safe */
-      m.FFT
+      _.FFT
     ),
     /* harmony export */
     FalconForCausalLM: () => (
@@ -32829,7 +32829,7 @@ var s = {};
     /* harmony export */
     bankers_round: () => (
       /* reexport safe */
-      m.bankers_round
+      _.bankers_round
     ),
     /* harmony export */
     cat: () => (
@@ -32839,17 +32839,17 @@ var s = {};
     /* harmony export */
     cos_sim: () => (
       /* reexport safe */
-      m.cos_sim
+      _.cos_sim
     ),
     /* harmony export */
     dot: () => (
       /* reexport safe */
-      m.dot
+      _.dot
     ),
     /* harmony export */
     dynamic_time_warping: () => (
       /* reexport safe */
-      m.dynamic_time_warping
+      _.dynamic_time_warping
     ),
     /* harmony export */
     env: () => (
@@ -32894,7 +32894,7 @@ var s = {};
     /* harmony export */
     interpolate_data: () => (
       /* reexport safe */
-      m.interpolate_data
+      _.interpolate_data
     ),
     /* harmony export */
     is_chinese_char: () => (
@@ -32919,12 +32919,12 @@ var s = {};
     /* harmony export */
     log_softmax: () => (
       /* reexport safe */
-      m.log_softmax
+      _.log_softmax
     ),
     /* harmony export */
     magnitude: () => (
       /* reexport safe */
-      m.magnitude
+      _.magnitude
     ),
     /* harmony export */
     matmul: () => (
@@ -32934,7 +32934,7 @@ var s = {};
     /* harmony export */
     max: () => (
       /* reexport safe */
-      m.max
+      _.max
     ),
     /* harmony export */
     mean: () => (
@@ -32949,7 +32949,7 @@ var s = {};
     /* harmony export */
     medianFilter: () => (
       /* reexport safe */
-      m.medianFilter
+      _.medianFilter
     ),
     /* harmony export */
     mel_filter_bank: () => (
@@ -32959,7 +32959,7 @@ var s = {};
     /* harmony export */
     min: () => (
       /* reexport safe */
-      m.min
+      _.min
     ),
     /* harmony export */
     ones: () => (
@@ -32979,7 +32979,7 @@ var s = {};
     /* harmony export */
     permute_data: () => (
       /* reexport safe */
-      m.permute_data
+      _.permute_data
     ),
     /* harmony export */
     pipeline: () => (
@@ -33014,7 +33014,7 @@ var s = {};
     /* harmony export */
     round: () => (
       /* reexport safe */
-      m.round
+      _.round
     ),
     /* harmony export */
     slice: () => (
@@ -33024,7 +33024,7 @@ var s = {};
     /* harmony export */
     softmax: () => (
       /* reexport safe */
-      m.softmax
+      _.softmax
     ),
     /* harmony export */
     spectrogram: () => (
@@ -33090,7 +33090,7 @@ var s = {};
   ), c = mt(
     /*! ./utils/tensor.js */
     "./src/utils/tensor.js"
-  ), m = mt(
+  ), _ = mt(
     /*! ./utils/maths.js */
     "./src/utils/maths.js"
   ), p = mt(
@@ -33148,7 +33148,7 @@ s.AudioClassificationPipeline;
 s.AutoConfig;
 s.AutoFeatureExtractor;
 s.AutoImageProcessor;
-var Yf = s.AutoModel;
+var tg = s.AutoModel;
 s.AutoModelForAudioClassification;
 s.AutoModelForAudioFrameClassification;
 s.AutoModelForAudioTextToText;
@@ -33179,7 +33179,7 @@ s.AutoModelForUniversalSegmentation;
 s.AutoModelForVision2Seq;
 s.AutoModelForXVector;
 s.AutoModelForZeroShotObjectDetection;
-var Zf = s.AutoProcessor, qf = s.AutoTokenizer;
+var sg = s.AutoProcessor, rg = s.AutoTokenizer;
 s.AutomaticSpeechRecognitionPipeline;
 s.BackgroundRemovalPipeline;
 s.BartForConditionalGeneration;
@@ -33485,7 +33485,7 @@ s.LlavaOnevisionImageProcessor;
 s.LlavaPreTrainedModel;
 s.LlavaProcessor;
 s.LlavaQwen2ForCausalLM;
-var eg = s.LogitsProcessor, tg = s.LogitsProcessorList;
+var og = s.LogitsProcessor, ng = s.LogitsProcessorList;
 s.LogitsWarper;
 s.LongT5ForConditionalGeneration;
 s.LongT5Model;
@@ -33602,7 +33602,7 @@ s.ModernBertModel;
 s.ModernBertPreTrainedModel;
 s.Moondream1ForConditionalGeneration;
 s.MoonshineFeatureExtractor;
-var sg = s.MoonshineForConditionalGeneration;
+var ag = s.MoonshineForConditionalGeneration;
 s.MoonshineModel;
 s.MoonshinePreTrainedModel;
 s.MoonshineProcessor;
@@ -33829,7 +33829,7 @@ s.TableTransformerModel;
 s.TableTransformerObjectDetectionOutput;
 s.TableTransformerPreTrainedModel;
 s.TemperatureLogitsWarper;
-var Qa = s.Tensor;
+var qa = s.Tensor;
 s.Text2TextGenerationPipeline;
 s.TextClassificationPipeline;
 s.TextGenerationPipeline;
@@ -33943,7 +33943,7 @@ s.cat;
 s.cos_sim;
 s.dot;
 s.dynamic_time_warping;
-var kr = s.env;
+var Or = s.env;
 s.full;
 s.full_like;
 s.getCacheShapes;
@@ -33985,79 +33985,79 @@ s.topk;
 s.window_function;
 s.zeros;
 s.zeros_like;
-const Xa = /* @__PURE__ */ new Map();
-let rg = 0;
-function oh(o, t, e) {
+const ei = /* @__PURE__ */ new Map();
+let ig = 0;
+function lh(o, t, e) {
   return new Promise((r) => {
-    const n = ++rg;
-    Xa.set(n, r), self.postMessage({ type: "cache", op: o, id: n, key: String(t), data: e }, e ? [e] : []);
+    const n = ++ig;
+    ei.set(n, r), self.postMessage({ type: "cache", op: o, id: n, key: String(t), data: e }, e ? [e] : []);
   });
 }
-const og = {
+const lg = {
   async match(o) {
-    const t = await oh("get", o);
+    const t = await lh("get", o);
     return t ? new Response(t) : void 0;
   },
   async put(o, t) {
-    await oh("put", o, await t.arrayBuffer());
+    await lh("put", o, await t.arrayBuffer());
   }
 };
-kr.useBrowserCache = !1;
-kr.useFSCache = !1;
-kr.useCustomCache = !0;
-kr.customCache = og;
-kr.allowLocalModels = !1;
-function ng(o) {
-  return o.type !== "cache-reply" ? !1 : (Xa.get(o.id)?.(o.data), Xa.delete(o.id), !0);
+Or.useBrowserCache = !1;
+Or.useFSCache = !1;
+Or.useCustomCache = !0;
+Or.customCache = lg;
+Or.allowLocalModels = !1;
+function cg(o) {
+  return o.type !== "cache-reply" ? !1 : (ei.get(o.id)?.(o.data), ei.delete(o.id), !0);
 }
-const gi = 16e3, Lr = 512;
-function ag(o) {
-  const t = o / gi, e = Math.ceil(12 * Math.max(1, t)), r = Math.min(1, 1 / t) * 0.92, n = /* @__PURE__ */ new Map(), h = (c) => {
-    const m = Math.round(c * 1e3);
-    if (!n.has(m)) {
+const Do = 16e3, ur = 512;
+function dg(o) {
+  const t = o / Do, e = Math.ceil(12 * Math.max(1, t)), r = Math.min(1, 1 / t) * 0.92, n = /* @__PURE__ */ new Map(), h = (c) => {
+    const _ = Math.round(c * 1e3);
+    if (!n.has(_)) {
       const p = Float32Array.from({ length: 2 * e }, (a, y) => {
-        const T = y - e + 1 - m / 1e3, A = Math.PI * T;
+        const T = y - e + 1 - _ / 1e3, A = Math.PI * T;
         return (T ? Math.sin(A * r) / A : r) * (0.5 + 0.5 * Math.cos(A / e)) * (Math.abs(T) <= e);
       }), d = p.reduce((a, y) => a + y, 0);
-      n.set(m, p.map((a) => a / d));
+      n.set(_, p.map((a) => a / d));
     }
-    return n.get(m);
+    return n.get(_);
   };
   let w = new Float32Array(e - 1), u = e - 1;
   return (c) => {
-    const m = new Float32Array(w.length + c.length), p = [];
-    for (m.set(w), m.set(c, w.length); Math.floor(u) + e < m.length; u += t) {
+    const _ = new Float32Array(w.length + c.length), p = [];
+    for (_.set(w), _.set(c, w.length); Math.floor(u) + e < _.length; u += t) {
       const a = Math.floor(u), y = h(u - a), T = a - e + 1;
       let A = 0;
-      for (let K = 0; K < y.length; K++) A += y[K] * m[T + K];
+      for (let K = 0; K < y.length; K++) A += y[K] * _[T + K];
       p.push(A);
     }
-    const d = Math.max(0, Math.min(m.length, Math.floor(u) - e + 1));
-    return w = m.slice(d), u -= d, Float32Array.from(p);
+    const d = Math.max(0, Math.min(_.length, Math.floor(u) - e + 1));
+    return w = _.slice(d), u -= d, Float32Array.from(p);
   };
 }
-const nh = 10, ig = 16, lg = 190, cg = 7, Va = 440;
-function dg() {
+const ch = 10, ug = 16, _g = 190, mg = 7, Ga = 440;
+function hg() {
   let o = [], t = [], e = !1, r = 0, n = 0, h = 0;
   const w = (c) => {
-    const m = new Float32Array(c.length * Lr);
-    return c.forEach((p, d) => m.set(p, d * Lr)), m;
+    const _ = new Float32Array(c.length * ur);
+    return c.forEach((p, d) => _.set(p, d * ur)), _;
   };
   function u(c = 0) {
     o = c ? o.slice(-c) : [], t = c ? t.slice(-c) : [], e = !1, r = n = h = 0;
   }
   return {
     // Returns the sound of a stretch when it has ended.
-    add(c, m) {
-      if (o.push(c), t.push(m), !e)
-        return o.length > nh + 2 && (o.shift(), t.shift()), m < 0.5 || !(t.at(-2) >= 0.5) || (e = !0, n = 2, h = o.length), null;
-      if (m >= 0.35 ? (r = 0, n++, h = o.length) : r++, r >= (o.length > lg ? cg : ig)) {
+    add(c, _) {
+      if (o.push(c), t.push(_), !e)
+        return o.length > ch + 2 && (o.shift(), t.shift()), _ < 0.5 || !(t.at(-2) >= 0.5) || (e = !0, n = 2, h = o.length), null;
+      if (_ >= 0.35 ? (r = 0, n++, h = o.length) : r++, r >= (o.length > _g ? mg : ug)) {
         const a = n > 3 ? w(o) : null;
-        return u(nh), a;
+        return u(ch), a;
       }
-      if (o.length < Va) return null;
-      let p = Va - 90;
-      for (let a = p; a < Va - 10; a++) t[a] < t[p] && (p = a);
+      if (o.length < Ga) return null;
+      let p = Ga - 90;
+      for (let a = p; a < Ga - 10; a++) t[a] < t[p] && (p = a);
       const d = w(o.slice(0, p));
       return o = o.slice(p), t = t.slice(p), r = 0, n = h = o.length, d;
     },
@@ -34075,7 +34075,23 @@ function dg() {
     reset: u
   };
 }
-function ug(o, t, e, r = []) {
+function ip(o = 2) {
+  let t = 0, e = 0, r = !1;
+  const n = [];
+  return {
+    pauses: n,
+    // Returns true when a long pause has just ended.
+    add(h) {
+      const w = h >= 0.5, u = w && e >= 0.5;
+      if (e = h, !w)
+        return t++, !1;
+      if (!u) return !1;
+      const c = t * ur / Do, _ = r && c >= o;
+      return _ && n.push(Math.round(c * 10) / 10), r = !0, t = 0, _;
+    }
+  };
+}
+function pg(o, t, e, r = []) {
   if (!o.length) return new Set(r);
   const n = /* @__PURE__ */ new Set(), h = new Set(o.slice(1).map((w, u) => o[u] + " " + w));
   for (let w = 0; w < t.length - 1; w++) {
@@ -34087,7 +34103,7 @@ function ug(o, t, e, r = []) {
   }
   return n;
 }
-function op(o) {
+function lp(o) {
   for (let t = 1; t <= 12; t++) {
     const e = t < 4 ? 3 : 2;
     if (o.length < t * e) break;
@@ -34098,119 +34114,127 @@ function op(o) {
   }
   return 0;
 }
-function _g(o) {
+function fg(o) {
   return o.replace(/(^|[.?!,])(?:\s*\d{1,2}\.)+(?=\s|$)/g, "$1").trim();
 }
-const Ua = "onnx-community/moonshine-base-ONNX", mg = "onnx-community/silero-vad", Mi = kr.backends.onnx;
-Mi.wasm.wasmPaths = new URL("../kokoro/", self.location.href).href;
-Mi.wasm.numThreads = 1;
-Mi.wasm.proxy = !1;
-let ah;
-function wi() {
-  return ah ??= (async () => {
+const $a = "onnx-community/moonshine-base-ONNX", gg = "onnx-community/silero-vad", bi = Or.backends.onnx;
+bi.wasm.wasmPaths = new URL("../kokoro/", self.location.href).href;
+bi.wasm.numThreads = 1;
+bi.wasm.proxy = !1;
+let dh;
+function yi() {
+  return dh ??= (async () => {
     const o = /* @__PURE__ */ new Map();
     let t = -1;
     const e = (c) => {
       if (c.status !== "progress" || !c.total) return;
       o.set(c.name + c.file, [c.loaded, c.total]);
-      let m = 0, p = 0;
+      let _ = 0, p = 0;
       for (const [a, y] of o.values())
-        m += a, p += y;
+        _ += a, p += y;
       if (p < 4e7) return;
-      const d = Math.floor(100 * m / p);
+      const d = Math.floor(100 * _ / p);
       d > t && self.postMessage({ type: "progress", percent: t = d });
     }, r = { device: "wasm", progress_callback: e }, [n, h, w, u] = await Promise.all([
-      sg.from_pretrained(Ua, { ...r, dtype: "q8" }),
-      Zf.from_pretrained(Ua, { progress_callback: e }),
-      qf.from_pretrained(Ua, { progress_callback: e }),
-      Yf.from_pretrained(mg, { ...r, dtype: "fp32", config: { model_type: "custom" } })
+      ag.from_pretrained($a, { ...r, dtype: "q8" }),
+      sg.from_pretrained($a, { progress_callback: e }),
+      rg.from_pretrained($a, { progress_callback: e }),
+      tg.from_pretrained(gg, { ...r, dtype: "fp32", config: { model_type: "custom" } })
     ]);
     return { speech: n, processor: h, tokenizer: w, voice: u, starts: (c) => w.model.vocab[c]?.startsWith("▁") };
   })().then((o) => (self.postMessage({ type: "ready" }), o), (o) => {
-    throw ah = null, o;
+    throw dh = null, o;
   });
 }
-const hg = 3;
-class pg extends eg {
+const Mg = 3;
+class wg extends og {
   constructor(t) {
     super(), Object.assign(this, t);
   }
   _call(t, e) {
     const r = e[0].data, n = t[0].slice(1).map(Number);
-    op(n) && (r[this.end] = 1 / 0);
-    for (const h of ug(n, this.expected, this.starts, this.openings)) r[h] += hg;
+    lp(n) && (r[this.end] = 1 / 0);
+    for (const h of pg(n, this.expected, this.starts, this.openings)) r[h] += Mg;
     return e;
   }
 }
-let ih = [], lh = [], xo = [];
-async function ch(o) {
-  const { speech: t, processor: e, tokenizer: r, starts: n } = await wi();
-  if (xo !== null) {
-    const c = xo.map((m) => r.encode(" " + m.replace(/[‐‑–—]/g, "-"), { add_special_tokens: !1 }));
-    ih = c.flat(), lh = c.map((m) => m[0]), xo = null;
+let uh = [], _h = [], Co = [];
+async function Ka(o) {
+  const { speech: t, processor: e, tokenizer: r, starts: n } = await yi();
+  if (Co !== null) {
+    const c = Co.map((_) => r.encode(" " + _.replace(/[‐‑–—]/g, "-"), { add_special_tokens: !1 }));
+    uh = c.flat(), _h = c.map((_) => _[0]), Co = null;
   }
-  const h = new tg();
-  h.push(new pg({ expected: ih, openings: lh, starts: n, end: t.generation_config.eos_token_id }));
+  const h = new ng();
+  h.push(new wg({ expected: uh, openings: _h, starts: n, end: t.generation_config.eos_token_id }));
   let u = (await t.generate({
     ...await e(o),
     logits_processor: h,
-    max_new_tokens: Math.ceil(o.length / gi * 9) + 4
+    max_new_tokens: Math.ceil(o.length / Do * 9) + 4
   })).tolist()[0].slice(1).map(Number);
-  return u.at(-1) === t.generation_config.eos_token_id && (u = u.slice(0, -1)), u = u.slice(0, u.length - op(u)), u.length ? _g(r.decode(u, { skip_special_tokens: !0 })) : "";
+  return u.at(-1) === t.generation_config.eos_token_id && (u = u.slice(0, -1)), u = u.slice(0, u.length - lp(u)), u.length ? fg(r.decode(u, { skip_special_tokens: !0 })) : "";
 }
-const fg = new Qa("int64", [BigInt(gi)], []);
-let Ja = null;
-async function gg(o) {
-  const { voice: t } = await wi(), { output: e, stateN: r } = await t({
-    input: new Qa("float32", o, [1, Lr]),
-    sr: fg,
-    state: Ja || new Qa("float32", new Float32Array(256), [2, 1, 128])
+const Pg = new qa("int64", [BigInt(Do)], []);
+let ti = null;
+async function Tg(o) {
+  const { voice: t } = await yi(), { output: e, stateN: r } = await t({
+    input: new qa("float32", o, [1, ur]),
+    sr: Pg,
+    state: ti || new qa("float32", new Float32Array(256), [2, 1, 128])
   });
-  return Ja = r, e.data[0];
+  return ti = r, e.data[0];
 }
-let Ya, Gr = new Float32Array(0), $r = [], Pi = [], dr = "", Ar = 0, Wa = !1, Ps = 0;
-const Ms = dg();
-function dh() {
-  Ps++, $r = [], Pi = [], dr = "", Ar = 0, Ja = null, Gr = new Float32Array(0), Ms.reset();
+let si, $r = new Float32Array(0), Dr = [], Lo = [], $s = "", Sr = 0, Ha = !1, ri = ip(), Kr = !1, Zt = 0;
+const as = hg();
+function mh() {
+  Zt++, Dr = [], Lo = [], $s = "", Sr = 0, ti = null, ri = ip(), Kr = !1, $r = new Float32Array(0), as.reset();
 }
-function Mg(o) {
-  const t = Ya(o), e = new Float32Array(Gr.length + t.length);
-  e.set(Gr), e.set(t, Gr.length);
+function Eg(o) {
+  const t = si(o), e = new Float32Array($r.length + t.length);
+  e.set($r), e.set(t, $r.length);
   let r = 0;
-  for (; r + Lr <= e.length; r += Lr) $r.push(e.slice(r, r + Lr));
-  Gr = e.slice(r);
+  for (; r + ur <= e.length; r += ur) Dr.push(e.slice(r, r + ur));
+  $r = e.slice(r);
 }
-const uh = () => self.postMessage({ type: "text", round: Ps, text: [...Pi, dr].filter(Boolean).join(" ") });
-async function wg() {
-  if (!Wa) {
-    Wa = !0;
+const Qa = () => self.postMessage({ type: "text", round: Zt, text: [...Lo, $s].filter(Boolean).join(" ") });
+async function hh() {
+  if (!Ha) {
+    Ha = !0;
     try {
       for (; ; ) {
-        const o = Ps;
-        for (; $r.length && o === Ps; ) {
-          const t = $r.shift(), e = Ms.last, r = await gg(t);
-          if (o !== Ps) break;
-          const n = Ms.add(t, r);
+        const o = Zt;
+        for (; Dr.length && o === Zt; ) {
+          const t = Dr.shift(), e = as.last, r = await Tg(t);
+          if (o !== Zt) break;
+          ri.add(r) && self.postMessage({ type: "pauses", round: Zt, pauses: ri.pauses });
+          const n = as.add(t, r);
           if (!n) {
-            !Ms.open && !e && (dr = "");
+            !as.open && !e && ($s = "");
             continue;
           }
-          const h = dr && Ar === e && !Ms.open ? dr : await ch(n);
-          if (o !== Ps) break;
-          Pi.push(h), dr = "", Ar = 0, uh();
+          const h = $s && Sr === e && !as.open ? $s : await Ka(n);
+          if (o !== Zt) break;
+          Lo.push(h), $s = "", Sr = 0, Qa();
         }
-        if (o === Ps && Ms.open && (Ms.last - Ar >= 14 || Ms.quiet >= 4 && Ms.last > Ar)) {
-          const t = Ms.last, e = await ch(Ms.sound());
-          o === Ps && (Ar = t, dr = e, uh());
+        if (o === Zt && as.open && (as.last - Sr >= 14 || as.quiet >= 4 && as.last > Sr)) {
+          const t = as.last, e = await Ka(as.sound());
+          o === Zt && (Sr = t, $s = e, Qa());
         }
-        if (await new Promise((t) => setTimeout(t)), !$r.length) break;
+        if (o === Zt && Kr && !Dr.length) {
+          if (as.open) {
+            const t = await Ka(as.sound());
+            o === Zt && (Lo.push(t), $s = "", Qa());
+          }
+          o === Zt && (Kr = !1, as.reset(), self.postMessage({ type: "ended", round: Zt }));
+        }
+        if (await new Promise((t) => setTimeout(t)), !Dr.length && !Kr) break;
       }
     } catch (o) {
       self.postMessage({ type: "failed", message: String(o?.message || o) });
     }
-    Wa = !1;
+    Ha = !1;
   }
 }
 self.onmessage = ({ data: o }) => {
-  ng(o) || (o.type === "load" ? wi().catch((t) => self.postMessage({ type: "failed", message: String(t?.message || t) })) : o.type === "start" ? (dh(), Ps = o.round, Ya = ag(o.rate)) : o.type === "stop" ? (dh(), Ps = -1) : o.type === "expect" ? xo = o.sentences : o.type === "sound" && Ya && o.round === Ps && (Mg(o.sound), wg()));
+  cg(o) || (o.type === "load" ? yi().catch((t) => self.postMessage({ type: "failed", message: String(t?.message || t) })) : o.type === "start" ? (mh(), Zt = o.round, si = dg(o.rate)) : o.type === "stop" ? (mh(), Zt = -1) : o.type === "end" && o.round === Zt ? (Kr = !0, hh()) : o.type === "expect" ? Co = o.sentences : o.type === "sound" && si && o.round === Zt && (Eg(o.sound), hh()));
 };
