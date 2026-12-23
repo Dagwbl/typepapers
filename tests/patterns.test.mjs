@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {suggestKeep,template,pieces,usable,rightPiece,saidPieces,usedPieces,copied,telling,patternEntry,addUse,isPattern} from '../src/patterns.mjs'
+import {suggestKeep,template,pieces,usable,rightPiece,saidPieces,usedPieces,copied,telling,patternEntry,addUse,isPattern,patternDue,duePatterns,recallGrade,reviewed,comesBack,authorsOn,PURPOSES} from '../src/patterns.mjs'
+import {extractPattern} from '../src/study.mjs'
 const COST='While expanded perlite improves thermal insulation, it comes at the cost of compressive strength.'
 const guess=text=>template(text,suggestKeep(text))
 
@@ -56,4 +57,45 @@ test('a saved pattern collects own sentences once each and survives a changed ch
   assert.equal(entry.uses.length,1)
   assert.equal(entry.created,1)
   assert.equal(entry.pattern,'While [A], [B].')
+})
+const DAY=864e5,saved=(at=0)=>patternEntry({id:'s1',text:COST,title:'Paper',pdf:'P'},suggestKeep(COST),null,at)
+test('a saved pattern comes back after two days, oldest first',()=>{
+  const a=saved(0),b={...saved(5),id:'b'}
+  assert.deepEqual(duePatterns([b,a],2*DAY-1),[])
+  assert.deepEqual(duePatterns([b,a],2*DAY+5).map(e=>e.id),[a.id,'b'])
+  assert.equal(comesBack(a,2*DAY),'now')
+  assert.equal(comesBack(saved(new Date(2026,11,22,23).getTime()),new Date(2026,11,23,1).getTime()),'tomorrow')
+})
+test('the first try at rebuilding decides when the pattern comes back',()=>{
+  assert.equal(recallGrade({right:3,total:3}),'good')
+  assert.equal(recallGrade({right:3,total:3,hint:true}),'hard')
+  assert.equal(recallGrade({right:2,total:3}),'hard')
+  assert.equal(recallGrade({right:1,total:3}),'again')
+  assert.equal(recallGrade(null),'again')
+  const now=2*DAY,due=r=>patternDue(reviewed(saved(),r,now))-now
+  assert.equal(due(null),DAY)
+  assert.ok(due({right:3,total:3})>due({right:2,total:3})||due({right:2,total:3})>=DAY)
+  let entry=saved(),at=now
+  const gaps=[]
+  for(let i=0;i<4;i++){entry=reviewed(entry,{right:3,total:3},at);gaps.push(patternDue(entry)-at);at=patternDue(entry)}
+  assert.ok(gaps.every((g,i)=>!i||g>gaps[i-1]),gaps.join())
+  // Choosing other words later keeps the schedule.
+  assert.equal(patternEntry(entry.source,[0],entry,at).state,entry.state)
+})
+test('examples come from different papers, and one paper speaks twice only to reach three',()=>{
+  const row=(pdf,topic)=>({id:pdf+topic,pdf,text:'Few studies have examined how '+topic+' behaves in deep mines at high temperature.'})
+  const rows=[row('A','mortar'),row('A','steel'),row('B','shotcrete'),{id:'x',pdf:'C',text:'Hydration was stopped by solvent exchange before grinding the samples.'}]
+  assert.deepEqual(authorsOn(rows,'Research gap',false).map(r=>r.id),['Amortar','Bshotcrete'])
+  assert.deepEqual(authorsOn(rows,'Research gap').map(r=>r.id),['Amortar','Bshotcrete','Asteel'])
+  assert.equal(authorsOn('CDEFGHI'.split('').map(p=>row(p,'rock')),'Research gap').length,0+1)
+  assert.equal(authorsOn('CDEFGHI'.split('').map(p=>row(p,'rock '+p)),'Research gap').length,5)
+})
+test('every purpose of the writing practice is one the papers are searched for',()=>{
+  const examples={'Research gap':'Little is known about this.',Contrast:'While A is good, B is bad.'}
+  for(const [c,text] of Object.entries(examples))assert.equal(extractPattern(text).category,c)
+  assert.equal(new Set(PURPOSES.map(p=>p[0])).size,12)
+})
+test('a rewritten sentence keeps the first version, an unchanged one does not',()=>{
+  assert.equal(addUse(saved(),'New words.',false,1,'Old words.').uses[0].first,'Old words.')
+  assert.equal('first' in addUse(saved(),'Same words.',false,1,' Same  words.').uses[0],false)
 })

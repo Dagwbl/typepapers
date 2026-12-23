@@ -3,7 +3,8 @@ import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
 import {CalendarCheck,BookMarked,Layers,SpellCheck,X,Star,ExternalLink,Presentation} from 'lucide-vue-next'
 import DeckPractice from './DeckPractice.vue'
 import PatternLoop from './PatternLoop.vue'
-import {isPattern} from './patterns.mjs'
+import WriteFirst from './WriteFirst.vue'
+import {isPattern,duePatterns,patternDue,comesBack} from './patterns.mjs'
 import ReadingCheck from './ReadingCheck.vue'
 import TalkPractice from './TalkPractice.vue'
 import {isTalk} from './talks.mjs'
@@ -30,6 +31,7 @@ const cardOptions=computed(()=>({front:props.options?.cardFront,answer:props.opt
 const dueWords=computed(()=>dailyWords(words.value,now.value,newLeft.value).map(wordCard))
 const duePhrases=computed(()=>due(phrases.value,now.value).map(noteCard))
 const dueSentences=computed(()=>due(entries.value,now.value).map(sentenceCard))
+const patternsDue=computed(()=>duePatterns(patterns.value,now.value))
 const daily=computed(()=>{
   const lists=[wordFlow(dueWords.value,cardOptions.value),flow(duePhrases.value,'cloze'),flow(dueSentences.value,'dictation')]
   const items=[]
@@ -96,7 +98,7 @@ function removeEntry(item){
 function navigate(name){
   if(page.value==='Session')deck.value.suspend()
   loop.value?.flush()
-  talk.value?.flush();reading.value?.flush()
+  talk.value?.flush();reading.value?.flush();first.value?.flush()
   if(name==='Review'||name==='Patterns'||name==='Talk'||name==='Notebook'||name==='Words')refresh()
   emit('stop')
   message.value=''
@@ -116,11 +118,11 @@ function open(name='Review',row){
 }
 function suspend(){
   if(page.value==='Session')deck.value?.save()
-  loop.value?.flush();talk.value?.flush();reading.value?.flush()
+  loop.value?.flush();talk.value?.flush();reading.value?.flush();first.value?.flush()
 }
 function close(){
   clearInterval(clock);generation++;scan++;scanning.value=false
-  deck.value?.suspend();loop.value?.flush();talk.value?.flush();reading.value?.flush();page.value='Review';emit('stop');emit('focus')
+  deck.value?.suspend();loop.value?.flush();talk.value?.flush();reading.value?.flush();first.value?.flush();page.value='Review';emit('stop');emit('focus')
 }
 window.addEventListener('pagehide',suspend)
 onBeforeUnmount(()=>{window.removeEventListener('pagehide',suspend);close()})
@@ -184,17 +186,21 @@ function practiceGroup(g){
   start('patterns','Pattern recall',g.examples.map((r,i)=>({id:r.id+'/'+i,answer:extractPattern(r.text).phrase,context:r.text,source:r.title,kind:'pattern',step:'cloze'})))
 }
 // Practicing one pattern: PatternLoop.vue, on a sentence of any paper.
-const loop=ref(),talk=ref(),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
+const loop=ref(),talk=ref(),first=ref(),loopReview=ref(false),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
 const currentID=computed(()=>props.row&&asSource(props.row).id)
-function practicePattern(row,step=1){
+function practicePattern(row,step=1,review=false){
   if(!row)return
   loop.value?.flush()
+  loopReview.value=review
   model.value=asSource(row)
   loopStep.value=step;loopTurn.value++
   message.value=''
   page.value='Pattern'
   nextTick(()=>{panel.value.scrollTop=0})
 }
+// A due pattern is reviewed: rebuild it, then use it in a new sentence. Practice before its day leaves the date alone.
+const practiceSaved=p=>practicePattern(p.source,2,patternDue(p)<=Date.now())
+function reviewPattern(){refresh();const p=patternsDue.value[0];p?practiceSaved(p):navigate('Review')}
 // Checking what was understood: ReadingCheck.vue, on the parts of this paper. It hides the page behind while you recall.
 const reading=ref(),covered=ref(false)
 function loopDone(note){panel.value.close();if(note)emit('flash',note)}
@@ -215,7 +221,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
 <dialog ref="panel" class="workspace9" :class="{covered}" @close="close">
   <div class="top9">
     <b>Type Papers</b>
-    <button v-for="[key,icon] in pages" :key="key" :class="{selected:key===page||key==='Patterns'&&page==='Pattern'}" @click="navigate(key)"><component :is="icon"/>{{key}}</button>
+    <button v-for="[key,icon] in pages" :key="key" :class="{selected:key===page||key==='Patterns'&&['Pattern','Write'].includes(page)}" @click="navigate(key)"><component :is="icon"/>{{key}}</button>
     <button title="Close workspace" @click="panel.close()"><X/></button>
   </div>
   <div class="body9">
@@ -233,19 +239,21 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
           <button :disabled="!dueWords.length" @click="start('words','Word review',wordFlow(dueWords,cardOptions),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
           <button :disabled="!duePhrases.length" @click="start('phrases','Phrase review',flow(duePhrases,'cloze'),true)">{{duePhrases.length}} {{duePhrases.length===1?'phrase':'phrases'}}</button>
           <button :disabled="!dueSentences.length" @click="start('sentences','Sentence review',flow(dueSentences,'dictation'),true)">{{dueSentences.length}} {{dueSentences.length===1?'sentence':'sentences'}}</button>
+          <button id="patterns9" :disabled="!patternsDue.length" title="Rebuild a saved pattern from memory, then use it in a new sentence" @click="reviewPattern">{{patternsDue.length}} {{patternsDue.length===1?'pattern':'patterns'}}</button>
         </div>
       </div>
       <div class="card9 line9"><span>{{title}}</span><button @click="panel.close()">Continue typing →</button></div>
       <button v-for="p in papers.filter(p=>p.key!==lib.key&&p.completed<p.total).slice(0,4)" :key="p.key" class="paper-item" @click="lib.open(lib.queue(),p.key,'Paper');panel.close()">{{p.title}} · {{p.completed}} / {{p.total}}</button>
     </template>
     <template v-if="page==='Patterns'">
-      <div class="line9"><h2>My patterns</h2><small>{{myPatterns.length}} saved</small></div>
+      <div class="line9"><h2>My patterns</h2><small>{{myPatterns.length}} saved</small><button v-if="patternsDue.length" class="primary" @click="reviewPattern">Review · {{patternsDue.length}}</button></div>
       <p v-if="!patterns.length">Press Alt + I on a good sentence to save its pattern and practice it.</p>
       <div v-for="p in myPatterns" :key="p.id" class="card9 my-pattern">
         <p class="my-frame">{{p.pattern}}</p>
         <p v-for="u in p.uses.slice().reverse()" :key="u.at" class="my-use">{{u.text}}</p>
-        <div class="line9"><button class="link9" title="Open the PDF" @click="lib.source(p.source.pdf,p.source.page)"><span>{{p.source.title}}</span><ExternalLink/></button><span class="tools9"><button @click="removePattern(p)">Remove</button><button class="primary" @click="practicePattern(p.source,2)">Practice</button></span></div>
+        <div class="line9"><button class="link9" title="Open the PDF" @click="lib.source(p.source.pdf,p.source.page)"><span>{{p.source.title}}</span><ExternalLink/></button><small class="my-due">{{patternDue(p)<=now?'Due now':'Comes back '+comesBack(p,now)}}</small><span class="tools9"><button @click="removePattern(p)">Remove</button><button class="primary" @click="practiceSaved(p)">{{patternDue(p)<=now?'Review':'Practice'}}</button></span></div>
       </div>
+      <div class="card9 line9 write-first"><span><b>Write first, then see how authors say it</b><small>Say it in your own words. Then compare with sentences from your papers.</small></span><button id="write-first" class="primary" @click="navigate('Write')">Start</button></div>
       <div class="line9"><h2>Find patterns in papers</h2><small>{{groups.length}} expressions</small></div>
       <div class="line9">
         <select aria-label="Pattern source" v-model="source" :disabled="scanning" @change="indexPapers">
@@ -291,13 +299,14 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       </div>
     </template>
     <template v-if="page==='Pattern'&&model">
-      <div class="line9 loop-from"><small>{{model.title}}</small><button v-if="row&&model.id!==currentID" @click="practicePattern(row)">Use the current sentence instead</button></div>
-      <PatternLoop ref="loop" :key="model.id+loopTurn" :bridge="bridge" :source="model" :step="loopStep" :options="options" :start-speaking="speaking" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="loopDone"/>
+      <div class="line9 loop-from"><small>{{model.title}}</small><button v-if="row&&!loopReview&&model.id!==currentID" @click="practicePattern(row)">Use the current sentence instead</button></div>
+      <PatternLoop ref="loop" :key="model.id+loopTurn" :bridge="bridge" :source="model" :step="loopStep" :options="options" :start-speaking="speaking" :review="loopReview" :left="patternsDue.length" @next="reviewPattern" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="loopDone"/>
     </template>
     <template v-if="page==='Reading'">
       <ReadingCheck ref="reading" :bridge="bridge" :sections="passages" :row="row" :title="title" :options="options" @cover="covered=$event" @stop="emit('stop')" @done="panel.close()"/>
     </template>
     <TalkPractice v-if="page==='Talk'" ref="talk" :bridge="bridge" :talks="talks" :mine="mySentences" :options="options" @stop="emit('stop')" @changed="refresh"/>
+    <WriteFirst v-if="page==='Write'" ref="first" :bridge="bridge" :rows="currentRows" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="loopDone"/>
     <template v-if="page==='Words'">
       <div class="line9"><h2>Vocabulary practice</h2><button @click="panel.close();emit('manage')">Open word notebook</button></div>
       <div class="line9"><input type="search" v-model="wordQuery" placeholder="Filter notebook words">

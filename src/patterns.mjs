@@ -2,7 +2,7 @@
 // "While [A] improves [B], it comes at the cost of [C]." The reader chooses which words stay.
 import {simple,citations,visibleWords} from './academic.mjs'
 import {everyday} from './keywords.mjs'
-import {extractPattern} from './study.mjs'
+import {extractPattern,schedule} from './study.mjs'
 import {tokens,listen} from './speaking.mjs'
 
 // Words that carry an argument rather than a subject, besides the common words of English.
@@ -110,8 +110,52 @@ export function patternEntry(source,keep,prior,now=Date.now()){
   return {uses:[],created:now,...prior,kind:'pattern',id:patternID(id),source:{id,text,title,pdf,page,key,label,section},keep:[...keep],
     pattern:template(text,keep),category:extractPattern(text)?.category||'',updated:now}
 }
-export function addUse(entry,text,spoken,now=Date.now()){
-  const clean=text.trim().replace(/\s+/g,' ')
-  if(entry.uses.some(u=>u.text===clean))return entry
-  return {...entry,uses:[...entry.uses,{text:clean,at:now,...(spoken?{spoken:true}:{})}],updated:now}
+// first: the reader's own wording before seeing how authors say it.
+const tidy=text=>text.trim().replace(/\s+/g,' ')
+export const hasUse=(entry,text)=>entry.uses.some(u=>u.text===tidy(text))
+export function addUse(entry,text,spoken,now=Date.now(),first=''){
+  const clean=tidy(text),before=tidy(first)
+  if(hasUse(entry,clean))return entry
+  return {...entry,uses:[...entry.uses,{text:clean,at:now,...(spoken?{spoken:true}:{}),...(before&&before!==clean?{first:before}:{})}],updated:now}
+}
+
+// A saved pattern comes back two days later, and then whenever it would soon be forgotten (FSRS, as for words).
+const DAY=864e5
+export const patternDue=entry=>entry.state?.due??entry.created+2*DAY
+export const duePatterns=(entries,now=Date.now())=>entries.filter(e=>patternDue(e)<=now).sort((a,b)=>patternDue(a)-patternDue(b))
+// The first try at rebuilding decides, not the ones after seeing the answer. A skipped rebuild was not remembered.
+export const recallGrade=result=>!result||result.right*2<result.total?'again':result.right<result.total||result.hint?'hard':'good'
+export function reviewed(entry,result,now=Date.now()){
+  const state=schedule(entry.state,recallGrade(result),now)
+  // The answer was seen and used a moment ago, so a forgotten pattern waits until tomorrow, not ten minutes.
+  return {...entry,state:{...state,due:Math.max(state.due,now+DAY)}}
+}
+// Counted in calendar days, because that is how "tomorrow" is read.
+export function comesBack(entry,now=Date.now()){
+  const at=patternDue(entry),midnight=t=>new Date(t).setHours(0,0,0,0)
+  if(at<=now)return 'now'
+  const days=Math.round((midnight(at)-midnight(now))/DAY)
+  return days<1?'later today':days===1?'tomorrow':days<60?'in '+days+' days':'in '+Math.round(days/30)+' months'
+}
+
+// Write first, then see how authors do it: what a sentence is for, in plain words.
+export const PURPOSES=[
+  ['Research gap','Say what is not known yet'],['Purpose','State the aim of your study'],['Motivation','Say why you did something'],
+  ['Prior work','Report what others found'],['Methods','Describe what you did'],['Findings','Report a result'],
+  ['Comparison','Compare two results'],['Contrast','Contrast two facts'],['Interpretation','Explain a result'],
+  ['Condition','Say when it is true'],['Limitations','Admit a limit of your work'],['Implications','Say what follows from it'],
+]
+// Sentences with one purpose, one from each paper. Only when all papers were read may a paper speak twice, to reach three.
+export function authorsOn(rows,category,all=true,most=5,least=3){
+  const fits=[],seen=new Set()
+  for(const row of rows){
+    const match=extractPattern(row.text),length=row.text.split(/\s+/).length
+    if(match?.category!==category||length<7||length>45||seen.has(row.text))continue
+    const keep=suggestKeep(row.text)
+    if(!usable(pieces(row.text,keep)))continue
+    seen.add(row.text)
+    fits.push({...row,phrase:match.phrase,keep,pattern:template(row.text,keep)})
+  }
+  const papers=new Set(),first=fits.filter(r=>!papers.has(r.pdf)&&papers.add(r.pdf)).slice(0,most)
+  return all?[...first,...fits.filter(r=>!first.includes(r)).slice(0,Math.max(0,least-first.length))]:first
 }
