@@ -923,3 +923,36 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .talk-past th{font-size:12px;font-weight:500;color:var(--soft)}
 .talk-past :is(th,td){padding:7px 0 7px 10px;text-align:right;border-bottom:1px solid var(--line)}
 .talk-past :is(th,td):first-child{text-align:left;padding-left:0}
+/* Today: the week, one skill a day, and the steps of the day. */
+#today span{min-width:4.2ch;text-align:center;font-variant-numeric:tabular-nums}
+header.toolbar nav #today{color:var(--accent)}
+.today{max-width:700px;margin:0 auto}
+.today-head{display:flex;align-items:baseline;gap:12px}
+.today-head h2{outline:none}
+.today-week{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:14px 0 18px;padding:4px;border-radius:12px;background:var(--bg)}
+.workspace9 .today-week button{display:block;padding:7px 4px;border-radius:9px;text-align:center;font-weight:500;color:var(--soft)}
+.today-week small{display:block}
+.workspace9 .today-week .now small{color:var(--accent);font-weight:700}
+.today-week span{display:inline-flex;align-items:center;gap:4px}
+.today-week svg{width:14px;height:14px;color:var(--accent);stroke-width:2.6}
+.workspace9 .today-week button.selected{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #0002}
+.today-steps{list-style:none;margin:0;padding:0}
+.today-steps li{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.today-steps li:last-child{border-bottom:none}
+.today-steps i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);font:600 13px var(--ui);color:var(--soft)}
+.today-steps .next i{border-color:var(--accent);color:var(--accent)}
+.today-steps .done i{border-color:transparent;background:var(--tint);color:var(--accent)}
+.today-steps i svg{width:15px;height:15px;stroke-width:2.6}
+.today-steps li>span{flex:1;min-width:0}
+.today-steps b{display:block;font-weight:500;color:var(--soft)}
+.today-steps .next b{color:var(--ink);font-weight:600}
+.today-steps li>span small{display:block;margin-top:2px}
+.today-steps button{flex:none}
+.today-steps button:not(.primary){color:var(--soft)}
+.today-steps button.primary{display:flex;align-items:center;gap:7px}
+.workspace9 .today-steps button small{color:inherit;opacity:.8;font-size:11px}
+.workspace9 .today-after,.workspace9 .today-free{color:var(--soft);margin:14px 0 0}
+.today-after b{color:var(--ink);font-weight:600}
+.today~*{max-width:700px;margin-left:auto;margin-right:auto}
+.workspace9 .more9{max-width:700px;margin:28px auto 0;font-size:14px;color:var(--soft);font-weight:600}
+.due9{justify-content:flex-start}

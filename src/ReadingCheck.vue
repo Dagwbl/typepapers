@@ -6,7 +6,7 @@ import {ExternalLink} from 'lucide-vue-next'
 import {readingParts,partOf,paragraphsOf,readingID,readingEntry,addTry,wordCount,RATINGS} from './reading.mjs'
 import {uncited} from './academic.mjs'
 import {dayKey} from './study.mjs'
-const props=defineProps({bridge:Object,sections:Array,row:Object,title:String,options:Object})
+const props=defineProps({bridge:Object,sections:Array,row:Object,title:String,options:Object,once:Boolean})
 const emit=defineEmits(['cover','stop','done'])
 const store=computed(()=>props.bridge.library.journal),pdf=props.bridge.library.key
 const parts=readingParts(props.sections),chosen=ref(partOf(parts,props.row))
@@ -90,7 +90,8 @@ function key(e){
   else if(at.value===2)open(3)
   else if(rating.value)next()
 }
-const last=computed(()=>chosen.value===parts.length-1)
+// One part is a day's reading when it was started from Today.
+const last=computed(()=>props.once||chosen.value===parts.length-1)
 function next(){last.value?emit('done'):choose(chosen.value+1)}
 // While the answer is written, nothing of the paper may show, not even beside the window.
 watch(at,step=>emit('cover',step===2),{immediate:true})

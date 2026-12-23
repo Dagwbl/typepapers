@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {SKILLS,STEPS,doneThisWeek,skillFor,stepsFor,minutesFor,patternToUse,listeningEnd} from '../src/today.mjs'
+const at=(day,h=20)=>new Date(2026,11,day,h)  // 21 December 2026 is a Monday
+const ids=steps=>steps.map(s=>s.id)
+
+test('each weekday has its skill',()=>{
+  assert.deepEqual([21,22,23,24,25].map(d=>skillFor(at(d),new Set())),['read','listen','write','speak','use'])
+  assert.equal(skillFor(at(23),new Set(['write'])),'write')
+})
+test('the weekend offers what was missed, and nothing after a full week',()=>{
+  assert.equal(skillFor(at(26),new Set(['read','listen'])),'write')
+  assert.equal(skillFor(at(27),new Set(SKILLS.map(s=>s.id))),null)
+})
+test('a week runs from Monday to Sunday, and the main step decides',()=>{
+  const days={'2026-12-20':{readings:1},'2026-12-22':{listened:1,dictated:4},'2026-12-23':{written:1}}
+  assert.deepEqual([...doneThisWeek(d=>days[d],at(27))],['write'])
+  assert.deepEqual([...doneThisWeek(d=>days[d],at(20))],['read'])
+  assert.deepEqual([...doneThisWeek(()=>null,at(21,0))],[])
+})
+test('review comes first and only when there is something to review',()=>{
+  assert.deepEqual(ids(stepsFor('listen',{due:10})),['review','hear','type'])
+  assert.deepEqual(ids(stepsFor('listen',{})),['hear','type'])
+  assert.deepEqual(ids(stepsFor(null,{due:2})),['review'])
+  assert.deepEqual(stepsFor(null,{}),[])
+})
+test('a review is done when nothing is left, or after a full set',()=>{
+  const review=o=>stepsFor(null,o)[0].done
+  assert.equal(review({due:10}),false)
+  assert.equal(review({due:6,record:{reviewed:4}}),false)
+  assert.equal(review({due:10,record:{reviewed:10}}),true)
+  assert.equal(review({due:0,record:{reviewed:3}}),true)
+})
+test('a due pattern joins any day, and Friday uses saved ones',()=>{
+  assert.deepEqual(ids(stepsFor('write',{patternsDue:4,patternsSaved:4})),['pattern','first'])
+  assert.deepEqual(ids(stepsFor('write',{record:{used:1},patternsSaved:4})),['pattern','first'])
+  const friday=stepsFor('use',{patternsDue:1,patternsSaved:2,record:{used:1}})
+  assert.deepEqual(friday.map(s=>[s.id,s.n,s.goal,s.done]),[['use',1,2,false]])
+  assert.deepEqual(ids(stepsFor('use',{})),['first'])
+})
+test('no day takes much longer than 15 minutes',()=>{
+  for(const s of SKILLS)assert.ok(minutesFor(stepsFor(s.id,{due:10,patternsDue:5,patternsSaved:5}))<=18,s.id)
+  assert.equal(minutesFor(stepsFor('read',{record:{readings:1}})),0)
+})
+test('patterns to use: due, then least used, one used today last',()=>{
+  const now=at(25),use=d=>({at:+at(d)})
+  const p=(id,created,uses=[])=>({id,created,uses})
+  const list=[p('today',1,[use(25)]),p('twice',2,[use(21),use(22)]),p('old',3),p('new',4),p('due',0,[use(1)])]
+  const next=l=>patternToUse(l,x=>x.id==='due',now)?.id
+  assert.equal(next(list),'due')
+  assert.equal(next(list.slice(0,4)),'new')
+  assert.equal(next(list.slice(0,1)),'today')
+  assert.equal(next([]),undefined)
+})
+test('listening ends with the section, or after about 300 words',()=>{
+  const rows=(n,sec,words=20)=>Array.from({length:n},()=>({sec,text:'word '.repeat(words).trim()}))
+  assert.equal(listeningEnd([...rows(8,0),...rows(8,1)],2),7)
+  assert.equal(listeningEnd([...rows(8,0),...rows(8,1)],6),15)
+  assert.equal(listeningEnd(rows(40,0),0),14)
+  assert.equal(listeningEnd(rows(3,0),1),2)
+})
+test('every step has a counter that the plugin keeps',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const kept=(await readFile(new URL('../addon/bootstrap.js',import.meta.url),'utf8')).match(/for\(const k of (\["sentences".*?\])\)/)[1]
+  for(const s of Object.values(STEPS))assert.ok(JSON.parse(kept).includes(s.counter),s.counter)
+})

@@ -11,8 +11,8 @@ import {wordsOf} from './patterns.mjs'
 import {plain} from './academic.mjs'
 import {dayKey} from './study.mjs'
 import {newTalk,points,heardCues,pointState,wordCount,LENGTHS,lengthFor,roundResult,time} from './talks.mjs'
-const props=defineProps({bridge:Object,talks:Array,mine:Array,options:Object})
-const emit=defineEmits(['stop','changed'])
+const props=defineProps({bridge:Object,talks:Array,mine:Array,options:Object,once:Boolean})
+const emit=defineEmits(['stop','changed','done'])
 const store=computed(()=>props.bridge.library.journal)
 const talk=ref(null),step=ref(1),failure=ref(''),main=ref()
 const steps=[[1,'Script'],[2,'Cue words'],[3,'Talk']]
@@ -117,13 +117,17 @@ async function finish(){
   stage.value='done'
   if(result.value.words){
     talk.value.rounds=[...talk.value.rounds,{...result.value,round:round.value+1}].slice(-60);dirty=true;flush()
-    props.bridge.study.count(dayKey(),{cards:1})
+    props.bridge.study.count(dayKey(),{cards:1,talks:1})
   }
   nextTick(()=>main.value?.focus())
 }
 function cancel(){clearInterval(clock);stopEar();reset()}
 async function useSystemDictation(){props.options.listenWith='system';await nextTick();start()}
-function again(next){if(next)round.value=round.value>=2?0:round.value+1;start()}
+// After the third round, a talk started from Today goes back there.
+const complete=computed(()=>props.once&&round.value>=2&&!!result.value?.words)
+function again(next){
+  if(next&&complete.value)return emit('done')
+  if(next)round.value=round.value>=2?0:round.value+1;start()}
 const past=computed(()=>[...(talk.value?.rounds||[])].reverse().slice(0,6))
 const day=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric'})
 watch(length,()=>{round.value=0})
@@ -200,7 +204,7 @@ onBeforeUnmount(()=>{flush();leave()})
 
     <div class="loop-actions">
       <button v-if="stage==='ready'" id="talk-start" class="primary" @click="start"><Mic/>Start talking<small>Enter</small></button>
-      <template v-else-if="stage==='done'"><button @click="again(false)">Repeat this round</button><button id="talk-next" class="primary" @click="again(true)"><Mic/>{{round<2?'Round '+(round+2)+' in '+length[round+1]/60+' min':'Start again'}}<small>Enter</small></button></template>
+      <template v-else-if="stage==='done'"><button @click="again(false)">Repeat this round</button><button id="talk-next" class="primary" @click="again(true)"><Mic v-if="!complete"/>{{complete?'Done':round<2?'Round '+(round+2)+' in '+length[round+1]/60+' min':'Start again'}}<small>Enter</small></button></template>
       <template v-else><span class="talk-live mic" :class="{live:ear.state==='on'||listening}" :style="{'--level':ear.level.toFixed(2)}"><Mic/>{{stage==='talking'?'Listening':stage==='finishing'?'Almost done':'Starting'}}</span><button @click="cancel">Cancel</button><button v-if="stage==='waiting'&&ear.state==='failed'&&!ear.blocked" @click="start">Try again</button><button id="talk-finish" class="primary" :disabled="stage!=='talking'" @click="finish">Finish<small>Enter</small></button></template>
     </div>
 

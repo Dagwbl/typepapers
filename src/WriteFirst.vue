@@ -83,7 +83,7 @@ function save(){
   const r=model.value,old=store.read('entries',patternID(r.id))
   const base=old||patternEntry(r,r.keep,null),next=addUse(base,text.value,false,Date.now(),own.value)
   if(next!==old&&!store.put('entries',next.id,next)){failure.value='Could not save your sentence.';return}
-  if(next!==base)props.bridge.study.count(dayKey(),{imitation:1})
+  if(next!==base)props.bridge.study.count(dayKey(),{imitation:1,written:1})
   saved.value='Saved. This pattern comes back '+comesBack(next)
   dirty=true;flush();emit('saved');settle()
 }
