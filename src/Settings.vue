@@ -74,6 +74,10 @@ async function backupData(action){
   }catch(e){status.value=(action==='save'?'Could not export: ':'Could not restore: ')+(e?.message||e)}
   finally{busy.value=false}
 }
+const listenHint=computed(()=>props.options.listenWith!=='system'
+  ?'No extra window. Downloads about 65 MB once, then works offline. Your voice stays on this computer.'+(system==='mac'?' Your Mac asks once to allow the microphone.':'')
+  :system==='mac'?"Uses your Mac's dictation, which shows its own microphone. No download. Apple's privacy terms apply."
+  :"Uses Windows voice typing, which shows its own window and sends your voice to Microsoft. No download, and light on slow computers.")
 defineExpose({open})
 </script>
 <template>
@@ -174,8 +178,7 @@ defineExpose({open})
         <template v-if="system">
           <h4>When you speak</h4>
           <div class="pref-group">
-            <SettingRow v-if="system==='win'" title="Listen with" :hint="options.listenWith==='system'?'Windows shows its own window while it listens and sends your voice to Microsoft. No download, and light on slow computers.':'No extra window. Downloads about 65 MB once, then works offline. Your voice stays on this computer.'"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="[['own','Type Papers'],['system','Windows']]"/></SettingRow>
-            <SettingRow v-else title="Listen with" hint="Zotero for Mac is not allowed to use the microphone, so your Mac's dictation listens."><span>Mac dictation</span></SettingRow>
+            <SettingRow title="Listen with" :hint="listenHint"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="[['own','AI model'],['system','System']]"/></SettingRow>
           </div>
         </template>
       </template>

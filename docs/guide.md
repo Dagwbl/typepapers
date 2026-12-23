@@ -61,14 +61,15 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 <img src="images/speak.gif" width="860" alt="Speaking three sentences: the words turn green as they are heard, and one misheard word stays red">
 
 - Press **Alt + Enter** or the microphone button. Then just talk. The microphone button is highlighted while it listens. Press it again to go back to typing.
-- **On Windows and Linux**, Type Papers listens by itself, so no other window appears. The first time, it asks to download a speech model (about 65 MB). The microphone button fills softly as you speak. It knows the sentences on the page, which helps it recognize technical terms. The microphone turns off when you leave Speak, or after three minutes without speech. Press the button to listen again. If Windows blocks the microphone, Type Papers shows a button that opens the right page of Windows settings: turn on **Let desktop apps access your microphone**. If your Windows computer is slow, or you do not want the download, choose **Windows** under **Settings → Speech → Listen with**. Windows then shows its own window while it listens, and sends your voice to Microsoft.
-- **On a Mac**, Zotero is not allowed to use the microphone, so the Mac's own dictation starts instead. If it does not start, press the microphone key.
+- Type Papers listens with its own AI model, so no other window appears and there is no other key to press. The first time, it asks to download the model (about 65 MB). The microphone button fills softly as you speak. It knows the sentences on the page, which helps it recognize technical terms. The microphone turns off when you leave Speak, or after three minutes without speech. Press the button to listen again.
+- **On Windows:** if Windows blocks the microphone, Type Papers shows a button that opens the right page of Windows settings: turn on **Let desktop apps access your microphone**. If your Windows computer is slow, or you do not want the download, choose **System** under **Settings → Speech → Listen with**. Windows then shows its own window while it listens, and sends your voice to Microsoft.
+- **On a Mac:** Zotero is not allowed to use the microphone, so Type Papers has macOS make a small helper app, also called **Type Papers**, in your Zotero profile. The first time, your Mac asks whether it may use the microphone: click **Allow**. If you clicked **Don't Allow**, Type Papers shows a button that opens the right page of System Settings. To use the Mac's own dictation instead, choose **System** under **Settings → Speech → Listen with**. If it does not start, press the microphone key.
 - **One sentence** waits until you have said every word. **Keep going** follows you through the paper as you read, and never waits. Words you missed stay red, and the **missed** button takes you back to them.
 - Words you say are marked as you go. A word turns red when a later word was heard first. In **One sentence**, say it again, alone or with the whole sentence, or type it into the field.
 - Case, punctuation and hyphens do not count. Numbers, units, abbreviations and anything your skip rules fill in never hold you up.
 - Turn on dictation (**Alt + D**) as well to hear a sentence and say it from memory.
 - Spoken sentences do not change your typing progress, speed or accuracy. The words are checked, not your pronunciation.
-- On Windows and Linux your voice is recognized on your computer. It is never sent or stored, unless you choose Windows dictation in Settings. On a Mac, dictation follows Apple's privacy terms, and the Mac's settings show whether it runs on your device.
+- Your voice is recognized on your computer and never sent anywhere, unless you choose the system's dictation in Settings. On a Mac, the sound is kept in a private temporary file while Speak listens, and deleted when it stops. The Mac's own dictation follows Apple's privacy terms.
 
 ## Look up and learn words
 
@@ -184,4 +185,4 @@ Your operating system's own shortcuts may take priority.
 - PDF text extraction is heuristic. Reading order, headings, equations, tables, captions, and citations can confuse it, and some real text may be dropped. Use **Edit text** to correct a passage.
 - Scanned PDFs need OCR first, or you can paste the text into the editor.
 - Pattern detection and sentence analysis use local rules and can miss or misclassify sentences.
-- Tested with Zotero 10.0.11 on Windows and Linux, and with Zotero 11.0 on Linux.
+- Tested with Zotero 10.0.11 on Windows and Linux, and with Zotero 11.0 on Linux and Mac.

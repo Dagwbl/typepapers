@@ -3,15 +3,14 @@ import {answerCache, stored} from './model-files.js'
 import {MODEL_FILES} from './listener-models.js'
 
 // Listens with the plugin's own recognizer, so no window of the system's dictation appears.
-// Zotero for Mac has no permission to use the microphone. There the system's dictation is used.
-// On Windows the reader can choose the system's dictation too (Settings, Speech).
+// On Windows and Mac the reader can choose the system's dictation instead (Settings, Speech).
 export const system = /Mac/.test(navigator.platform) ? 'mac' : /Win/.test(navigator.platform) ? 'win' : ''
-export const listensItself = options => system !== 'mac' && !!navigator.mediaDevices?.getUserMedia
-  && !(system === 'win' && options?.listenWith === 'system')
+export const listensItself = options => system ? options?.listenWith !== 'system' : !!navigator.mediaDevices?.getUserMedia
 
 // state: off, offer (needs its one-time download), downloading, starting, on or failed.
+// asking: macOS is asking whether the microphone may be used.
 // blocked: the computer refused the microphone, which only its own settings can change.
-export const ear = reactive({state: 'off', percent: 0, level: 0, error: '', blocked: false})
+export const ear = reactive({state: 'off', percent: 0, level: 0, error: '', blocked: false, asking: false})
 export const earSetup = computed(() => ['offer', 'downloading'].includes(ear.state) || ear.state === 'failed' && ear.blocked)
 const NAP = 3 * 60000  // the microphone is not left on when nobody speaks
 
@@ -52,16 +51,18 @@ function close() {
 function awaitReturn() {
   window.top.addEventListener('focus', () => { if (wish && ear.blocked && ear.state === 'failed') open() }, {once: true})
 }
-// The plugin's part outside the page (addon/bootstrap.js): on Windows it opens the microphone, and knows what the
-// privacy settings say. Windows would give silence instead of an error.
+// The plugin's part outside the page (addon/bootstrap.js) opens the microphone on Windows and Mac, because Zotero may
+// not or cannot do it there. It also knows the privacy settings of Windows, which gives silence instead of an error.
 let plugin = null
 export function connectMicrophone(microphone) { plugin = microphone }
 const blockedBySystem = () => ['off', 'desktop-off'].includes(plugin?.access?.())
 
 // Both ways to open a microphone give {rate, close} and pass on its sound.
-async function openMicrophone(onSound, onEnd) {
+async function openMicrophone(onSound, onEnd, onAsk) {
   if (blockedBySystem()) throw new DOMException('Off in the settings of Windows', 'NotAllowedError')
-  if (plugin?.open) return plugin.open(onSound, onEnd)
+  if (plugin?.open) return plugin.open(onSound, onEnd, onAsk)
+  // Asking for the microphone here would make macOS close Zotero.
+  if (system === 'mac') throw new Error('no way to open the microphone')
   let stream, audio
   const close = () => {
     stream?.getTracks().forEach(t => { t.onended = null; t.stop() })
@@ -82,6 +83,7 @@ async function openMicrophone(onSound, onEnd) {
 async function open() {
   const mine = ++round
   ear.state = 'starting'
+  ear.asking = false
   connect()
   worker.postMessage({type: 'load'})
   let opened
@@ -94,18 +96,24 @@ async function open() {
       ear.error = 'The microphone was disconnected.'
       ear.blocked = false
       ear.state = 'failed'
+    }, () => {
+      clearTimeout(slow)
+      if (mine === round) ear.asking = true
     })
   } catch (err) {
     if (mine !== round) return
     console.warn('Type Papers microphone', err)
     ear.error = err.name === 'NotFoundError' ? 'No microphone was found.'
-      : err.name === 'NotAllowedError' ? 'Your computer did not let Zotero use the microphone.'
+      : err.name === 'NotAllowedError' ? 'Your computer did not let Type Papers use the microphone.'
       : 'The microphone could not be used.'
     ear.blocked = err.name === 'NotAllowedError'
     if (ear.blocked) awaitReturn()
     ear.state = 'failed'
     return
-  } finally { clearTimeout(slow) }
+  } finally {
+    clearTimeout(slow)
+    if (mine === round || !wish) ear.asking = false
+  }
   if (mine !== round || !worker) { opened.close(); return }
   mic = opened
   worker.postMessage({type: 'start', round, rate: mic.rate})
