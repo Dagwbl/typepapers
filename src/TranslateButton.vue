@@ -1,37 +1,62 @@
-<!-- The translation switch, with a small menu for what to translate and into which language. -->
+<!-- The translation switch. Resting on it opens its options: what to translate and into which language. -->
 <script setup>
-import {ref,nextTick,onMounted,onUnmounted} from 'vue'
-import {Languages,ChevronUp,Check} from 'lucide-vue-next'
+import {ref,computed,nextTick,onMounted,onUnmounted} from 'vue'
+import {Languages} from 'lucide-vue-next'
+import SegmentedControl from './SegmentedControl.vue'
 import {languages} from './translator.mjs'
-defineProps({on:Boolean,options:Object})
+const props=defineProps({on:Boolean,options:Object})
 const emit=defineEmits(['toggle','choose','close'])
+const REST=350,LEAVE=250  // ms: passing over the button opens nothing, and a slip off the card does not close it
 const root=ref(),opened=ref(false)
-function show(){opened.value=true;nextTick(()=>root.value.querySelector('[aria-checked=true]')?.focus())}
+let timer,over=false
+const later=(act,wait)=>{clearTimeout(timer);timer=setTimeout(act,wait)}
 function close(refocus){
+  clearTimeout(timer)
   if(!opened.value)return
   opened.value=false
   if(refocus)emit('close')
 }
-function choose(all){close(true);emit('choose',all)}
-function key(e){
-  if(!opened.value)return
-  e.stopPropagation()
-  if(e.key==='Escape'){e.preventDefault();return close(true)}
-  const items=[...root.value.querySelectorAll('[role=menuitemradio]')],at=items.indexOf(document.activeElement)
-  if(at>=0&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();items[1-at].focus()}
+// An open language list reaches past the card, so the card stays until a language is chosen.
+const leave=()=>{if(!root.value?.querySelector('select:focus'))close()}
+function enter(e){
+  if(e.pointerType==='touch')return
+  over=true
+  if(opened.value)clearTimeout(timer)
+  else later(()=>opened.value=true,REST)
 }
-function outside(e){if(!root.value?.contains(e.target))close(false)}
+function exit(e){
+  if(e.pointerType==='touch')return
+  over=false
+  later(leave,LEAVE)
+}
+function press(){
+  if(!opened.value)clearTimeout(timer)
+  emit('toggle')
+}
+// Keyboard: arrow up on the button. Touch: a long press.
+function openNow(){
+  clearTimeout(timer)
+  opened.value=true
+  nextTick(()=>root.value.querySelector('input:checked,input')?.focus())
+}
+const mode=computed({get:()=>props.on?!!props.options.translateAll:null,set:all=>emit('choose',all)})
+function chosen(){emit('close');if(!over)later(leave,LEAVE)}
+function key(e){
+  if(e.key==='Escape'&&opened.value){e.preventDefault();e.stopPropagation();close(true)}
+  else if(e.key==='ArrowUp'&&e.target.id==='translate'){e.preventDefault();openNow()}
+  else if(e.target.matches('input,select')&&!e.altKey)e.stopPropagation()
+}
+function outside(e){if(!root.value?.contains(e.target))close()}
 onMounted(()=>document.addEventListener('pointerdown',outside))
-onUnmounted(()=>document.removeEventListener('pointerdown',outside))
+onUnmounted(()=>{clearTimeout(timer);document.removeEventListener('pointerdown',outside)})
 </script>
 <template>
-<div ref="root" class="translate" :class="{selected:on}" @keydown="key">
-  <button id="translate" :aria-pressed="on" :title="(on?'Hide translations':options.translateAll?'Translate all sentences':'Translate this sentence')+' (Alt + T)'" @click="emit('toggle')"><Languages/></button>
-  <button id="translate-options" title="Translation options" aria-haspopup="menu" :aria-expanded="opened" @click="opened?close(true):show()"><ChevronUp/></button>
-  <div v-if="opened" class="translate-menu" role="menu" aria-label="Translation" @mousedown.stop>
-    <button v-for="[all,name] in [[false,'Current sentence'],[true,'All sentences']]" :key="name" role="menuitemradio" :aria-checked="!!options.translateAll===all" @click="choose(all)"><Check/>{{name}}</button>
-    <hr>
-    <label>Into<select aria-label="Translate into" v-model="options.language" @change="close(true)"><option v-for="(name,id) in languages" :key="id" :value="id">{{name}}</option></select></label>
+<div ref="root" class="translate" @pointerenter="enter" @pointerleave="exit" @keydown="key">
+  <button id="translate" :class="{selected:on}" :aria-pressed="on" aria-haspopup="dialog" :aria-expanded="opened" :aria-label="(on?'Hide':'Show')+' translations (Alt + T)'" @click="press" @contextmenu.prevent="openNow"><Languages/></button>
+  <div v-if="opened" class="translate-card" role="dialog" aria-label="Translation options" @mousedown.stop>
+    <div class="translate-head"><b>Translation</b><small>Alt + T</small></div>
+    <SegmentedControl label="What to translate" v-model="mode" :choices="[[false,'This sentence'],[true,'All']]" @change="chosen"/>
+    <label>Into<select aria-label="Translate into" v-model="options.language" @change="chosen"><option v-for="(name,id) in languages" :key="id" :value="id">{{name}}</option></select></label>
   </div>
 </div>
 </template>

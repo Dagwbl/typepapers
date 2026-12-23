@@ -86,20 +86,19 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 .translation button{display:inline;padding:2px 6px;font-size:inherit;color:var(--accent)}
 .translation-note{position:fixed;z-index:10;width:max-content;max-width:min(420px,94vw);max-height:50vh;overflow:auto;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #11214422}
 .translation-note .translation.done{color:var(--ink)}
-/* The translation switch and the menu that opens above it */
-.translate{position:relative;display:flex;border-radius:9px}
-.dock .translate button{background:none}
-.dock .translate>button:hover{background:var(--tint)}
-.dock #translate-options{min-width:18px;width:18px;padding:0;color:var(--soft)}
-#translate-options svg{width:12px;height:12px}
-.translate-menu{position:absolute;z-index:8;bottom:calc(100% + 10px);left:50%;translate:-50% 0;width:212px;padding:6px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 34px #11214426}
-.dock .translate-menu button{width:100%;padding:0 10px;justify-content:flex-start;gap:9px;font-weight:500;font-size:13.5px;color:var(--ink)}
-.dock .translate-menu button:is(:hover,:focus-visible){background:var(--tint)}
-.translate-menu button svg{width:16px;height:16px;visibility:hidden}
-.translate-menu [aria-checked=true] svg{visibility:visible;color:var(--accent)}
-.translate-menu hr{height:1px;margin:6px 10px;border:0;background:var(--line)}
-.translate-menu label{justify-content:space-between;padding:4px 10px 6px;font-size:13px;color:var(--soft)}
-.translate-menu select{width:124px;padding:5px 7px;font:500 13px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px}
+/* The translation switch and the card that opens above it. The strip under the card keeps it open on the way up. */
+.translate{position:relative}
+.translate-card{position:absolute;z-index:8;bottom:calc(100% + 12px);left:50%;translate:-50% 0;width:236px;padding:12px;display:grid;gap:10px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 34px #11214426;animation:card-in .12s ease-out}
+.translate-card:after{content:"";position:absolute;top:100%;left:0;right:0;height:14px}
+@keyframes card-in{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.translate-card{animation:none}}
+@media(max-width:600px){.translate-card{left:auto;right:-76px;translate:none}}
+.translate-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px;font-size:13.5px}
+.translate-card .segmented{display:flex}
+.translate-card .segmented label{flex:1}
+.translate-card .segmented label span{flex:1;padding:6px 4px;text-align:center;white-space:nowrap}
+.translate-card>label{justify-content:space-between;padding:0 2px;font-size:13px;color:var(--soft)}
+.translate-card select{padding:5px 7px;font:500 13px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
 @media(max-width:670px){.dock{gap:0;padding:4px}.dock button{min-width:32px;padding:6px}}
 @media(max-width:440px){.hint{font-size:12px}}
 

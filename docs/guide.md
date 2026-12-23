@@ -129,9 +129,9 @@ Other writing tools:
 
 ## Translate (optional, online)
 
-**Alt + T**, or the translation button in the bottom bar, shows the translation under the sentence you are typing. It follows you from sentence to sentence until you press again. The small arrow beside the button switches between **Current sentence** and **All sentences** and sets the language (Simplified Chinese at first). To translate only a word, a selection or another sentence, right-click it.
+**Alt + T**, or the translation button in the bottom bar, shows the translation under the sentence you are typing. It follows you from sentence to sentence until you press again. Rest the pointer on the button to choose **This sentence** or **All** and the language (Simplified Chinese at first). To translate only a word, a selection or another sentence, right-click it.
 
-This uses the MyMemory service, so Type Papers asks you once before it sends anything. It then sends the current sentence and the next one, or with **All sentences** those on screen and just below. MyMemory may log them, and its free daily limit covers a few pages, not a whole paper. Do not use it for confidential text. Apart from the optional Youdao pronunciation of words and phrases, all other features work offline.
+This uses the MyMemory service, so Type Papers asks you once before it sends anything. It then sends the current sentence and the next one, or with **All** those on screen and just below. MyMemory may log them, and its free daily limit covers a few pages, not a whole paper. Do not use it for confidential text. Apart from the optional Youdao pronunciation of words and phrases, all other features work offline.
 
 ## Keyboard shortcuts
 
