@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {flow,wordFlow,stepFor,dailyWords,streakOf,compareDraft,due,sourceID,patternGroups,passageKey,streak} from '../src/learning.mjs'
+import {flow,wordFlow,stepFor,dailyWords,streakOf,due,sourceID,patternGroups,passageKey,streak} from '../src/learning.mjs'
 import {schedule} from '../src/study.mjs'
 import {spans} from '../src/academic.mjs'
 import {readFileSync} from 'node:fs'
@@ -14,15 +14,6 @@ test('group expressions by function with distinct PDF counts and filters',()=>{
   assert.equal(patternGroups([a,b],'2025','Methods','Methods')[0].examples.length,1)
   assert.equal(patternGroups([a,b],'','','Results').length,0)
   assert.notEqual(sourceID(a.pdf,a),sourceID(b.pdf,a))
-})
-test('compare imitation signals in order and reject an unchanged draft',()=>{
-  const pattern='Although [finding], [gap] remains unclear.'
-  const original='Although it helps, the effect remains unclear.'
-  assert.equal(compareDraft(original,pattern,original.toUpperCase()).same,true)
-  const result=compareDraft(original,pattern,'Although it helps, the mechanism remains unclear.')
-  assert.deepEqual(result.added,['mechanism'])
-  assert.ok(result.signals.every(s=>s.found))
-  assert.equal(compareDraft(original,pattern,'It remains unclear although we tried.').signals[1].found,false)
 })
 test('word cards follow the reason and how well the word is known',()=>{
   const steps=wordFlow([

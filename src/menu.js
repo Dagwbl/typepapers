@@ -34,7 +34,7 @@ export function onContextMenu(e,row,actions){
       {label:'Sentence',onClick:()=>actions.translate(row.text)}
     ]},
     {label:'Save sentence',onClick:actions.favorite},
-    {label:'Imitate sentence',onClick:actions.imitate},
+    {label:'Practice its pattern',onClick:actions.imitate},
     {label:'Analyze sentence',onClick:actions.analyze},
     {label:'Replay sentence',onClick:actions.play},
     {label:'Start typing here',divided:true,onClick:()=>actions.jump(offset)},

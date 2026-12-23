@@ -1,0 +1,117 @@
+// A pattern is the frame of a sentence: some of its words stay, and the ideas between them become blanks.
+// "While [A] improves [B], it comes at the cost of [C]." The reader chooses which words stay.
+import {simple,citations,visibleWords} from './academic.mjs'
+import {everyday} from './keywords.mjs'
+import {extractPattern} from './study.mjs'
+import {tokens,listen} from './speaking.mjs'
+
+// Words that carry an argument rather than a subject, besides the common words of English.
+const frame=new Set(`although despite whereas however therefore thus moreover furthermore nevertheless nonetheless consequently accordingly hence instead
+rather unlike because since unless whether regardless compared comparison contrast relative respect terms addition particular particularly especially namely
+cost expense account accounts absence presence basis degree extent role effect effects influence impact relationship balance trade-off tradeoff range
+report reported reports examine examined examines investigate investigated investigates explore explored assess assessed evaluate evaluated determine determined
+suggest suggests suggested indicate indicates indicated demonstrate demonstrates demonstrated reveal reveals revealed confirm confirms confirmed observe observed
+attributed due owing associated correlated consistent agreement line remain remains remained poorly understood unclear unknown limited lack little scarce
+widely commonly increasingly mainly primarily largely partly considerably significantly significant slightly substantially gradually steadily rapidly
+offer offers offered provide provides provided require requires required reduce reduces reduced improve improves improved increase increases increased
+decrease decreases decreased enhance enhances enhanced affect affects affected depend depends lead leads led cause causes caused allow allows allowed
+enable enables enabled maintain ensure achieve achieved become becomes became behave behaves come comes gave gives examining keep keeps kept still
+aim aims aimed objective purpose address addresses attempt propose proposed present presents presented consider considered expected known
+future further previous prior recent earlier existing current research literature evidence gap need needed necessary potential important findings
+could would might should must cannot allows using used based according per about approximately roughly nearly
+he she him her his us your you it's i my me there here how why where who if than then so not no nor`.split(/\s+/))
+const bare=word=>word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'').replace(/[‐‑]/g,'-').toLowerCase()
+const framing=word=>{const b=bare(word);return simple.has(b)||everyday.has(b)||frame.has(b)}
+const LINKS=new Set('of and or in on for with to from between'.split(' '))
+const ARTICLES=new Set('a an the this these their its our'.split(' '))
+
+export const wordsOf=text=>visibleWords(text,citations(text))
+
+// A first guess at the words that stay. A click on a word corrects it.
+export function suggestKeep(text){
+  const words=wordsOf(text),keep=words.map(w=>framing(w.word))
+  // The signal of the sentence always stays: "at the expense of", "few studies have examined".
+  const signal=extractPattern(text)?.phrase,at=signal?text.indexOf(signal):-1
+  const fixed=words.map(w=>at>=0&&w.start<at+signal.length&&w.end>at)
+  fixed.forEach((yes,i)=>{if(yes)keep[i]=true})
+  const ends=i=>/[.,;:!?)]$/.test(words[i].word)
+  const guess=[...keep]
+  for(let i=0;i<words.length-1;i++){
+    if(!keep[i]||fixed[i]||ends(i)||keep[i+1])continue
+    // "the strength of concrete" is one idea, and so is "the mortar".
+    if(ARTICLES.has(bare(words[i].word))||i&&!keep[i-1]&&!ends(i-1)&&LINKS.has(bare(words[i].word)))guess[i]=false
+  }
+  // "the strength of the concrete": the article joined, so the link before it joins too.
+  for(let i=words.length-2;i>0;i--)
+    if(guess[i]&&!fixed[i]&&!ends(i)&&!ends(i-1)&&!guess[i-1]&&!guess[i+1]&&LINKS.has(bare(words[i].word)))guess[i]=false
+  const chosen=guess.some(Boolean)?guess:keep
+  return chosen.flatMap((yes,i)=>yes?[i]:[])
+}
+
+// Whether the guess is worth showing without being asked: it says more than "[A] to high [B]."
+export function telling(text,keep){
+  const words=wordsOf(text)
+  return !!extractPattern(text)||keep.length>1&&keep.some(i=>frame.has(bare(words[i].word)))
+}
+
+const letter=n=>String.fromCharCode(65+n%26)+(n>25?Math.floor(n/26):'')
+// The sentence as pieces that stay and blanks, in order. A comma or full stop belongs to the frame,
+// so a blank keeps the marks around it and ends where a mark separates two ideas.
+export function pieces(text,keep){
+  const chosen=new Set(keep),out=[]
+  let n=0
+  wordsOf(text).forEach((w,i)=>{
+    const stays=chosen.has(i),last=out.at(-1)
+    const [,open,core,close]=w.word.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}%°]*)$/su)
+    // A full stop left alone where a citation was hidden still ends the piece before it.
+    if(!core&&last){last.ids.push(i);last.close+=open+close;last.space=w.nextSpace;return}
+    if(last&&last.stays===stays&&!(!stays&&(last.close||open))){
+      last.ids.push(i)
+      last.text+=(last.close||'')+(last.space?' ':'')+open+core
+      last.close=close;last.space=w.nextSpace
+    }else out.push({stays,ids:[i],open,text:core,close,space:w.nextSpace,...(stays?{}:{letter:letter(n++)})})
+  })
+  return out
+}
+export function template(text,keep){
+  return pieces(text,keep).map(p=>p.open+(p.stays?p.text:'['+p.letter+']')+p.close+(p.space?' ':'')).join('').trim()
+}
+// A pattern to practice needs something to remember and something to say.
+export const usable=list=>list.some(p=>p.stays&&tokens(p.text).length)&&list.some(p=>!p.stays)
+
+const same=(a,b)=>a.length===b.length&&a.every((w,i)=>w===b[i])
+// The wording must be the paper's own, but case, punctuation and British or American spelling never count.
+export const rightPiece=(guess,piece)=>same(tokens(guess),tokens(piece.text))
+
+// Which pieces were said, when the whole sentence is spoken from memory.
+// caught counts how often each word was heard, because the recognizer may change its mind; twice is enough.
+export function saidPieces(text,list,said,caught={}){
+  const {states,heard}=listen(wordsOf(text).map((w,i)=>({word:w.word,got:caught[i]>1})),tokens(said))
+  return {heard,pieces:list.map(p=>p.stays&&p.ids.every(i=>states[i]==='said'))}
+}
+
+// The pieces of a saved pattern found in the reader's own sentence, in order.
+export function usedPieces(pattern,draft){
+  const words=tokens(draft)
+  let from=0
+  return pattern.split(/\[[^\]]*\]/).map(s=>s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}%]+$/gu,'')).filter(s=>tokens(s).length).map(text=>{
+    const want=tokens(text)
+    for(let i=from;i+want.length<=words.length;i++)if(want.every((w,k)=>w===words[i+k])){from=i+want.length;return {text,used:true}}
+    return {text,used:false}
+  })
+}
+export const copied=(text,draft)=>same(tokens(wordsOf(text).map(w=>w.word).join(' ')),tokens(draft))
+
+// Saved patterns live beside the saved sentences in the learning journal, marked with their kind.
+export const patternID=id=>id+'-pattern'
+export const isPattern=entry=>entry?.kind==='pattern'
+export function patternEntry(source,keep,prior,now=Date.now()){
+  const {id,text,title,pdf,page,key,label,section}=source
+  return {uses:[],created:now,...prior,kind:'pattern',id:patternID(id),source:{id,text,title,pdf,page,key,label,section},keep:[...keep],
+    pattern:template(text,keep),category:extractPattern(text)?.category||'',updated:now}
+}
+export function addUse(entry,text,spoken,now=Date.now()){
+  const clean=text.trim().replace(/\s+/g,' ')
+  if(entry.uses.some(u=>u.text===clean))return entry
+  return {...entry,uses:[...entry.uses,{text:clean,at:now,...(spoken?{spoken:true}:{})}],updated:now}
+}
