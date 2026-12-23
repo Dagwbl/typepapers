@@ -1,12 +1,14 @@
-<!-- One sentence pattern in three steps: choose its words, rebuild the sentence from memory, use the pattern yourself.
+<!-- One sentence pattern in three steps: choose its words, rebuild it from memory around playful ideas, use it yourself.
      The last two can be typed or spoken. Nothing on screen has to be typed again. -->
 <script setup>
 import {ref,computed,watch,nextTick,onMounted,onBeforeUnmount} from 'vue'
-import {Mic,Check,Volume2,Eye} from 'lucide-vue-next'
+import {Mic,Check,Volume2,Eye,Dices,Pencil} from 'lucide-vue-next'
 import EarSetup from './EarSetup.vue'
 import {ear,earSetup,system,listensItself,startEar,stopEar,forgetEar} from './ear.js'
 import {speakPrompt} from './speak-prompt.mjs'
 import {suggestKeep,pieces,template,usable,wordsOf,rightPiece,saidPieces,usedPieces,copied,patternID,patternEntry,addUse} from './patterns.mjs'
+import {playful,vocabulary} from './playful.mjs'
+import {entriesOf} from './gloss.js'
 import {plain} from './academic.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 const props=defineProps({bridge:Object,source:Object,step:Number,options:Object,startSpeaking:Boolean})
@@ -17,10 +19,27 @@ const entry=ref(store.value.read('entries',patternID(props.source.id)))
 const prior=store.value.read('drafts',props.source.id)
 const words=wordsOf(text)
 const keep=ref(new Set(prior?.keep||entry.value?.keep||suggestKeep(text)))
-const list=computed(()=>pieces(text,keep.value))
+const source=computed(()=>pieces(text,keep.value))
+// The blanks get playful ideas, so the pattern can be practiced without repeating the paper.
+// The dictionary tells which blanks are things. Until it answers, the paper's own ideas are shown.
+const glosses=ref(null),game=ref({text,keep:[...keep.value],ideas:[]}),rolls=ref(0)
+const list=computed(()=>pieces(game.value.text,game.value.keep))
+const ideas=computed(()=>{let n=0;return list.value.map(p=>p.stays?null:game.value.ideas[n++]||null)})
+const silly=computed(()=>game.value.ideas.some(Boolean))
+function roll(){
+  const next=glosses.value&&playful(text,[...keep.value],w=>glosses.value.get(w))
+  game.value=next&&pieces(next.text,next.keep).length===source.value.length?next:{text,keep:[...keep.value],ideas:[]}
+  rolls.value++
+}
+async function lookUp(){
+  const need=vocabulary(text,[])
+  try{const found=await entriesOf(need);glosses.value=new Map(need.map((w,i)=>[w,found[i]]))}catch{return}
+  // Too late when the sentence is already being rebuilt.
+  if(at.value===1||at.value===2&&!checked.value&&!heard.value&&!guesses.value.some(Boolean)||at.value===3&&!anyOwn.value)roll()
+}
 const pattern=computed(()=>template(text,keep.value))
 const category=extractPattern(text)?.category
-const ok=computed(()=>usable(list.value))
+const ok=computed(()=>usable(source.value))
 const draft=ref(prior?.draft||''),failure=ref('')
 const at=ref(draft.value.trim()&&ok.value?3:props.step&&ok.value?props.step:1)
 const steps=[[1,'Pattern'],[2,'Rebuild'],[3,'Your sentence']]
@@ -44,6 +63,7 @@ function flip(i,e){
   const next=new Set(keep.value)
   next.has(i)?next.delete(i):next.add(i)
   keep.value=next
+  roll()
 }
 const punctuation=word=>!/[\p{L}\p{N}]/u.test(word)
 function savePattern(){
@@ -58,6 +78,7 @@ function open(step){
   if(at.value===1&&step>1&&!savePattern())return
   emit('stop')
   if(step===2)clear()
+  if(step===3&&!anyOwn.value)roll()
   at.value=step
   settle()
 }
@@ -73,7 +94,7 @@ function clear(){guesses.value=[];bySpeech.value=[];checked.value=hint.value=fal
 const initials=t=>t.split(/\s+/).map(w=>w[0]+'…').join(' ')
 const gapWidth=(p,i)=>Math.min(34,Math.max(5,p.text.length+3,(guesses.value[i]||'').length+3))+'ch'
 function check(){checked.value=true;stopEar();nextTick(()=>main.value?.focus())}
-function again(){clear();settle()}
+function again(){roll();clear();settle()}
 function enter(i){
   const next=gaps.value.find(g=>g>i&&!guesses.value[g]?.trim())??gaps.value.find(g=>!guesses.value[g]?.trim())
   if(next!=null)fields.value[next]?.focus()
@@ -83,7 +104,7 @@ watch(score,n=>{if(at.value===2&&!checked.value&&n&&n===gaps.value.length)check(
 function hearSentence(said){
   if(checked.value)return
   heard.value=said
-  const found=saidPieces(text,list.value,said,caught)
+  const found=saidPieces(game.value.text,list.value,said,caught)
   found.heard.forEach((yes,i)=>{if(yes)caught[i]=(caught[i]||0)+1})
   const next=[...guesses.value],by=[...bySpeech.value]
   for(const i of gaps.value){
@@ -94,6 +115,23 @@ function hearSentence(said){
 }
 
 // 3. Your sentence
+// Only the ideas are typed, right in the pattern. A blank left alone keeps its playful idea.
+const own3=ref([]),free=ref(!!draft.value.trim()),blanks=ref([])
+const anyOwn=computed(()=>own3.value.some(v=>v?.trim()))
+// A sentence that starts with your idea still starts with a capital.
+const idea=i=>{const t=own3.value[i]?.trim();return !t?list.value[i].text:i||!/^\p{Lu}/u.test(text)?t:t[0].toUpperCase()+t.slice(1)}
+const filled=computed(()=>list.value.map((p,i)=>p.open+(p.stays?p.text:idea(i))+p.close+(p.space?' ':'')).join('').trim())
+watch(own3,()=>{if(!free.value)draft.value=anyOwn.value?filled.value:''},{deep:true})
+const holes=computed(()=>list.value.flatMap((p,i)=>p.stays?[]:[i]))
+const holeText=i=>(ideas.value[i]?ideas.value[i].emoji+' ':'')+list.value[i].text
+const holeWidth=i=>Math.min(44,Math.max(8,(own3.value[i]||'').length+2,own3.value[i]?0:holeText(i).length+2))+'ch'
+function nextHole(i){
+  const next=holes.value.find(h=>h>i&&!own3.value[h]?.trim())
+  if(next!=null)blanks.value[next]?.focus()
+  else save()
+}
+function shuffle(){roll();if(at.value===1)main.value.focus();else nextTick(()=>blanks.value[holes.value.find(h=>!own3.value[h]?.trim())]?.focus())}
+function whole(){draft.value=filled.value;free.value=true;settle()}
 const field=ref(),spokenDraft=ref(false),showSource=ref(false),saved=ref(''),saving=ref(false)
 const used=computed(()=>usedPieces(pattern.value,draft.value))
 const missing=computed(()=>used.value.filter(p=>!p.used))
@@ -115,7 +153,7 @@ function save(){
   emit('saved')
   nextTick(()=>main.value?.focus())
 }
-function another(){draft.value='';before='';spokenDraft.value=false;settle()}
+function another(){draft.value='';own3.value=[];free.value=speaking.value;roll();before='';spokenDraft.value=false;settle()}
 async function note(){
   if(saving.value||props.bridge.shared&&!window.confirm('Save your writing as a note in this shared Zotero library?'))return
   saving.value=true
@@ -147,11 +185,13 @@ async function hear(){
   if(!own.value){listening.value=!!await props.bridge.dictate?.();return}
   emit('stop')
   // Rebuilding helps the recognizer with the paper's terms. Your own sentence is written down as it is heard.
-  await startEar({text:take,expect:at.value===2?[plain(text)]:[]})
+  await startEar({text:take,expect:at.value===2?[plain(game.value.text)]:[]})
 }
 function pressMic(){
   if(speaking.value&&(!own.value||['on','starting'].includes(ear.state))){speaking.value=false;listening.value=false;stopEar();return settle()}
   speaking.value=true
+  // A spoken sentence is written down as a whole.
+  if(at.value===3)free.value=true
   hear()
 }
 // The download question took the focus with it when it closed.
@@ -166,10 +206,11 @@ function edited(e){
 }
 async function settle(){
   stopEar();listening.value=false
+  if(at.value===3&&speaking.value)free.value=true
   await nextTick()
   if(at.value>1&&speaking.value&&!checked.value&&!saved.value)return hear()
   if(at.value===2&&!checked.value)fields.value[gaps.value[0]]?.focus()
-  else if(at.value===3&&!saved.value)field.value?.focus()
+  else if(at.value===3&&!saved.value)(free.value?field.value:blanks.value[holes.value[0]])?.focus()
   else main.value?.focus()
 }
 function key(e){
@@ -183,9 +224,10 @@ function key(e){
     else if(e.target.dataset.gap!=null)enter(Number(e.target.dataset.gap))
     else check()
   }else if(saved.value)emit('done')
+  else if(e.target.dataset.hole!=null)nextHole(Number(e.target.dataset.hole))
   else save()
 }
-onMounted(settle)
+onMounted(()=>{settle();lookUp()})
 onBeforeUnmount(()=>{flush();stopEar()})
 </script>
 <template>
@@ -199,15 +241,18 @@ onBeforeUnmount(()=>{flush();stopEar()})
     <h2>Which words make the pattern?</h2>
     <p class="loop-hint">The bold words stay. The rest become blanks for your own ideas. Click a word to change it.</p>
     <p class="loop-text"><template v-for="(w,i) in words" :key="i"><span v-if="punctuation(w.word)">{{w.word}}</span><button v-else :class="{stays:keep.has(i)}" :aria-pressed="keep.has(i)" @click="flip(i,$event)">{{w.word}}</button>{{w.nextSpace?' ':''}}</template></p>
-    <div class="loop-pattern"><small>{{category?'Pattern: '+category.toLowerCase():'Pattern'}}</small><p>{{pattern}}</p></div>
+    <div class="loop-pattern"><small>{{category?'Pattern: '+category.toLowerCase():'Pattern'}}</small>
+      <p v-if="silly" class="loop-play" :key="rolls"><template v-for="(p,i) in list" :key="i">{{p.open}}<template v-if="p.stays">{{p.text}}</template><span v-else class="idea"><i v-if="ideas[i]" aria-hidden="true">{{ideas[i].emoji}}</i>{{p.text}}</span>{{p.close}}{{p.space?' ':''}}</template></p>
+      <p v-else>{{pattern}}</p>
+      <button v-if="silly" class="loop-dice" title="Other ideas" aria-label="Other ideas" @click="shuffle"><Dices :key="rolls"/></button></div>
     <p v-if="!ok" class="error">Keep at least one word and leave at least one blank.</p>
     <div class="loop-actions"><button :disabled="!ok" @click="later">Save for later</button><button id="loop-next" class="primary" :disabled="!ok" @click="open(2)">Rebuild it from memory<small>Enter</small></button></div>
   </template>
 
   <template v-else-if="at===2">
     <h2>{{checked?(score===gaps.length?'You rebuilt it':score+' of '+gaps.length+' parts match the paper'):'Rebuild the sentence'}}</h2>
-    <p class="loop-hint">{{checked?(score===gaps.length?'Now use the same pattern for your own work.':'Other wording can be right too. Notice how the paper says it.'):speaking?'Say the whole sentence. The missing parts fill in when they are heard.':'The ideas are here. Fill in the words that connect them, or say the whole sentence.'}}</p>
-    <p class="loop-text rebuild"><template v-for="(p,i) in list" :key="i">{{p.open}}<template v-if="!p.stays">{{p.text}}</template>
+    <p class="loop-hint">{{checked?(score===gaps.length?'Now use the same pattern for your own work.':'Other wording can be right too. Notice how the paper says it.'):speaking?'Say the whole sentence. The missing parts fill in when they are heard.':(silly?'New ideas, same pattern. ':'The ideas are here. ')+'Fill in the words that connect them, or say the whole sentence.'}}</p>
+    <p class="loop-text rebuild"><template v-for="(p,i) in list" :key="i">{{p.open}}<span v-if="!p.stays" class="idea"><i v-if="ideas[i]" aria-hidden="true">{{ideas[i].emoji}}</i>{{p.text}}</span>
       <template v-else-if="checked"><del v-if="!right[i]&&guesses[i]?.trim()">{{guesses[i].trim()}}</del>{{!right[i]&&guesses[i]?.trim()?' ':''}}<b :class="right[i]?'right':'missed'">{{p.text}}</b></template>
       <input v-else :ref="el=>{fields[i]=el}" :data-gap="i" v-model="guesses[i]" :style="{width:gapWidth(p,i)}" :placeholder="hint?initials(p.text):''" :aria-label="'Missing words '+(gaps.indexOf(i)+1)" autocomplete="off" autocapitalize="off" spellcheck="false" @input="bySpeech[i]=false">{{p.close}}{{p.space?' ':''}}</template></p>
     <template v-if="!checked">
@@ -219,19 +264,27 @@ onBeforeUnmount(()=>{flush();stopEar()})
         <button id="loop-check" class="primary" @click="check">Check<small>Enter</small></button>
       </div>
     </template>
-    <div v-else class="loop-actions"><button @click="emit('speak',text)"><Volume2/>Hear it</button><button @click="again">Try again</button><button id="loop-use" class="primary" @click="open(3)">Write your own<small>Enter</small></button></div>
+    <div v-else class="loop-actions"><button @click="emit('speak',game.text)"><Volume2/>Hear it</button><button @click="again">Try again</button><button id="loop-use" class="primary" @click="open(3)">Write your own<small>Enter</small></button></div>
   </template>
 
   <template v-else>
-    <h2>Use it for your own work</h2>
-    <div class="loop-pattern"><small>Pattern</small><p>{{pattern}}</p>
-      <button v-if="!showSource" class="loop-link" @click="showSource=true"><Eye/>Show the paper's sentence</button><p v-else class="loop-source">{{text}}</p></div>
+    <h2>{{saved?'Your sentence':'Now make it yours'}}</h2>
+    <template v-if="!free">
+      <p v-if="!saved" class="loop-hint">Put your own ideas in the blanks. A blank you leave keeps its {{silly?'silly':'old'}} one.</p>
+      <p class="loop-text own"><template v-for="(p,i) in list" :key="i">{{p.open}}<template v-if="p.stays">{{p.text}}</template>
+        <b v-else-if="saved">{{idea(i)}}</b>
+        <input v-else :ref="el=>{blanks[i]=el}" :data-hole="i" v-model="own3[i]" :style="{width:holeWidth(i)}" :placeholder="holeText(i)" :aria-label="'Your idea instead of '+p.text" autocomplete="off" spellcheck="false">{{p.close}}{{p.space?' ':''}}</template></p>
+    </template>
+    <div v-else class="loop-pattern"><small>Pattern</small><p>{{pattern}}</p></div>
+    <button v-if="!saved&&!showSource" class="loop-link" @click="showSource=true"><Eye/>Show the paper's sentence</button><p v-else-if="showSource" class="loop-source">{{text}}</p>
     <EarSetup v-if="speaking&&earSetup&&!saved" :bridge="bridge" @system="useSystemDictation"/>
-    <textarea id="loop-draft" ref="field" class="loop-draft" :value="draft" rows="3" :readonly="!!saved" :placeholder="speaking?prompt:'Write one sentence about your own research'" aria-label="Your sentence" @input="edited"></textarea>
-    <p v-if="draft.trim()" class="loop-used"><span v-for="(p,i) in used" :key="i" :class="{used:p.used}"><Check v-if="p.used"/>{{p.text}}</span></p>
-    <p class="loop-hint" role="status">{{saved?saved+'.':isCopy?'This is the paper\'s sentence. Change the ideas to your own.':draft.trim()&&missing.length?'Pale words from the pattern are not in your sentence yet. You can save it anyway.':'Only the pattern words are checked. Grammar and meaning are up to you.'}}</p>
+    <textarea v-if="free" id="loop-draft" ref="field" class="loop-draft" :value="draft" rows="3" :readonly="!!saved" :placeholder="speaking?prompt:'Write one sentence about your own research'" aria-label="Your sentence" @input="edited"></textarea>
+    <p v-if="free&&draft.trim()" class="loop-used"><span v-for="(p,i) in used" :key="i" :class="{used:p.used}"><Check v-if="p.used"/>{{p.text}}</span></p>
+    <p v-if="free||saved||isCopy" class="loop-hint" role="status">{{saved?saved+'.':isCopy?'This is the paper\'s sentence. Change the ideas to your own.':draft.trim()&&missing.length?'Pale words from the pattern are not in your sentence yet. You can save it anyway.':'Only the pattern words are checked. Grammar and meaning are up to you.'}}</p>
     <div v-if="!saved" class="loop-actions">
       <button class="loop-mic mic" :class="{live,selected:speaking}" :aria-pressed="speaking" :style="{'--level':ear.level.toFixed(2)}" title="Say it instead of typing (Alt + Enter)" @click="pressMic"><Mic/>{{speaking?'Speaking':'Say it'}}</button>
+      <button v-if="!free&&silly" @click="shuffle"><Dices :key="rolls"/>Other ideas</button>
+      <button v-if="!free" @click="whole"><Pencil/>Edit the whole sentence</button>
       <button id="loop-save" class="primary" :disabled="!savable" @click="save">Save<small>Enter</small></button>
     </div>
     <div v-else class="loop-actions">

@@ -787,6 +787,21 @@ aside.reading-panel{flex-shrink:0;width:clamp(248px,20vw,320px);overflow-y:auto;
 .loop-pattern{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:16px 0}
 .workspace9 .loop-pattern p{font:17px/1.6 var(--serif);margin:3px 0 0}
 .workspace9 .loop-pattern .loop-source{font-size:15px;color:var(--soft);margin-top:8px}
+.loop-pattern{position:relative}
+.loop-pattern:has(.loop-dice){padding-right:58px}
+.workspace9 .loop-pattern .loop-play{font-size:19px}
+.loop .idea{color:var(--accent);white-space:normal}
+.loop .idea i{font-style:normal;margin-right:.25em}
+.loop-play .idea{display:inline-block;animation:idea-in .28s ease-out}
+.loop-dice{position:absolute;top:50%;right:12px;transform:translateY(-50%);padding:8px;border-radius:8px;color:var(--accent);line-height:0}
+.loop-dice:hover{background:var(--tint)}
+.loop-dice svg{width:22px;height:22px}
+.loop .lucide-dices{animation:dice-roll .35s ease-out}
+@keyframes idea-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes dice-roll{from{transform:rotate(-120deg)}}
+@media (prefers-reduced-motion:reduce){.loop-play .idea,.loop .lucide-dices{animation:none}}
+.workspace9 .loop-text.own input::placeholder{color:var(--accent);opacity:.75}
+.workspace9 .loop-source{font:15px/1.6 var(--serif);color:var(--soft);margin:8px 0 0}
 .loop-link{display:inline-flex;align-items:center;margin:6px 0 -4px -8px;padding:5px 8px;font-size:13px;color:var(--accent)}
 .loop-link svg{width:15px;height:15px}
 .loop-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
