@@ -1,6 +1,6 @@
-<!-- The translation switch. Resting on it opens its options: what to translate and into which language. -->
+<!-- The translation switch. While it is on, resting on it opens its options: what to translate and into which language. -->
 <script setup>
-import {ref,computed,nextTick,onMounted,onUnmounted} from 'vue'
+import {ref,computed,watch,nextTick,onMounted,onUnmounted} from 'vue'
 import {Languages} from 'lucide-vue-next'
 import SegmentedControl from './SegmentedControl.vue'
 import {languages} from './translator.mjs'
@@ -21,6 +21,7 @@ const leave=()=>{if(!root.value?.querySelector('select:focus'))close()}
 function enter(e){
   if(e.pointerType==='touch')return
   over=true
+  if(!props.on)return
   if(opened.value)clearTimeout(timer)
   else later(()=>opened.value=true,REST)
 }
@@ -35,11 +36,13 @@ function press(){
 }
 // Keyboard: arrow up on the button. Touch: a long press.
 function openNow(){
+  if(!props.on)return
   clearTimeout(timer)
   opened.value=true
   nextTick(()=>root.value.querySelector('input:checked,input')?.focus())
 }
-const mode=computed({get:()=>props.on?!!props.options.translateAll:null,set:all=>emit('choose',all)})
+watch(()=>props.on,on=>{if(!on)close()})
+const mode=computed({get:()=>!!props.options.translateAll,set:all=>emit('choose',all)})
 function chosen(){emit('close');if(!over)later(leave,LEAVE)}
 function key(e){
   if(e.key==='Escape'&&opened.value){e.preventDefault();e.stopPropagation();close(true)}
@@ -52,7 +55,7 @@ onUnmounted(()=>{clearTimeout(timer);document.removeEventListener('pointerdown',
 </script>
 <template>
 <div ref="root" class="translate" @pointerenter="enter" @pointerleave="exit" @keydown="key">
-  <button id="translate" :class="{selected:on}" :aria-pressed="on" aria-haspopup="dialog" :aria-expanded="opened" :aria-label="(on?'Hide':'Show')+' translations (Alt + T)'" @click="press" @contextmenu.prevent="openNow"><Languages/></button>
+  <button id="translate" :class="{selected:on}" :aria-pressed="on" aria-haspopup="dialog" :aria-expanded="opened" :title="on?null:'Show translations (Alt + T)'" :aria-label="(on?'Hide':'Show')+' translations (Alt + T)'" @click="press" @contextmenu.prevent="openNow"><Languages/></button>
   <div v-if="opened" class="translate-card" role="dialog" aria-label="Translation options" @mousedown.stop>
     <div class="translate-head"><b>Translation</b><small>Alt + T</small></div>
     <SegmentedControl label="What to translate" v-model="mode" :choices="[[false,'This sentence'],[true,'All']]" @change="chosen"/>
