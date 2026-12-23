@@ -511,7 +511,7 @@ function studyStore(libraryID) {
     count(date,values){
       const name="day."+date;
       const data=read(name);
-      for(const k of ["sentences","attempts","hits","ms","cloze","correct","reviews","imitation","cards","cardCloze","newWords","recalled","recallTried","heard","heardTried"]){
+      for(const k of ["sentences","attempts","hits","ms","cloze","correct","reviews","imitation","readings","cards","cardCloze","newWords","recalled","recallTried","heard","heardTried"]){
         if(Number.isFinite(values[k]))data[k]=(data[k]||0)+values[k];
       }
       write(name,data);
@@ -678,6 +678,12 @@ function libraryBridge(win,pdf,journal){
         if(doc?.isPDFAttachment()&&!doc.deleted)result.set(doc.key,{key:doc.key,title:title(doc)});
       }
       return [...result.values()];
+    },
+    // Other papers to look for examples in: the practice queue, then the collections this paper is in.
+    nearby:async function(){
+      const queue=read("queue",[]),near=new Set();
+      for(const id of (pdf.parentItem||pdf).getCollections())for(const {key} of await this.list(id))near.add(key);
+      return [...new Set([...queue,...near])].filter(key=>key!==pdf.key);
     },
     open:(keys,key,section)=>{
       const item=find(key);

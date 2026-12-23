@@ -8,6 +8,7 @@ Every feature and setting. For installation and a quick tour, see the [README](.
 - [Speak instead of typing](#speak-instead-of-typing)
 - [Look up and learn words](#look-up-and-learn-words)
 - [Word notebook](#word-notebook)
+- [Check your reading](#check-your-reading)
 - [Learn writing patterns](#learn-writing-patterns)
 - [Track progress across papers](#track-progress-across-papers)
 - [Translate](#translate-optional-online)
@@ -107,6 +108,16 @@ The notebook button in the toolbar (**Alt + P**) opens one list of the words wor
 
 Each entry shows the pronunciation and meanings from the offline dictionary, the sentence where you met it with the word marked, and a link back to the PDF page. Filter by source, search, sort, and review due words as context cloze cards. Mark words as mastered or hide them. Hiding never changes your Zotero highlights. The settings button opens **Settings → Words**, where you choose the mistake count and the highlight color, and the copy button copies the filtered list as tab-separated text for Anki or a spreadsheet.
 
+## Check your reading
+
+Press **Alt + C**, or choose **Check your reading** in the **More** menu (the three dots), to find out whether you understood a section and not only its words.
+
+1. **Read.** The section you are in is shown as plain paragraphs. A section longer than about 450 words is divided into parts of about 300 words. Choose another part in the list at the top.
+2. **Main point.** The text is hidden, also behind the window. Write its main point in one or two sentences. **Read it again** brings the text back.
+3. **Compare.** The text returns beside your answer. Correct your answer if you need to, then judge what you remembered: **Got it**, **Partly** or **Missed it** (keys 1, 2, 3).
+
+You are the judge: Type Papers does not check whether your answer is right. It keeps your first answer, the corrected one and your judgement. The next time you check the same part, your earlier answers are shown after you have written the new one. An unfinished answer is kept until you come back.
+
 ## Learn writing patterns
 
 Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**.
@@ -120,6 +131,22 @@ Good papers reuse the same sentence frames: *While [A] improves [B], it comes at
 3. **Your sentence.** Type your own ideas in the blanks. A blank you leave alone keeps its playful idea. **Edit the whole sentence** lets you change every word, and **Say it** writes down what you say; small labels then show which pattern words you have used. Save the sentence with the pattern or also as a Zotero note tagged *Type Papers Imitation*.
 
 Blanks that do not hold a thing, such as *was measured*, keep the paper's own words. Only the pattern words are checked, not grammar or meaning. Speaking uses the same microphone and speech model as [Speak](#speak-instead-of-typing), and **Alt + Enter** turns it on and off. All saved patterns, with the sentences you wrote, are under **Patterns** in the workspace, where **Practice** starts any of them again.
+
+### Patterns come back
+
+A saved pattern returns two days later. **Review** (Alt + Y) then shows it among the due cards. Rebuild it from memory and use it in a **new** sentence. Your earlier sentences stay hidden until you save, and a sentence you wrote before is not accepted.
+
+Your first try at rebuilding decides the next date, with the same schedule as words. All parts right brings the pattern back after a growing number of days. **First letters** or a missed part shortens the wait, and a pattern you mostly forgot returns the next day. Each pattern in the list shows when it comes back. Practicing it earlier does not change its date.
+
+### Write first, then see how authors say it
+
+Under **Patterns**, choose **Write first, then see how authors say it**.
+
+1. **What to say.** Choose a purpose, such as *Say what is not known yet* or *Explain a result*.
+2. **Your words.** Write one sentence about your own work. No examples are shown yet.
+3. **Compare.** See up to five sentences with the same purpose, each from a different paper when possible. Choose one that fits and rewrite your sentence with its pattern.
+
+The examples come from the current paper, then the practice queue, then other papers in the same Zotero collections. Type Papers reads up to 15 of them while you write. Your rewritten sentence is saved with the pattern, which then comes back for review like any other.
 
 ### Practice a talk
 
@@ -135,7 +162,7 @@ A point counts as mentioned when at least one of its cue words was heard, so you
 
 The workspace has five tabs.
 
-- **Review** shows unfinished exercises, drafts, and due cards. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy in the bottom bar, or press **Alt + B**).
+- **Review** shows unfinished exercises, drafts, due cards, and due patterns. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy in the bottom bar, or press **Alt + B**).
 - **Patterns** lists your own patterns with the sentences you wrote for them. Below, it finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
 - **Talk** is described above.
 - **Notebook** (Alt + N) keeps saved sentences and mistakes, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
@@ -143,7 +170,7 @@ The workspace has five tabs.
 
 Other writing tools:
 
-- **Cloze** (Alt + C) hides a phrase, expression, or vocabulary word in the current sentence for you to fill in.
+- **Cloze** (**Current sentence** in Writing practice, or right-click a sentence) hides a phrase, expression, or vocabulary word in the current sentence for you to fill in.
 - **Collect pattern** (in Patterns) saves a phrase, optional template, and comment as a Zotero note tagged *Type Papers*, linked to the PDF (and its page, when known).
 - **Review** (Alt + V) turns tagged notes into spaced-repetition cards. Rate each card **Again** (10 minutes), **Hard**, **Good**, or **Easy** (1, 2, or 4 days the first time, longer after that, up to a year). **Extra practice** does not change the schedule.
 - **Learning statistics** (Alt + G) shows seven days of completed sentences, active typing time, accuracy, cloze answers, and reviews.
@@ -192,7 +219,7 @@ This uses the MyMemory service, so Type Papers asks you once before it sends any
 | Alt + Z | Save sentence to Notebook |
 | Alt + I | Practice the pattern of this sentence |
 | Alt + U | Words |
-| Alt + C | Cloze |
+| Alt + C | Check your reading |
 | Alt + P | Word notebook |
 | Alt + V | Review cards |
 | Alt + G | Learning statistics |
