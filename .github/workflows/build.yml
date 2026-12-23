@@ -143,3 +143,19 @@ jobs:
           while read -r old; do
             gh release delete "$old" --yes --cleanup-tag
           done
+
+      - name: Delete the pre-releases that this full release replaces
+        if: needs.build.outputs.prerelease == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          # Zotero's update check already points at this release. Pre-releases published after it stay.
+          published=$(gh release view "$TAG" --json publishedAt --jq .publishedAt)
+          gh release list --limit 200 --json tagName,isPrerelease,publishedAt |
+            jq -r --arg published "$published" \
+              '.[] | select(.isPrerelease and .publishedAt < $published) | .tagName' |
+          while read -r old; do
+            gh release delete "$old" --yes --cleanup-tag
+          done
