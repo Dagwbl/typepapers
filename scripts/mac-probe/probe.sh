@@ -19,6 +19,4 @@ for i in $(seq 1 700); do
 cat run/log.txt; ls "$PROF/typepapers-microphone"; pkill -f Zotero.app/Contents/MacOS/zotero; sleep 12; echo "after quitting: processes $(pgrep -f 'MacOS/Type Papers' | wc -l) folders $(ls -d $TMPDIR/typepapers-microphone* 2>/dev/null | wc -l)"
 grep -i "type papers\|typepapers\|microphone" run/errors.txt | head
 
-echo "== same helper, two places"; A="$PROF/typepapers-microphone/Type Papers.app"
-try(){ echo "-- $1"; mkdir -p "$1" /tmp/tp/f; touch /tmp/tp/f/alive; cp -R "$A" "$1/"; plutil -replace CFBundleIdentifier -string "$2" "$1/Type Papers.app/Contents/Info.plist"; codesign -f -s - "$1/Type Papers.app" 2>&1; open -g -n "$1/Type Papers.app" --args /tmp/tp/f; sleep 3; cat /tmp/tp/f/state; echo; sleep 9; }
-try /tmp/tp/place org.typepapers.placeone; try "$HOME/Library/Application Support/place" org.typepapers.placetwo
+osascript -l JavaScript -e "ObjC.import('AVFoundation'); const v=\$.NSClassFromString('AVCaptureDevice').authorizationStatusForMediaType('soun'); typeof v+' '+v"

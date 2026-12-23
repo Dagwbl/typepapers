@@ -19,7 +19,8 @@ function run() {
     return !about.isNil() && -about.objectForKey('NSFileModificationDate').timeIntervalSinceNow < 10;
   };
   const devices = $.NSClassFromString('AVCaptureDevice'), SOUND = 'soun';
-  const allowed = () => devices.authorizationStatusForMediaType(SOUND);  // 0 not asked yet, 3 yes, else no
+  // 0 not asked yet, 3 yes, else no. Whole numbers from macOS arrive here as text.
+  const allowed = () => Number(devices.authorizationStatusForMediaType(SOUND));
 
   if (!allowed()) {
     say('asking');
