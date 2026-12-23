@@ -6,19 +6,17 @@ import PatternLoop from './PatternLoop.vue'
 import WriteFirst from './WriteFirst.vue'
 import {OWN,isPattern,duePatterns,patternDue,comesBack} from './patterns.mjs'
 import ReadingCheck from './ReadingCheck.vue'
-import TodayPlan from './TodayPlan.vue'
-import {planFor,patternToUse,weekSentences} from './today.mjs'
 import TalkPractice from './TalkPractice.vue'
 import {isTalk} from './talks.mjs'
 import {flow,wordFlow,dailyWords,due,patternGroups,sourceID} from './learning.mjs'
 import {dayKey,extractPattern} from './study.mjs'
 import {aggregate} from './academic.mjs'
 import {buildNotebook,THRESHOLD,GREY} from './notebook.mjs'
-const props=defineProps({bridge:Object,passages:Array,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String,options:Object,speaking:Boolean,task:Object})
-const emit=defineEmits(['focus','pause','speak','stop','flash','manage','settings','task'])
-const pages=[['Today',CalendarCheck],['Patterns',Layers],['Talk',Presentation],['Notebook',BookMarked],['Words',SpellCheck]]
+const props=defineProps({bridge:Object,passages:Array,rows:Array,row:Object,title:String,example:Function,custom:Boolean,audioError:String,options:Object,speaking:Boolean})
+const emit=defineEmits(['focus','pause','speak','stop','flash','manage','settings'])
+const pages=[['Review',CalendarCheck],['Patterns',Layers],['Talk',Presentation],['Notebook',BookMarked],['Words',SpellCheck]]
 const lib=computed(()=>props.bridge.library),store=computed(()=>lib.value.journal)
-const panel=ref(),deck=ref(),page=ref('Today'),message=ref(''),failure=ref(''),loading=ref(false)
+const panel=ref(),deck=ref(),page=ref('Review'),message=ref(''),failure=ref(''),loading=ref(false)
 const goals=ref({}),now=ref(Date.now()),resumeList=ref([])
 const words=ref([]),phrases=ref([]),entries=ref([]),patterns=ref([]),own=ref([]),talks=ref([]),highlights=ref([]),collections=ref([]),papers=ref([])
 const drafts=ref([]),marks=shallowRef([])
@@ -40,53 +38,6 @@ const daily=computed(()=>{
   for(let i=0;i<Math.max(...lists.map(l=>l.length));i++)for(const list of lists)if(list[i])items.push(list[i])
   return items.slice(0,goals.value.cards||10)
 })
-// Today: one sentence for your own paper, or a step that was chosen from the list. guided: the open page is such a task, and leads back here.
-const written=computed(()=>[...patterns.value.flatMap(p=>p.uses),...own.value])
-const plan=ref(),record=ref({}),chosen=ref(''),guided=ref(false)
-const today=computed(()=>planFor({record:record.value,due:daily.value.length,cards:goals.value.cards,patternsDue:patternsDue.value.length,patternsSaved:patterns.value.length,chosen:chosen.value,doing:props.task?.id}))
-const week=computed(()=>weekSentences(written.value,new Date(now.value)))
-// The step to begin on the practice page once this window has closed, and the step to show when it is done.
-let then='',kept=''
-// What the task of the day left behind, to look at or to use elsewhere.
-const readings=ref([])
-const made=computed(()=>{
-  const id=today.value.main.id,since=new Date(now.value).setHours(0,0,0,0),many=(n,word)=>n+' '+word+(n===1?'':'s')
-  const last=list=>list.filter(x=>x.at>=since).sort((a,b)=>b.at-a.at)[0]
-  if(id==='read')return {label:'The main point, in your words',text:last(readings.value.flatMap(e=>e.tries))?.answer}
-  if(['first','use','pattern'].includes(id))return {label:'Your new sentence',text:last(written.value)?.text,copy:true}
-  const {heard,heardTried,said,reviewed}=record.value
-  if(id==='type')return {label:heardTried?'You caught '+heard+' of '+many(heardTried,'word')+' the first time you heard them.':'You typed 3 sentences by ear.'}
-  if(id==='say')return {label:'You said '+many(said||0,'sentence')+' without looking.'}
-  if(id==='hear')return {label:'You listened to a part of the paper.'}
-  if(id==='talk')return {label:'You gave your talk in 3 rounds.'}
-  return {label:'You reviewed '+many(reviewed||0,'card')+'.'}
-})
-async function copyMade(text){
-  try{await props.bridge.copy(text);message.value='Copied'}catch{failure.value='Could not copy the text.'}
-}
-const unfinished=computed(()=>resumeList.value.filter(c=>c.dictId!=='daily'))  // the daily review goes on from its step
-const dueKinds=computed(()=>[dueWords,duePhrases,dueSentences,patternsDue].filter(l=>l.value.length).length)
-const otherPapers=computed(()=>papers.value.filter(p=>p.key!==lib.value.key&&p.completed<p.total).slice(0,4))
-function startStep(id){
-  chosen.value=id
-  if(['hear','type','say'].includes(id)){then=kept=id;return panel.value.close()}
-  if(id==='review'){
-    const open=resumeList.value.find(c=>c.dictId==='daily')
-    return open?resume(open):start('daily','Daily review',daily.value,true)
-  }
-  if(id==='read'||id==='first'||id==='talk')navigate({read:'Reading',first:'Write',talk:'Talk'}[id])
-  else if(id==='pattern'&&patternsDue.value.length)reviewPattern()
-  else{
-    const p=patternToUse(patterns.value,p=>patternDue(p)<=now.value,new Date(now.value))
-    if(p)practiceSaved(p)
-  }
-  guided.value=true
-}
-// A finished step goes back to Today, which shows the result. Everything else goes back to the paper.
-function stepDone(note){
-  if(!guided.value)return loopDone(note)
-  navigate('Today')
-}
 let generation=0,clock,scan=0
 function refresh(){
   const s=store.value
@@ -96,14 +47,12 @@ function refresh(){
   patterns.value=kept.filter(isPattern)
   own.value=s.read('entries',OWN)?.uses||[]
   talks.value=kept.filter(isTalk)
-  readings.value=kept.filter(e=>e.kind==='reading')
   drafts.value=Object.values(s.read('drafts')).filter(v=>v.draft?.trim()).sort((a,b)=>b.updated-a.updated)
   resumeList.value=Object.values(s.read('sessions')).filter(c=>c.index<c.items.length)
   for(const phrase of phrases.value)phrase.state=props.bridge.study.read('card.'+phrase.key)
   goals.value=s.read('goals')
   newToday.value=props.bridge.study.read('day.'+dayKey())?.newWords||0
   now.value=Date.now()
-  record.value=props.bridge.study.read('day.'+dayKey())||{}
   // The words to learn are the word notebook's: mistyped or misspoken often enough, highlighted, or added.
   words.value=buildNotebook({typed:aggregate(lib.value.vocabulary(),lib.value.state),marks:marks.value,
     threshold:props.options?.notebookThreshold||THRESHOLD,state:lib.value.state}).filter(v=>v.status==='active').sort((a,b)=>b.added-a.added)
@@ -151,20 +100,18 @@ function navigate(name){
   if(page.value==='Session')deck.value.suspend()
   loop.value?.flush()
   talk.value?.flush();reading.value?.flush();first.value?.flush()
-  if(name==='Today'||name==='Patterns'||name==='Talk'||name==='Notebook'||name==='Words')refresh()
+  if(name==='Review'||name==='Patterns'||name==='Talk'||name==='Notebook'||name==='Words')refresh()
   emit('stop')
   message.value=''
-  guided.value=false
   page.value=name
-  nextTick(()=>{if(panel.value)panel.value.scrollTop=0;if(name==='Today')plan.value?.focus()})
+  nextTick(()=>{if(panel.value)panel.value.scrollTop=0})
 }
-function open(name='Today',row){
+function open(name='Review',row){
   emit('pause')
-  chosen.value=kept;kept=''
   failure.value=message.value=''
   if(!panel.value.open)panel.value.showModal()
   clearInterval(clock)
-  clock=setInterval(()=>{now.value=Date.now();if(page.value==='Today')refresh()},60000)
+  clock=setInterval(()=>{now.value=Date.now();if(page.value==='Review')refresh()},60000)
   collections.value=lib.value.collections()
   load()
   if(name==='Pattern')practicePattern(row||props.row)
@@ -176,15 +123,14 @@ function suspend(){
 }
 function close(){
   clearInterval(clock);generation++;scan++;scanning.value=false
-  deck.value?.suspend();loop.value?.flush();talk.value?.flush();reading.value?.flush();first.value?.flush();page.value='Today';emit('stop');emit('focus')
-  if(then){const id=then;then='';emit('task',id)}
+  deck.value?.suspend();loop.value?.flush();talk.value?.flush();reading.value?.flush();first.value?.flush();page.value='Review';emit('stop');emit('focus')
 }
 window.addEventListener('pagehide',suspend)
 onBeforeUnmount(()=>{window.removeEventListener('pagehide',suspend);close()})
 function start(key,name,items,scheduled=false,cache=null){
   if(!items.length)return
   const prior=store.value.read('sessions',key)
-  if(!cache&&prior&&!window.confirm('Replace the unfinished '+prior.mode+' session? Cancel to keep it and resume from Today.'))return
+  if(!cache&&prior&&!window.confirm('Replace the unfinished '+prior.mode+' session? Cancel to keep it and resume from Review.'))return
   navigate('Session')
   deck.value.start(key,name,items,scheduled,cache)
 }
@@ -241,12 +187,12 @@ function practiceGroup(g){
   start('patterns','Pattern recall',g.examples.map((r,i)=>({id:r.id+'/'+i,answer:extractPattern(r.text).phrase,context:r.text,source:r.title,kind:'pattern',step:'cloze'})))
 }
 // Practicing one pattern: PatternLoop.vue, on a sentence of any paper.
-const loop=ref(),talk=ref(),first=ref(),loopReview=ref(false),loopSaved=ref(false),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
+const loop=ref(),talk=ref(),first=ref(),loopReview=ref(false),model=ref(null),loopStep=ref(1),loopTurn=ref(0)
 const currentID=computed(()=>props.row&&asSource(props.row).id)
-function practicePattern(row,step=1,review=false,saved=false){
+function practicePattern(row,step=1,review=false){
   if(!row)return
   loop.value?.flush()
-  loopReview.value=review;loopSaved.value=saved
+  loopReview.value=review
   model.value=asSource(row)
   loopStep.value=step;loopTurn.value++
   message.value=''
@@ -254,13 +200,13 @@ function practicePattern(row,step=1,review=false,saved=false){
   nextTick(()=>{panel.value.scrollTop=0})
 }
 // A due pattern is reviewed: rebuild it, then use it in a new sentence. Practice before its day leaves the date alone.
-const practiceSaved=p=>practicePattern(p.source,2,patternDue(p)<=Date.now(),true)
-function reviewPattern(){refresh();const p=patternsDue.value[0];p?practiceSaved(p):navigate('Today')}
+const practiceSaved=p=>practicePattern(p.source,2,patternDue(p)<=Date.now())
+function reviewPattern(){refresh();const p=patternsDue.value[0];p?practiceSaved(p):navigate('Review')}
 // Checking what was understood: ReadingCheck.vue, on the parts of this paper. It hides the page behind while you recall.
 const reading=ref(),covered=ref(false)
 function loopDone(note){panel.value.close();if(note)emit('flash',note)}
-// Newest first: sentences written with a pattern can go into a talk.
-const mySentences=computed(()=>[...written.value].sort((a,b)=>b.at-a.at).map(u=>u.text))
+// Newest first: your own sentences, written with a pattern or without one, can go into a talk.
+const mySentences=computed(()=>[...patterns.value.flatMap(p=>p.uses),...own.value].sort((a,b)=>b.at-a.at).map(u=>u.text))
 const myPatterns=computed(()=>{
   const q=search.value.trim().toLowerCase()
   return patterns.value.filter(p=>(!category.value||p.category===category.value)&&
@@ -282,21 +228,23 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
   <div class="body9">
     <p v-if="failure" class="error" role="alert">{{failure}}</p>
     <p v-if="message" class="success" role="status">{{message}}</p>
-    <template v-if="page==='Today'">
-      <TodayPlan ref="plan" :main="today.main" :more="today.more" :made="made" :week="week" :now="now" :doing="task" :loading="loading"
-        @start="startStep" @copy="copyMade" @close="panel.close()">
-      <div class="card9 line9" v-for="c in unfinished" :key="c.dictId"><b>{{c.mode}} · {{c.index}} / {{c.items.length}}</b><button class="resume9" @click="resume(c)">Resume →</button></div>
+    <template v-if="page==='Review'">
+      <div class="line9"><h2>Review</h2><small>Daily goals and this week are in the practice report</small></div>
+      <div class="card9 line9" v-for="c in resumeList" :key="c.dictId"><b>{{c.mode}} · {{c.index}} / {{c.items.length}}</b><button class="primary resume9" @click="resume(c)">Resume →</button></div>
       <details v-if="drafts.length"><summary>Writing drafts · {{drafts.length}}</summary>
         <button v-for="entry in drafts" :key="entry.model.id" class="paper-item" @click="practicePattern(entry.model,3)">{{entry.draft.slice(0,110)}} →</button>
       </details>
-      <div v-if="dueKinds>1" class="card9 line9 due9"><span>Review one kind</span>
-        <button v-if="dueWords.length" @click="start('words','Word review',wordFlow(dueWords,cardOptions),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
-        <button v-if="duePhrases.length" @click="start('phrases','Phrase review',flow(duePhrases,'cloze'),true)">{{duePhrases.length}} {{duePhrases.length===1?'phrase':'phrases'}}</button>
-        <button v-if="dueSentences.length" @click="start('sentences','Sentence review',flow(dueSentences,'dictation'),true)">{{dueSentences.length}} {{dueSentences.length===1?'sentence':'sentences'}}</button>
-        <button v-if="patternsDue.length" id="patterns9" title="Rebuild a saved pattern from memory, then use it in a new sentence" @click="reviewPattern">{{patternsDue.length}} {{patternsDue.length===1?'pattern':'patterns'}}</button>
+      <div class="card9">
+        <div class="line9"><h3>Due for review</h3><button id="daily9" class="primary" :disabled="loading||!daily.length" @click="start('daily','Daily review',daily,true)">Start review · {{daily.length}}</button></div>
+        <div class="line9">
+          <button :disabled="!dueWords.length" @click="start('words','Word review',wordFlow(dueWords,cardOptions),true)">{{dueWords.length}} {{dueWords.length===1?'word':'words'}}</button>
+          <button :disabled="!duePhrases.length" @click="start('phrases','Phrase review',flow(duePhrases,'cloze'),true)">{{duePhrases.length}} {{duePhrases.length===1?'phrase':'phrases'}}</button>
+          <button :disabled="!dueSentences.length" @click="start('sentences','Sentence review',flow(dueSentences,'dictation'),true)">{{dueSentences.length}} {{dueSentences.length===1?'sentence':'sentences'}}</button>
+          <button id="patterns9" :disabled="!patternsDue.length" title="Rebuild a saved pattern from memory, then use it in a new sentence" @click="reviewPattern">{{patternsDue.length}} {{patternsDue.length===1?'pattern':'patterns'}}</button>
+        </div>
       </div>
-      <button v-for="p in otherPapers" :key="p.key" class="paper-item" @click="lib.open(lib.queue(),p.key,'Paper');panel.close()">{{p.title}} · {{p.completed}} / {{p.total}}</button>
-      </TodayPlan>
+      <div class="card9 line9"><span>{{title}}</span><button @click="panel.close()">Continue typing →</button></div>
+      <button v-for="p in papers.filter(p=>p.key!==lib.key&&p.completed<p.total).slice(0,4)" :key="p.key" class="paper-item" @click="lib.open(lib.queue(),p.key,'Paper');panel.close()">{{p.title}} · {{p.completed}} / {{p.total}}</button>
     </template>
     <template v-if="page==='Patterns'">
       <div class="line9"><h2>My patterns</h2><small>{{myPatterns.length}} saved</small><button v-if="patternsDue.length" class="primary" @click="reviewPattern">Review · {{patternsDue.length}}</button></div>
@@ -306,6 +254,9 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
         <p v-for="u in p.uses.slice().reverse()" :key="u.at" class="my-use">{{u.text}}</p>
         <div class="line9"><button class="link9" title="Open the PDF" @click="lib.source(p.source.pdf,p.source.page)"><span>{{p.source.title}}</span><ExternalLink/></button><small class="my-due">{{patternDue(p)<=now?'Due now':'Comes back '+comesBack(p,now)}}</small><span class="tools9"><button @click="removePattern(p)">Remove</button><button class="primary" @click="practiceSaved(p)">{{patternDue(p)<=now?'Review':'Practice'}}</button></span></div>
       </div>
+      <details v-if="own.length" class="card9 my-pattern"><summary>Sentences without a pattern · {{own.length}}</summary>
+        <p v-for="u in own.slice().reverse()" :key="u.at" class="my-use">{{u.text}}</p>
+      </details>
       <div class="card9 line9 write-first"><span><b>Write first, then see how authors say it</b><small>Say it in your own words. Then compare with sentences from your papers.</small></span><button id="write-first" class="primary" @click="navigate('Write')">Start</button></div>
       <div class="line9"><h2>Find patterns in papers</h2><small>{{groups.length}} expressions</small></div>
       <div class="line9">
@@ -353,13 +304,13 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
     </template>
     <template v-if="page==='Pattern'&&model">
       <div class="line9 loop-from"><small>{{model.title}}</small><button v-if="row&&!loopReview&&model.id!==currentID" @click="practicePattern(row)">Use the current sentence instead</button></div>
-      <PatternLoop ref="loop" :key="model.id+loopTurn" :bridge="bridge" :source="model" :step="loopStep" :options="options" :start-speaking="speaking" :review="loopReview" :saved="loopSaved" :left="guided?0:patternsDue.length" @next="reviewPattern" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="stepDone"/>
+      <PatternLoop ref="loop" :key="model.id+loopTurn" :bridge="bridge" :source="model" :step="loopStep" :options="options" :start-speaking="speaking" :review="loopReview" :left="patternsDue.length" @next="reviewPattern" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="loopDone"/>
     </template>
     <template v-if="page==='Reading'">
-      <ReadingCheck ref="reading" :bridge="bridge" :sections="passages" :row="row" :title="title" :options="options" :once="guided" @cover="covered=$event" @stop="emit('stop')" @done="stepDone()"/>
+      <ReadingCheck ref="reading" :bridge="bridge" :sections="passages" :row="row" :title="title" :options="options" @cover="covered=$event" @stop="emit('stop')" @done="panel.close()"/>
     </template>
-    <TalkPractice v-if="page==='Talk'" ref="talk" :bridge="bridge" :talks="talks" :mine="mySentences" :options="options" :once="guided" @stop="emit('stop')" @changed="refresh" @done="stepDone()"/>
-    <WriteFirst v-if="page==='Write'" ref="first" :bridge="bridge" :rows="currentRows" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="stepDone"/>
+    <TalkPractice v-if="page==='Talk'" ref="talk" :bridge="bridge" :talks="talks" :mine="mySentences" :options="options" @stop="emit('stop')" @changed="refresh"/>
+    <WriteFirst v-if="page==='Write'" ref="first" :bridge="bridge" :rows="currentRows" @speak="text=>emit('speak',text)" @stop="emit('stop')" @saved="refresh" @done="loopDone"/>
     <template v-if="page==='Words'">
       <div class="line9"><h2>Vocabulary practice</h2><button @click="panel.close();emit('manage')">Open word notebook</button></div>
       <div class="line9"><input type="search" v-model="wordQuery" placeholder="Filter notebook words">
@@ -369,7 +320,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <button v-for="v in filteredWords.slice(0,100)" :key="v.word" class="paper-item" @click="startWords([v])"><span>{{v.word}}</span><small>{{[v.marks&&'highlighted',v.errors&&'mistyped '+v.errors+'×',v.missed&&'misspoken '+v.missed+'×',v.saved&&!v.marks&&!v.errors&&!v.missed&&'added'].filter(Boolean).join(' · ')}} · {{v.papers}} {{v.papers===1?'paper':'papers'}}</small>Practice →</button>
     </template>
     <p v-if="page==='Session'&&audioError" class="error">{{audioError}}</p>
-    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" :options="options" @settings="emit('settings')" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Today')"/>
+    <DeckPractice ref="deck" v-show="page==='Session'" :bridge="bridge" :example="example" :options="options" @settings="emit('settings')" @stop="emit('stop')" @speak="text=>emit('speak',text)" @refresh="refresh" @finish="navigate('Review')"/>
   </div>
 </dialog>
 </template>

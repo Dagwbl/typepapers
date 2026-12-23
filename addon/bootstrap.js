@@ -511,7 +511,7 @@ function studyStore(libraryID) {
     count(date,values){
       const name="day."+date;
       const data=read(name);
-      for(const k of ["sentences","attempts","hits","ms","cloze","correct","reviews","imitation","readings","cards","cardCloze","newWords","recalled","recallTried","heard","heardTried","reviewed","listened","dictated","written","said","talks","used"]){
+      for(const k of ["sentences","attempts","hits","ms","cloze","correct","reviews","imitation","readings","cards","cardCloze","newWords","recalled","recallTried","heard","heardTried"]){
         if(Number.isFinite(values[k]))data[k]=(data[k]||0)+values[k];
       }
       write(name,data);

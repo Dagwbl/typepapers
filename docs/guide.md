@@ -3,7 +3,6 @@
 Every feature and setting. For installation and a quick tour, see the [README](../README.md).
 
 - [Open a paper](#open-a-paper)
-- [Today](#today)
 - [Type the paper](#type-the-paper)
 - [Type from memory](#type-from-memory)
 - [Listen and take dictation](#listen-and-take-dictation)
@@ -25,14 +24,6 @@ Every feature and setting. For installation and a quick tour, see the [README](.
 - **Library:** right-click a paper and choose **Type Papers**. Select several papers to practice them as a queue, or right-click a collection and choose **Practice Collection in Type Papers**.
 
 In the library, Type Papers uses the item's best PDF attachment. If the wrong file opens, select the PDF itself.
-
-## Today
-
-**Today** in the toolbar (**Alt + Y**) gives you one small task: write one sentence for your own paper, in about 5 minutes. Press **Enter** to start. You write it in your own words, see how authors say the same thing, and improve yours. When a saved pattern has come back, the task is to write a new sentence with it.
-
-At the end you see your sentence and the others you wrote this week. **Copy all** copies them, one per line, for your draft.
-
-Have more time? **Do more** lists the other practice: due cards, catching 3 sentences by ear, saying 3 sentences from memory, finding the main point of one part, listening to the next part, or a talk in 3 rounds. During a task on the practice page, the Today button counts your sentences. A task also counts when you do the same practice from somewhere else. The counts stay on this computer.
 
 ## Type the paper
 
@@ -135,7 +126,7 @@ Each entry shows the pronunciation and meanings from the offline dictionary, the
 
 ## Check your reading
 
-Press **Alt + C**, or choose **Do more → Find the main point of one part** under [Today](#today), to find out whether you understood a section and not only its words.
+Press **Alt + C**, or choose **Check your reading** in the **More** menu (the three dots), to find out whether you understood a section and not only its words.
 
 1. **Read.** The section you are in is shown as plain paragraphs. A section longer than about 450 words is divided into parts of about 300 words. Choose another part in the list at the top.
 2. **Main point.** The text is hidden, also behind the window. Write its main point in one or two sentences. **Read it again** brings the text back.
@@ -145,7 +136,7 @@ You are the judge: Type Papers does not check whether your answer is right. It k
 
 ## Learn writing patterns
 
-Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the workspace with **Alt + Y**.
+Choose **Writing practice** in the **More** menu (the three dots) of the practice tab, or open the **Review** workspace with **Alt + Y**.
 
 ### Practice one pattern
 
@@ -159,7 +150,7 @@ Blanks that do not hold a thing, such as *was measured*, keep the paper's own wo
 
 ### Patterns come back
 
-A saved pattern returns two days later. [Today](#today) (Alt + Y) then makes it the task. Rebuild it from memory and use it in a **new** sentence. Your earlier sentences stay hidden until you save, and a sentence you wrote before is not accepted.
+A saved pattern returns two days later. **Review** (Alt + Y) then shows it among the due cards. Rebuild it from memory and use it in a **new** sentence. Your earlier sentences stay hidden until you save, and a sentence you wrote before is not accepted.
 
 Your first try at rebuilding decides the next date, with the same schedule as words. All parts right brings the pattern back after a growing number of days. **First letters** or a missed part shortens the wait, and a pattern you mostly forgot returns the next day. Each pattern in the list shows when it comes back. Practicing it earlier does not change its date.
 
@@ -181,9 +172,9 @@ If the check finds something, you see the changes in your sentence. Click a chan
 
 ### Practice a talk
 
-Open the **Talk** tab of the workspace (**Alt + Y**). It prepares you for a group meeting or a conference in your own words.
+Choose **Practice a talk** in the **More** menu, or the **Talk** tab of the workspace. It prepares you for a group meeting or a conference in your own words.
 
-1. **Script.** Write what you want to say in short sentences. Each sentence becomes one point. Sentences you wrote with a pattern can be added with a click.
+1. **Script.** Write what you want to say in short sentences. Each sentence becomes one point. Sentences you wrote, with or without a pattern, can be added with a click.
 2. **Cue words.** Two or three words of each point stay as reminders. Type Papers suggests them, and a click on a word changes them.
 3. **Talk.** Give the talk three times, in 3, 2 and 1 minutes, or in 6, 4 and 2 for a longer script. You see only the cue words and the clock. Afterwards you see your time, your words a minute, how often you paused for more than two seconds, and which points you mentioned.
 
@@ -193,8 +184,8 @@ A point counts as mentioned when at least one of its cue words was heard, so you
 
 The workspace has five tabs.
 
-- **Today** shows the task of the day (see [Today](#today)). **Do more** also has unfinished exercises, drafts, and what is due of each kind. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy in the bottom bar, or press **Alt + B**).
-- **Patterns** lists your own patterns with the sentences you wrote for them. Below, it finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
+- **Review** shows unfinished exercises, drafts, due cards, and due patterns. Daily review mixes words, phrases, and sentences. Your daily goals, streak and this week's activity are in the **practice report** (click the time, speed and accuracy in the bottom bar, or press **Alt + B**).
+- **Patterns** lists your own patterns with the sentences you wrote for them, and the sentences you wrote without a pattern. Below, it finds academic expressions for 12 writing functions, such as research gaps, motivation, methods, and findings. Scan the current passage, selected items, the practice queue, or a whole collection. Filter by function or section, or search by phrase, paper, author, journal, or year. These are suggestions from local rules, so some sentences may be missed or misclassified.
 - **Talk** is described above.
 - **Notebook** (Alt + N) keeps saved sentences and mistakes, plus your current PDF highlights. Right-click a sentence or press **Alt + Z** to save it, then copy, dictate, or fill gaps on any selection.
 - **Words** (Alt + U) is described above.
@@ -245,7 +236,7 @@ This uses the MyMemory service, so Type Papers asks you once before it sends any
 | Alt + M | Word notebook |
 | Alt + B | Practice report |
 | Alt + Q | Paper queue |
-| Alt + Y | Today |
+| Alt + Y | Review workspace |
 | Alt + A | Patterns |
 | Alt + N | Notebook |
 | Alt + Z | Save sentence to Notebook |

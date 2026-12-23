@@ -48,7 +48,7 @@ const leading=computed(()=>{
   return [
     ['Patterns used',now.patterns,'',now.patterns?notes(many(now.sentences,'new sentence'),before.patterns&&'week before '+many(before.patterns,'pattern')):
       saved?many(saved,'pattern')+' saved. Write a sentence with one.':'Press Alt + I on a good sentence.'],
-    ['Words remembered',now.recallTried?now.recalled:'–',now.recallTried?'/ '+now.recallTried:'',now.recallTried?notes('in word reviews',before.recallTried&&'week before '+before.recalled+' / '+before.recallTried):'Review your words with Today.'],
+    ['Words remembered',now.recallTried?now.recalled:'–',now.recallTried?'/ '+now.recallTried:'',now.recallTried?notes('in word reviews',before.recallTried&&'week before '+before.recalled+' / '+before.recallTried):'Review your words with Alt + Y.'],
     ['Caught on first hearing',now.caught==null?'–':now.caught+'%','',now.heardTried?notes(now.heard+' of '+many(now.heardTried,'word'),before.caught!=null&&'week before '+before.caught+'%'):'Type by ear with Alt + D.']
   ]
 })
@@ -110,7 +110,7 @@ defineExpose({open})
     <section v-if="journal">
       <div class="report-title"><h3>Today</h3><small v-if="chain"><Flame/>{{many(chain,'day')}} in a row</small>
         <button :aria-pressed="editing" @click="editing=!editing"><Target/>{{editing?'Done':'Change goals'}}</button>
-        <button title="What to practice today (Alt + Y)" @click="act('review')"><CalendarCheck/>Open Today</button></div>
+        <button title="Due reviews, notebook and saved sessions (Alt + Y)" @click="act('review')"><CalendarCheck/>Review and notebook</button></div>
       <div class="report-goals">
         <div v-for="[label,n,key] in goalTiles" :key="key">
           <div><span>{{label}}</span><label v-if="editing">Goal <input type="number" min="1" max="180" :aria-label="'Daily goal: '+label" :value="goals[key]" @change="setGoal(key,$event.target.value)"></label><span v-else><b>{{n}}</b> / {{goals[key]}}</span></div>
