@@ -104,7 +104,7 @@ async function open() {
     if (mine !== round) return
     console.warn('Type Papers microphone', err)
     ear.error = err.name === 'NotFoundError' ? 'No microphone was found.'
-      : err.name === 'NotAllowedError' ? 'Your computer did not let Zotero use the microphone.'
+      : err.name === 'NotAllowedError' ? 'Your computer did not let Type Papers use the microphone.'
       : 'The microphone could not be used.'
     ear.blocked = err.name === 'NotAllowedError'
     if (ear.blocked) awaitReturn()

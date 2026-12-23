@@ -11,3 +11,9 @@ test('the empty field says what to do next',()=>{
   assert.equal(ask('win','failed','No microphone was found.'),'No microphone was found. Click the microphone to try again, or press Win + H for the dictation of your system.')
   assert.equal(ask('','failed','No microphone was found.'),'No microphone was found. Click the microphone to try again.')
 })
+
+test('the Mac asks once whether Type Papers may use the microphone', () => {
+  const ask=asking=>speakPrompt({system:'mac',own:true,ear:{state:'starting',asking,error:''},listening:false,act:'say the word'})
+  assert.equal(ask(false),'Starting the microphone…')
+  assert.equal(ask(true),'Your Mac is asking about the microphone. Click Allow, then say the word')
+})
