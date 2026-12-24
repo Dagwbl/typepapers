@@ -1,1 +1,0 @@
-{"manifest_version":2,"name":"t","version":"1","applications":{"zotero":{"id":"t@t.local","strict_min_version":"6.0","strict_max_version":"12.*","update_url":"https://example.com/u.json"}}}
