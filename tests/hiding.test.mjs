@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {STEPS,REST,stepOf,isLong,cover,setCover,toggleCover,hiddenPart,veiled,giveUpWord,corrected} from '../src/hiding.mjs'
-import {DEFAULTS,resetSettings} from '../src/settings.mjs'
+import {DEFAULTS,resetSettings,loadSettings} from '../src/settings.mjs'
 
 test('one way of hiding at a time, and the switch brings back the last one',()=>{
   const o={...DEFAULTS}
@@ -11,23 +11,35 @@ test('one way of hiding at a time, and the switch brings back the last one',()=>
   toggleCover(o);assert.equal(cover(o),'')
   toggleCover(o);assert.equal(cover(o),'memory')
   setCover(o,'dictation');assert.deepEqual([o.mask,o.veil],[true,false])
-  setCover(o,'memory');o.ahead=40;resetSettings(o);assert.deepEqual([cover(o),o.ahead],['memory',40])
+  setCover(o,'memory');o.wordsAhead=6;resetSettings(o);assert.deepEqual([cover(o),o.wordsAhead],['memory',6])
 })
 test('nothing hides before the first letter, and nothing is left hidden at the end',()=>{
-  for(const ahead of [10,REST]){
-    assert.equal(hiddenPart(ahead,0,0,30),null)
-    assert.equal(hiddenPart(ahead,3,3,30),null,'text filled in at the start')
-    assert.equal(hiddenPart(ahead,30,0,30),null)
+  const text='Fresh mortar was cast.'
+  for(const ahead of [2,REST]){
+    assert.equal(hiddenPart(ahead,0,0,text),null)
+    assert.equal(hiddenPart(ahead,3,3,text),null,'text filled in at the start')
+    assert.equal(hiddenPart(ahead,text.length,0,text),null)
   }
-  assert.deepEqual(hiddenPart(REST,4,0,30),[4,30])
-  assert.deepEqual(hiddenPart(10,4,0,30),[4,14])
-  assert.deepEqual(hiddenPart(10,25,0,30),[25,30])
+  assert.deepEqual(hiddenPart(REST,4,0,text),[4,22])
+})
+test('whole words hide, and the next one only when a word is finished',()=>{
+  const text='Fresh mortar was cast.',shown=(ahead,at)=>text.slice(hiddenPart(ahead,at,0,text)[1])
+  assert.equal(shown(1,2),' mortar was cast.')
+  for(const at of [6,7,11])assert.equal(shown(1,at),' was cast.','the same all through a word')
+  assert.equal(shown(1,12),' cast.','the word is finished')
+  assert.equal(shown(2,7),' cast.')
+  assert.equal(shown(3,7),'')
+  assert.equal(shown(15,7),'')
+})
+test('an amount saved in characters becomes words',()=>{
+  const load=values=>{const o={...DEFAULTS};loadSettings(o,values);return o.wordsAhead}
+  assert.deepEqual([{},{ahead:5},{ahead:10},{ahead:30},{ahead:REST},{ahead:30,wordsAhead:3}].map(load),[2,1,2,5,REST,3])
 })
 test('the slider covers every amount, and the rest of the sentence comes last',()=>{
   STEPS.forEach((n,i)=>assert.equal(stepOf(n),i))
   assert.equal(STEPS.at(-1),REST)
-  assert.equal(stepOf(12),1,'a number between two steps')
-  assert.deepEqual([10,25,30,REST].map(isLong),[false,false,true,true])
+  assert.equal(stepOf(7),5,'a number between two steps')
+  assert.deepEqual([2,4,5,REST].map(isLong),[false,false,true,true])
 })
 test('a word can be partly hidden, at either end',()=>{
   assert.deepEqual(veiled('perlite',10,[4,13]),[['per',true],['lite',false]])

@@ -6,7 +6,7 @@ import ToolCard from './ToolCard.vue'
 import {STEPS,REST,stepOf} from './hiding.mjs'
 const props=defineProps({way:String,ahead:Number})
 const emit=defineEmits(['toggle','choose','ahead','close'])
-const amount=computed(()=>props.ahead===REST?'Rest of the sentence hidden':`${props.ahead} characters hidden`)
+const amount=computed(()=>props.ahead===REST?'Rest of the sentence hidden':props.ahead===1?'1 word hidden':`${props.ahead} words hidden`)
 function slide(e){
   emit('ahead',STEPS[e.target.value])
   useMemory()
@@ -18,7 +18,7 @@ function useMemory(){if(props.way!=='memory')emit('choose','memory')}
   <template #icon><EyeOff v-if="way"/><Eye v-else/></template>
   <template #default="{chosen}">
     <div role="radiogroup" aria-label="What to hide">
-      <label><input type="radio" name="hide-text" value="memory" :checked="way==='memory'" @change="emit('choose','memory');chosen()"><span><b>Type from memory</b><small>Hides the text just ahead</small></span></label>
+      <label><input type="radio" name="hide-text" value="memory" :checked="way==='memory'" @change="emit('choose','memory');chosen()"><span><b>Type from memory</b><small>Hides the words just ahead</small></span></label>
       <div class="hide-amount">
         <input type="range" min="0" :max="STEPS.length-1" :value="stepOf(ahead)" aria-label="How much to hide" :aria-valuetext="amount" @input="slide" @pointerup="useMemory();chosen()">
         <output>{{amount}}</output>

@@ -50,7 +50,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 Copying text you can see teaches little. Recalling it teaches more. Rest on the eye button in the bottom bar and choose:
 
-- **Type from memory** hides the text just ahead of the cursor as soon as you start typing. You read ahead, hold it in mind and type it. The slider sets how much is hidden, from 5 characters (about one word) to the rest of the sentence. Start with 10, and move it up when that feels easy.
+- **Type from memory** hides the next words as soon as you start typing. You read ahead, hold them in mind and type them. Each time you finish a word, one more disappears. The slider sets how many are hidden, from one word to the rest of the sentence. Start with 2, and move it up when that feels easy.
 - **Dictation** never shows the text. You type what you hear.
 
 A click on the button, or **Alt + D**, switches the way you chose last on and off.
