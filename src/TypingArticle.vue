@@ -966,15 +966,22 @@ watch(()=>speaking.value||reading.value,on=>{
   }else{
     const mac=macListens()
     echoTimer=setTimeout(()=>{echo=false;if(saying.value&&heard.value.said)hearSentence()},mac?0:700)
-    if(!mac||!saying.value)return
-    // After the sentence was read you start from its beginning; after a single word you go on.
-    if(cued)clearField()
+    const read=cued
     cued=false
+    if(!saying.value)return
+    if(read&&system==='win'&&!own.value)echoUntil=Date.now()+LATE
+    if(!mac)return
+    // After the sentence was read you start from its beginning; after a single word you go on.
+    if(read)clearField()
     focus()
     if(document.activeElement===voice.value)dictate()
   }
 })
 let cued=false
+// Windows may write down the end of the plugin's own reading a little later. For this time after a
+// reading, words count only once the beginning of the sentence is among them.
+const LATE=2500
+let echoUntil=0
 // Reads the sentence aloud, and then waits for you to say it.
 function hearFirst(){
   // Dictation on Windows may still rewrite the field, so there it stays.
@@ -1042,7 +1049,12 @@ function hearText(text,own=false){
   if(echo||count<spokenFrom.value)spokenFrom.value=count
   if(own)followed.value.current.heard.forEach((yes,i)=>{if(yes)caught.value[i]=(caught.value[i]||0)+1})
   nextTick(()=>{if(voice.value)voice.value.scrollTop=voice.value.scrollHeight;followCaret()})
-  if(!echo)hearSentence()
+  if(echo)return
+  if(Date.now()<echoUntil){
+    if(!followed.value.current.heard.slice(0,3).some(Boolean)){spokenFrom.value=count;return}
+    echoUntil=0
+  }
+  hearSentence()
 }
 // Moves on when the sentence has been said, taking along words that already belong to the next one.
 // Missed words do not hold it up: a pause at the end, or the first words of the next sentence, show that you are done.

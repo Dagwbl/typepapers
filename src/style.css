@@ -570,7 +570,7 @@ footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align
 .praise.fresh .stars svg{animation:letter .45s calc(var(--i)*.12s) cubic-bezier(.3,1.9,.5,1) both}
 .praise .spark{position:absolute;z-index:1;left:50%;top:50%;width:11px;height:11px;margin:-5.5px;fill:var(--tint);stroke:none;pointer-events:none;animation:spark 1.1s .1s cubic-bezier(.1,.7,.3,1) both}
 @media(max-width:1120px){.hint .praise{gap:6px}.praise .stars svg{width:14px;height:14px}.praise strong{gap:1px;font-size:19px}.praise em{font-size:16px}}
-@media(min-width:881px) and (max-width:980px){.hint .praise{gap:4px}.praise .stars svg{width:11px;height:11px}.praise strong{gap:0;font-size:15px}.praise em{font-size:14px}}
+@media(min-width:881px) and (max-width:980px){.hint .praise{gap:4px}.praise .stars svg{width:11px;height:11px}.praise strong{gap:0;font-size:15px}.praise em{font-size:14px}.praise :is(strong span,em){-webkit-text-stroke-width:2px}}
 @keyframes letter{from{opacity:0;transform:translateY(10px) scale(.2)}}
 @keyframes spark{0%{opacity:0;transform:rotate(var(--turn)) translateX(8px) scale(.4)}25%,60%{opacity:1}100%{opacity:0;transform:rotate(var(--turn)) translateX(var(--far)) rotate(200deg)}}
 @media(prefers-reduced-motion:reduce){.praise.fresh :is(strong span,em,.stars svg){animation:none}.praise .spark{display:none}}
