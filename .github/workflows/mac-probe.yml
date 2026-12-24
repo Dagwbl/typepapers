@@ -11,4 +11,5 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
+      - run: npm ci --silent && npm run build >/dev/null 2>&1
       - run: bash scripts/mac-probe/probe.sh
