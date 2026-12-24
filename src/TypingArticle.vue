@@ -144,6 +144,7 @@ function dictatePassage(){
 }
 function resetRun(){
   run.value=newRun()
+  endCombo()
   attempts.value=hits.value=elapsed.value=0
   refreshLive()
   go(0,false)
@@ -635,6 +636,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
   const saved=point||bridge.value.storage?.point(sourceKey(descriptor))
   const restored=resumeWithCitations(items,saved)
   info.value=descriptor
+  endCombo()
   scope.value=label
   sourceRows.value=items
   sentences.value=items.map(r=>r.text)
@@ -944,8 +946,9 @@ function type(e){
   nextTick(followCaret)
 }
 let advanceTimer,echoTimer,echo=false,carry=null
-// Stars for the sentence just said, and the combo (combo.mjs). The praise goes away by itself.
-const result=ref(null),effect=ref(null)
+// Stars and praise for the sentence just said, and the combo (combo.mjs). It moves only while fresh.
+const result=ref(null)
+let praised=0,freshTimer
 let judged=false  // one result each time a sentence is said
 const repeating=ref(false)  // going through the sentences with missed words
 // The microphone also hears the plugin's own voice, and dictation writes that down a moment later.
@@ -961,12 +964,15 @@ watch(()=>speaking.value||reading.value,on=>{
   }else{
     const mac=macListens()
     echoTimer=setTimeout(()=>{echo=false;if(saying.value&&heard.value.said)hearSentence()},mac?0:700)
-    if(!mac)return
-    if(saying.value&&hearsFirst.value)clearField()
+    if(!mac||!saying.value)return
+    // After the sentence was read you start from its beginning; after a single word you go on.
+    if(cued)clearField()
+    cued=false
     focus()
-    if(saying.value&&document.activeElement===voice.value)dictate()
+    if(document.activeElement===voice.value)dictate()
   }
 })
+let cued=false
 // Reads the sentence aloud, and then waits for you to say it.
 function hearFirst(){
   // Dictation on Windows may still rewrite the field, so there it stays.
@@ -975,6 +981,7 @@ function hearFirst(){
   caught.value={}
   saidIt.value=false
   judged=false
+  cued=true
   play()
 }
 function clearField(){
@@ -1072,13 +1079,18 @@ function settle(missed){
   reward(missed.length)
   queueSave()
 }
+function endCombo(){
+  judged=false
+  result.value=null
+}
 function reward(missed){
   if(judged)return
   judged=true
   const {total}=followed.value.current
-  result.value=judge(result.value?.combo||0,Math.max(0,total-missed),total)
+  result.value={...judge(result.value?.combo||0,Math.max(0,total-missed),total),id:++praised,fresh:true}
   run.value.bestCombo=Math.max(run.value.bestCombo||0,result.value.combo)
-  effect.value={...result.value,id:(effect.value?.id||0)+1,shown:true}
+  clearTimeout(freshTimer)
+  freshTimer=setTimeout(()=>{if(result.value)result.value.fresh=false},1500)
 }
 // Keeps a word that was not heard for the notebook, once per attempt at the sentence.
 function missedWord({word,start}){
@@ -1131,8 +1143,7 @@ function toggleSpeak(){
   clearTimeout(advanceTimer)
   saying.value=!saying.value
   repeating.value=false
-  judged=false
-  result.value=effect.value=null
+  endCombo()
   transcript.value=''
   spokenFrom.value=0
   caught.value={}
@@ -1396,12 +1407,6 @@ function apply(){
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
-  <div v-if="effect?.shown" :key="effect.id" class="praise" :class="{party:effect.party}" :style="{'--letter':effect.color,'--edge':effect.edge}" aria-hidden="true" @animationend.self="effect.shown=false">
-    <template v-if="effect.party"><Star v-for="n in 16" :key="n" class="spark" :style="{'--turn':n/16+'turn','--far':n%2?'190px':'130px','--tint':['#ffc83d','#ff4d8d','#2f9bf4','#22b573'][n%4]}"/></template>
-    <div class="stars" v-if="effect.stars"><Star v-for="n in 3" :key="n" :class="{won:n<=effect.stars}" :style="{'--i':n}"/></div>
-    <strong><span v-for="(c,i) in effect.word" :key="i" :data-text="c" :style="{'--i':i}">{{c}}</span></strong>
-    <em v-if="effect.combo>1" :data-text="'Combo ×'+effect.combo">Combo ×{{effect.combo}}</em>
-  </div>
   <ListenOptions v-if="system" ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
   <label class="speak-repeat" title="Hear each sentence, then say it. When off, nothing is read aloud.">Repeat<input type="checkbox" class="switch" role="switch" v-model="options.repeatAfter"></label>
   <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
@@ -1427,8 +1432,14 @@ function apply(){
     <template v-else-if="saying">
       <span v-if="audioError" class="error">{{audioError}}</span>
       <span v-else-if="voiceStatus">{{voiceStatus}}</span>
-      <span v-else-if="ready" class="success"><Check/>All words said<template v-if="final"> · Press Enter for report <CornerDownLeft/></template></span>
-      <span v-else-if="result" class="combo"><span :aria-label="result.stars+' of 3 stars'"><Star v-for="n in 3" :key="n" :class="{won:n<=result.stars}"/></span><b>Combo {{result.combo}}</b><span v-if="run.bestCombo>result.combo">Best {{run.bestCombo}}</span></span>
+      <span v-else-if="ready&&final" class="success"><Check/>All words said · Press Enter for report <CornerDownLeft/></span>
+      <span v-else-if="result" :key="result.id" class="praise" :class="{fresh:result.fresh}" role="img" :aria-label="`${result.stars} of 3 stars. ${result.word}. Combo ${result.combo}`"
+        :title="'Best combo in this passage: '+run.bestCombo" :style="{'--letter':result.color,'--edge':result.edge}">
+        <span class="stars"><Star v-for="n in 3" :key="n" :class="{won:n<=result.stars}" :style="{'--i':n}"/></span>
+        <strong><span v-for="(c,i) in result.word" :key="i" :data-text="c" :style="{'--i':i}">{{c}}</span>
+          <template v-if="result.party&&result.fresh"><Star v-for="n in 12" :key="n" class="spark" :style="{'--turn':n/12+'turn','--far':n%2?'64px':'46px','--tint':['#ffc83d','#ff4d8d','#2f9bf4','#22b573'][n%4]}"/></template></strong>
+        <em v-if="result.combo>1" :data-text="'×'+result.combo">×{{result.combo}}</em>
+      </span>
     </template>
     <span v-else-if="covered && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
