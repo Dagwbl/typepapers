@@ -14,7 +14,7 @@ function slide(e){
 function useMemory(){if(props.way!=='memory')emit('choose','memory')}
 </script>
 <template>
-<ToolCard id="dictation" class="hide-text" :on="!!way" always name="Hide the text" shortcut="Alt + D" :title="(way?'Show':'Hide')+' the text (Alt + D)'" @toggle="emit('toggle')" @close="emit('close')">
+<ToolCard id="dictation" class="hide-text" :on="!!way" name="Hide the text" shortcut="Alt + D" :title="(way?'Show':'Hide')+' the text (Alt + D)'" @toggle="emit('toggle')" @close="emit('close')">
   <template #icon><EyeOff v-if="way"/><Eye v-else/></template>
   <template #default="{chosen}">
     <div role="radiogroup" aria-label="What to hide">

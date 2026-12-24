@@ -7,7 +7,8 @@ import ToolCard from './ToolCard.vue'
 import {languages} from './translator.mjs'
 const props=defineProps({on:Boolean,options:Object})
 const emit=defineEmits(['toggle','choose','close'])
-const mode=computed({get:()=>!!props.options.translateAll,set:all=>emit('choose',all)})
+// While translation is off neither choice is marked, and choosing one switches it on.
+const mode=computed({get:()=>props.on?!!props.options.translateAll:null,set:all=>emit('choose',all)})
 </script>
 <template>
 <ToolCard id="translate" class="translate" :on="on" name="Translation" shortcut="Alt + T" :title="(on?'Hide':'Show')+' translations (Alt + T)'" @toggle="emit('toggle')" @close="emit('close')">
