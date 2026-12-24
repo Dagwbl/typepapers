@@ -13,7 +13,7 @@ import Report from './Report.vue'
 import {firstHearing,played,misheard,caughtWords} from './first-hearing.mjs'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, Presentation } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, Presentation, Star } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
@@ -49,7 +49,7 @@ import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
 import {listen as listenTo,follow,tokens,flexible} from './speaking.mjs'
-import {speakingCoach} from './speaking-tips.mjs'
+import {judge} from './combo.mjs'
 import {minutesLeft} from './keywords.mjs'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
@@ -801,6 +801,7 @@ function go(i,persist=true,automatic=false){
   spokenFrom.value=carry??tokens(transcript.value).length
   carry=null
   caught.value={}
+  judged=false
   saidIt.value=false
   clearTimeout(advanceTimer)
   // Sentences passed while speaking are neither typed nor skipped.
@@ -943,9 +944,9 @@ function type(e){
   nextTick(followCaret)
 }
 let advanceTimer,echoTimer,echo=false,carry=null
-// What to improve, from the sentence just said (speaking-tips.mjs).
-let coach=speakingCoach(),silences=0
-const tip=ref(null)
+// Stars for the sentence just said, and the combo (combo.mjs). The praise goes away by itself.
+const result=ref(null),effect=ref(null)
+let judged=false  // one result each time a sentence is said
 const repeating=ref(false)  // going through the sentences with missed words
 // The microphone also hears the plugin's own voice, and dictation writes that down a moment later.
 // The Mac's dictation can be stopped for that time, so it is.
@@ -960,19 +961,12 @@ watch(()=>speaking.value||reading.value,on=>{
   }else{
     const mac=macListens()
     echoTimer=setTimeout(()=>{echo=false;if(saying.value&&heard.value.said)hearSentence()},mac?0:700)
-    // A word from a tip came in between, so the sentence starts again.
-    if(again){again=false;return hearFirst()}
     if(!mac)return
     if(saying.value&&hearsFirst.value)clearField()
     focus()
     if(saying.value&&document.activeElement===voice.value)dictate()
   }
 })
-let again=false
-function playTip(){
-  again=saying.value&&hearsFirst.value
-  playWordAudio(tip.value.word)
-}
 // Reads the sentence aloud, and then waits for you to say it.
 function hearFirst(){
   // Dictation on Windows may still rewrite the field, so there it stays.
@@ -980,7 +974,7 @@ function hearFirst(){
   else spokenFrom.value=tokens(transcript.value).length
   caught.value={}
   saidIt.value=false
-  coach.restart()
+  judged=false
   play()
 }
 function clearField(){
@@ -1008,11 +1002,10 @@ let lastHeard=0
 let before=''  // what was in the field when the plugin began to listen
 async function dictate(){
   focus()
-  coach.restart()
   if(own.value){
     before=transcript.value
     stopAudio()
-    return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value,pauses:list=>silences=list.length})
+    return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
   }
   await nextTick()
   await startDictation(bridge.value)
@@ -1040,9 +1033,7 @@ function hearText(text,own=false){
   if(echo||count<spokenFrom.value)spokenFrom.value=count
   if(own)followed.value.current.heard.forEach((yes,i)=>{if(yes)caught.value[i]=(caught.value[i]||0)+1})
   nextTick(()=>{if(voice.value)voice.value.scrollTop=voice.value.scrollHeight;followCaret()})
-  if(echo)return
-  coach.hear(followed.value.current.states.findLastIndex(s=>s==='said')+1,Date.now(),own?silences:null)
-  hearSentence()
+  if(!echo)hearSentence()
 }
 // Moves on when the sentence has been said, taking along words that already belong to the next one.
 // Missed words do not hold it up: a pause at the end, or the first words of the next sentence, show that you are done.
@@ -1070,8 +1061,6 @@ function hearSentence(){
 }
 // Remembers that the sentence was said, and which words were missed.
 function settle(missed){
-  const from=spokenFrom.value,next=followed.value.from
-  tip.value=coach.finish({words:spokenList(target.value),missed,said:tokens(transcript.value).slice(from,next?from+next:undefined)})
   const ledger=run.value  // attempts saved by older versions have neither list
   ledger.spoken||=[]
   ledger.unsaid||={}
@@ -1080,7 +1069,16 @@ function settle(missed){
   if(missed.length)ledger.unsaid[index.value]=Object.fromEntries(missed.flatMap(i=>Array.from(list[i].word,(c,k)=>[list[i].start+k,c])))
   else delete ledger.unsaid[index.value]
   missed.forEach(i=>missedWord(list[i]))
+  reward(missed.length)
   queueSave()
+}
+function reward(missed){
+  if(judged)return
+  judged=true
+  const {total}=followed.value.current
+  result.value=judge(result.value?.combo||0,Math.max(0,total-missed),total)
+  run.value.bestCombo=Math.max(run.value.bestCombo||0,result.value.combo)
+  effect.value={...result.value,id:(effect.value?.id||0)+1,shown:true}
 }
 // Keeps a word that was not heard for the notebook, once per attempt at the sentence.
 function missedWord({word,start}){
@@ -1133,8 +1131,8 @@ function toggleSpeak(){
   clearTimeout(advanceTimer)
   saying.value=!saying.value
   repeating.value=false
-  coach=speakingCoach()
-  tip.value=null
+  judged=false
+  result.value=effect.value=null
   transcript.value=''
   spokenFrom.value=0
   caught.value={}
@@ -1398,6 +1396,12 @@ function apply(){
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
+  <div v-if="effect?.shown" :key="effect.id" class="praise" :class="{party:effect.party}" :style="{'--letter':effect.color,'--edge':effect.edge}" aria-hidden="true" @animationend.self="effect.shown=false">
+    <template v-if="effect.party"><Star v-for="n in 16" :key="n" class="spark" :style="{'--turn':n/16+'turn','--far':n%2?'190px':'130px','--tint':['#ffc83d','#ff4d8d','#2f9bf4','#22b573'][n%4]}"/></template>
+    <div class="stars" v-if="effect.stars"><Star v-for="n in 3" :key="n" :class="{won:n<=effect.stars}" :style="{'--i':n}"/></div>
+    <strong><span v-for="(c,i) in effect.word" :key="i" :data-text="c" :style="{'--i':i}">{{c}}</span></strong>
+    <em v-if="effect.combo>1" :data-text="'Combo ×'+effect.combo">Combo ×{{effect.combo}}</em>
+  </div>
   <ListenOptions v-if="system" ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
   <label class="speak-repeat" title="Hear each sentence, then say it. When off, nothing is read aloud.">Repeat<input type="checkbox" class="switch" role="switch" v-model="options.repeatAfter"></label>
   <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
@@ -1424,8 +1428,7 @@ function apply(){
       <span v-if="audioError" class="error">{{audioError}}</span>
       <span v-else-if="voiceStatus">{{voiceStatus}}</span>
       <span v-else-if="ready" class="success"><Check/>All words said<template v-if="final"> · Press Enter for report <CornerDownLeft/></template></span>
-      <button v-else-if="tip?.word" class="tip" @click="playTip"><Volume2/>{{tip.text}}</button>
-      <span v-else-if="tip">{{tip.text}}</span>
+      <span v-else-if="result" class="combo"><span :aria-label="result.stars+' of 3 stars'"><Star v-for="n in 3" :key="n" :class="{won:n<=result.stars}"/></span><b>Combo {{result.combo}}</b><span v-if="run.bestCombo>result.combo">Best {{run.bestCombo}}</span></span>
     </template>
     <span v-else-if="covered && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
