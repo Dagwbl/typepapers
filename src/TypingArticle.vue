@@ -1366,7 +1366,7 @@ function apply(){
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
     <span v-else-if="voiceStatus">{{voiceStatus}}</span>
-    <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
+    <span v-else-if="mask"><Volume2/>Dictation · Alt + H for a hint</span>
     <span v-else-if="hidden"><EyeOff/>Forgot a word? Press Space</span>
     <span v-else-if="!focused||!typed"><Keyboard/>{{focused?'Start typing the first word':'Click the passage to type'}}</span>
   </div>
@@ -1395,7 +1395,7 @@ function apply(){
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
     <HideButton :way="covered" :ahead="options.ahead" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @ahead="n=>options.ahead=n" @close="focus"/>
     <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':resting?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
-    <button v-if="covered" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
+    <button id="reveal" :disabled="!covered" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>
   </div>
