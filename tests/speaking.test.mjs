@@ -86,8 +86,28 @@ test('reading on never waits for a missed word, but remembers it',()=>{
   const said=PAPER.join(' ').replace('Ventilation','Generation').replace('demand.','the man')
   assert.deepEqual(read(PAPER,said),{at:4,log:[[0,[]],[1,['Ventilation']],[2,['demand.']],[3,[]]]})
 })
-test('sentence by sentence, a missed word holds the place',()=>
-  assert.equal(read(PAPER,PAPER.join(' ').replace('Ventilation','Generation'),false).at,1))
+test('a pause ends a sentence once the voice has reached its end, also with words heard wrongly',()=>{
+  const ended=(sentence,said)=>follow([split(sentence)],tokens(said)).current.ended
+  const s='Flowability is a critical characteristic of grouts since it determines the overall quality of the grouted borehole.'
+  assert.equal(ended(s,'ability is a critical characteristic of growth since it determines the overall quality of the grouted bohor'),true)
+  assert.equal(ended(s,'flowability is a critical characteristic of grouts since it determines the overall'),false)
+  assert.equal(ended(s,'flowability is a critical characteristic is a critical characteristic'),false,'said twice')
+  assert.equal(ended(PAPER[1],'Generation accounts for a large share of the energy used'),true)
+  assert.equal(ended(PAPER[1],'so what shall we have for lunch today'),false)
+  assert.equal(ended(PAPER[1],''),false)
+})
+test('a sentence whose last word was misheard is left when the next one begins',()=>{
+  const paper=['It determines the overall quality of the grouted borehole.','Grouts with good flowability can be pumped more easily.','They save energy.'].map(split)
+  const said=n=>follow(paper,tokens('it determines the overall quality of the grouted Bohor. Bohor with good fallibility can be pumped'.split(' ').slice(0,n).join(' ')))
+  assert.equal(said(11).move,0)
+  const now=said(16)
+  assert.equal(now.move,1)
+  assert.deepEqual(now.missed,[8])
+  // After a pause, a first word of the next sentence still counts there.
+  assert.equal(said(11).current.ended,true)
+  assert.equal(said(11).from,10)
+  assert.equal(said(9).from,9)
+})
 test('a sentence left out is passed, not marked as missed',()=>
   assert.deepEqual(read(PAPER,[PAPER[0],PAPER[2],PAPER[3]].join(' ')).log.map(([i,m])=>[i,m]),[[0,[]],[1,null],[2,[]],[3,[]]]))
 test('words shared with the next sentence do not move on by themselves',()=>
