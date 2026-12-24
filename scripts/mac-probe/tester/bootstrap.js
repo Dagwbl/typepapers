@@ -60,10 +60,10 @@ async function run(){
   const said=t=>{const e=field();e.value=t;e.dispatchEvent(new w.InputEvent("input",{bubbles:true}))}
   await say("voices",w.speechSynthesis?.getVoices().length)
   d.querySelector(".speak-repeat .switch").click()
-  for(let n=0;n<4;n++){
+  for(let n=0;n<5;n++){
     const b=Date.now(),t=()=>((Date.now()-b)/1000).toFixed(1);await wait(900);await say("REPEAT",n,t(),cue());if(n==1)await shot("listening")
     await until(()=>/Repeat the/.test(field().placeholder)&&active()===true,40000).catch(()=>{});await say("  your turn",t(),cue(),ev.splice(0).slice(-4));if(n==1)await shot("yourturn")
-    said(d.querySelector("#target").innerText.replace(/^\s*\d+/,"").replace(/\s+/g," ").split(" ").slice(0,-1).join(" ")+" wrong");await wait(300);await say("  said",t(),cue());await wait(1300)
+    said(d.querySelector("#target").getAttribute("aria-label").split(" ").slice(0,-1).join(" ")+" wrong");await wait(300);await say("  said",t(),cue());await wait(1300)
   }
   await click("off",1500);win.clearInterval(timer)
  }catch(e){await say("ERROR",String(e),e.stack||"")}
