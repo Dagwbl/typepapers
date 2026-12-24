@@ -50,7 +50,7 @@ In the library, Type Papers uses the item's best PDF attachment. If the wrong fi
 
 Copying text you can see teaches little. Recalling it teaches more. Rest on the eye button in the bottom bar and choose:
 
-- **Type from memory** hides the text just ahead of the cursor as soon as you start typing. You read ahead, hold it in mind and type it. The slider sets how much is hidden, from 5 characters (about one word) to the rest of the sentence. Start with 10, and move it up when that feels easy.
+- **Type from memory** hides the next words as soon as you start typing. You read ahead, hold them in mind and type them. Each time you finish a word, one more disappears. The slider sets how many are hidden, from one word to the rest of the sentence. Start with 2, and move it up when that feels easy.
 - **Dictation** never shows the text. You type what you hear.
 
 A click on the button, or **Alt + D**, switches the way you chose last on and off.
@@ -199,7 +199,7 @@ Other writing tools:
 
 ## Translate (optional, online)
 
-**Alt + T**, or the translation button in the bottom bar, shows the translation under the sentence you are typing. It follows you from sentence to sentence until you press again. While it is on, rest the pointer on the button to choose **Current** or **All** and the language (Simplified Chinese at first). To translate only a word, a selection or another sentence, right-click it.
+**Alt + T**, or the translation button in the bottom bar, shows the translation under the sentence you are typing. It follows you from sentence to sentence until you press again. Rest the pointer on the button to choose **Current** or **All**, which also switches it on, and the language (Simplified Chinese at first). To translate only a word, a selection or another sentence, right-click it.
 
 This uses the MyMemory service, so Type Papers asks you once before it sends anything. It then sends the current sentence and the next one, or with **All** those on screen and just below. MyMemory may log them, and its free daily limit covers a few pages, not a whole paper. Do not use it for confidential text. Apart from the optional Youdao pronunciation of words and phrases, all other features work offline.
 

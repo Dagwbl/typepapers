@@ -1,6 +1,7 @@
 // Practice settings: defaults, and the few places where one control stands for two stored values.
 // Stored names stay as they were, so settings saved by earlier versions keep working.
 import {spans,citations,skipEntries,SYMBOLS} from './academic.mjs'
+import {wordsFor} from './hiding.mjs'
 
 // Rules that come with Type Papers. They can be switched off but not removed.
 // Text in brackets leaves brackets attached to a word, as in Al(OH)3.
@@ -12,7 +13,7 @@ const readyRule=text=>READY_RULES.find(r=>r.text===text)
 const onMac=/Mac/.test(globalThis.navigator?.platform)
 export const DEFAULTS=Object.freeze({language:'zh-CN',translateOnline:false,translateAll:false,articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',wordVoice:'',listenWith:onMac?'system':'own',voiceInvite:true,
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',cardFront:'word',cardAnswer:'type',cardSentence:'show',cardMeaning:'both',newWords:20,
-  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,repeatAfter:false,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,veil:false,ahead:10,hideWith:'dictation',size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'zotero',mainColor:'',layout:5})
+  outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,repeatAfter:false,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,veil:false,wordsAhead:2,hideWith:'dictation',size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'zotero',mainColor:'',layout:5})
 
 // Saved choices from the profile, keeping only values of the expected type.
 export function loadSettings(options,values){
@@ -24,6 +25,8 @@ export function loadSettings(options,values){
     }
     else if(typeof value===typeof options[key])options[key]=value
   }
+  // The hidden part used to be counted in characters.
+  if(values.wordsAhead===undefined&&typeof values.ahead==='number')options.wordsAhead=wordsFor(values.ahead)
   // One Punctuation choice used to cover every symbol.
   if(values.ignoreSymbol===true)for(const name of SYMBOLS)options[name]=true
 }
@@ -40,8 +43,8 @@ export function removeRule(options,text){if(!readyRule(text))options.rules=optio
 // Hidden text, the way of speaking, translations, the outline and the sentence notes are switched in the practice view, so a settings reset leaves them alone.
 // A closed invitation to the natural voice stays closed too.
 export function resetSettings(options){
-  const {language,translateOnline,translateAll,mask,veil,ahead,hideWith,repeatAfter,outline,notes,side,voiceInvite}=options
-  Object.assign(options,DEFAULTS,{language,translateOnline,translateAll,mask,veil,ahead,hideWith,repeatAfter,outline,notes,side,voiceInvite})
+  const {language,translateOnline,translateAll,mask,veil,wordsAhead,hideWith,repeatAfter,outline,notes,side,voiceInvite}=options
+  Object.assign(options,DEFAULTS,{language,translateOnline,translateAll,mask,veil,wordsAhead,hideWith,repeatAfter,outline,notes,side,voiceInvite})
 }
 
 // What listens when you speak: the plugin's own model or the dictation of the computer.

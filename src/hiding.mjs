@@ -1,14 +1,14 @@
 // Ways of hiding the current sentence, so that it is typed from memory instead of copied.
-//   memory     the next characters are hidden while you type, as many as you like, so you read ahead and hold
-//              them in mind (option veil, with their number in option ahead)
+//   memory     the next words are hidden while you type, as many as you like, so you read ahead and hold
+//              them in mind (option veil, with their number in option wordsAhead)
 //   dictation  the text is never shown, only heard (option mask)
 import {advance} from './academic.mjs'
 // The numbers to choose from. The last one, REST, stands for the rest of the sentence.
 export const REST=0
-export const STEPS=[5,10,15,20,25,30,40,50,60,80,REST]
+export const STEPS=[1,2,3,4,5,6,8,10,12,15,REST]
 export const stepOf=ahead=>ahead===REST?STEPS.length-1:Math.max(0,STEPS.findLastIndex(n=>n&&n<=ahead))
-// From about five words on, a voice or the notes beside the text would give away what you are recalling.
-export const isLong=ahead=>ahead===REST||ahead>=30
+// From five words on, a voice or the notes beside the text would give away what you are recalling.
+export const isLong=ahead=>ahead===REST||ahead>=5
 
 export const cover=options=>options.mask?'dictation':options.veil?'memory':''
 export function setCover(options,way){
@@ -19,10 +19,21 @@ export function setCover(options,way){
 // The shortcut and a click on the button bring back the way chosen last.
 export const toggleCover=options=>setCover(options,cover(options)?'':options.hideWith)
 
+// The choice used to be a number of characters.
+export const wordsFor=characters=>characters===REST?REST:Math.max(1,Math.round(characters/6))
+
 // The hidden part of a sentence, [from, to], once typing has passed its start. at is the next offset to type.
-export function hiddenPart(ahead,at,start,length){
-  if(at<=start||at>=length)return null
-  return [at,ahead===REST?length:Math.min(length,at+ahead)]
+// It always ends with a whole word. The word being typed counts as the first one, so the next word
+// disappears when a word is finished, and nothing changes in the middle of a word.
+export function hiddenPart(ahead,at,start,sentence){
+  if(at<=start||at>=sentence.length)return null
+  if(ahead===REST)return [at,sentence.length]
+  let to=at
+  for(let n=0;n<ahead&&to<sentence.length;n++){
+    while(sentence[to]===' ')to++
+    to=wordEnd(sentence,to)
+  }
+  return [at,to]
 }
 
 // Splits the untyped rest of a word, from offset at, into pieces that are hidden or not.

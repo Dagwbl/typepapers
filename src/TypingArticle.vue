@@ -296,9 +296,9 @@ function spokenWords(){
 // The part of the sentence to recall. It hides once the first letter is typed or the first word is said.
 const hidden=computed(()=>{
   if(!veil.value||reading.value)return null
-  if(!saying.value)return hiddenPart(options.ahead,typed.value.length,advance(ranges.value,0),target.value.length)
+  if(!saying.value)return hiddenPart(options.wordsAhead,typed.value.length,advance(ranges.value,0),target.value)
   const at=words.value.find(w=>w.current)?.start
-  return at!=null&&heard.value.said?hiddenPart(options.ahead,at,0,target.value.length):null
+  return at!=null&&heard.value.said?hiddenPart(options.wordsAhead,at,0,target.value):null
 })
 const hiddenIn=word=>hidden.value&&!(revealed.value&&word.current)?[hidden.value[0]-word.start,hidden.value[1]-word.start]:null
 // A word is dimmed when nothing but symbols is left of it to type.
@@ -891,7 +891,7 @@ function type(e){
   const byHand=[...value].length===1
   started=true
   // A voice reading the sentence would give away what you are recalling.
-  if(veil.value&&isLong(options.ahead))stop()
+  if(veil.value&&isLong(options.wordsAhead))stop()
   else if(!announced) play(false)
   const now=performance.now()
   if(last) elapsed.value+=Math.min(10000,now-last)
@@ -1371,7 +1371,7 @@ function apply(){
   </div>
 </main>
 <ReadingPanel v-if="readingPanel&&!concise" :options="options" @focus="focus" @close="toggleReadingPanel(false)"/>
-<SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :veiled="isLong(options.ahead)&&!!hidden" :in-notebook="inNotebook"
+<SentenceNotes v-else-if="panels.notes&&target" :text="target" :next="sentences[index+1]" :number="index+1" :dictation="mask" :veiled="isLong(options.wordsAhead)&&!!hidden" :in-notebook="inNotebook"
   :can-save="!!bridge.library&&info?.kind!=='custom'" :section="sectionNote" :missed="missed"
   @lookup="onArticleWordClick" @add="word=>{addWord(word,currentRow,'active');focus()}" @imitate="openWorkspace('Pattern',currentRow)"/>
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
@@ -1407,7 +1407,7 @@ function apply(){
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
     <span v-else-if="voiceStatus">{{voiceStatus}}</span>
-    <span v-else-if="mask"><Volume2/>Dictation · Ctrl + Space to replay · Alt + H for a hint</span>
+    <span v-else-if="mask"><Volume2/>Dictation · Alt + H for a hint</span>
     <span v-else-if="hidden"><EyeOff/>Forgot a word? Press Space</span>
     <span v-else-if="!focused||!typed"><Keyboard/>{{focused?'Start typing the first word':'Click the passage to type'}}</span>
   </div>
@@ -1434,9 +1434,9 @@ function apply(){
     <div class="tool-group" role="group" aria-label="This sentence">
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
-    <HideButton :way="covered" :ahead="options.ahead" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @ahead="n=>options.ahead=n" @close="focus"/>
+    <HideButton :way="covered" :ahead="options.wordsAhead" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @ahead="n=>options.wordsAhead=n" @close="focus"/>
     <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':resting?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
-    <button v-if="covered" id="reveal" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
+    <button id="reveal" :disabled="!covered" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
     </div>
     </template>
   </div>
