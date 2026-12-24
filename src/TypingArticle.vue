@@ -1073,9 +1073,9 @@ function missedWord({word,start}){
   const row=currentRow.value
   if(recordMissed(mistakes.value,clean,{id:fingerprint(row.text),page:row.page,key:row.key}))dirtyWords=true
 }
+const missedSentences=computed(()=>unsaid.value.length+(unsaid.value.length===1?' sentence has':' sentences have'))
 function finishSpeaking(){
-  const n=unsaid.value.length
-  flash('End of the passage'+(n?' · '+n+(n===1?' sentence has':' sentences have')+' missed words':''))
+  flash('End of the passage'+(unsaid.value.length?' · '+missedSentences.value+' missed words':''))
 }
 function moveOn(by){
   if(!saying.value)return
@@ -1382,8 +1382,10 @@ function apply(){
   <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
   <textarea v-show="!earSetup" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
     autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
-  <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
-  <span class="speak-count" title="Words said in this sentence"><b>{{heard.said}}</b> / {{heard.total}}</span>
+  <component :is="unsaid.length?'button':'span'" :id="unsaid.length?'repeat-missed':null" class="speak-tally" :class="{selected:unsaid.length&&repeating}" @click="unsaid.length&&repeatMissed()"
+    :title="'Words said in this sentence'+(unsaid.length?'. '+missedSentences+' missed words: click to say '+(unsaid.length===1?'it':'them')+' again':'')">
+    <em v-if="unsaid.length" :aria-label="missedSentences+' missed words'">{{unsaid.length}}</em><span class="speak-count"><b>{{heard.said}}</b> / {{heard.total}}</span>
+  </component>
   <button title="Back to typing (Alt + Enter)" aria-label="Back to typing" @click="toggleSpeak"><X/></button>
 </div>
 </template>
