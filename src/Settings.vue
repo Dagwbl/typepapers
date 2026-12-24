@@ -91,7 +91,7 @@ defineExpose({open})
 
       <template v-if="page==='typing'">
         <div class="pref-group">
-          <SettingRow toggle title="Go to the next sentence automatically" hint="When off, press Enter to continue." v-model="options.autoAdvance"/>
+          <SettingRow toggle title="Go to the next sentence automatically" hint="For typing. When off, press Enter to continue." v-model="options.autoAdvance"/>
           <SettingRow toggle title="Stop at a wrong key" hint="When off, the wrong key stays in red and you keep typing." v-model="options.stopOnError"/>
           <SettingRow toggle title="Ignore capital letters" v-model="options.ignoreCase"/>
           <SettingRow toggle title="Allow missing spaces" v-model="options.skipSpace"/>

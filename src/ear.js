@@ -191,7 +191,7 @@ export async function startDictation(bridge) {
   follow()
   watching = setInterval(follow, 400)
 }
-function stopDictation(again) {
+export function stopDictation(again) {
   clearInterval(watching)
   if (computer && !again) computer.stopDictation?.()
   computer = null

@@ -75,7 +75,8 @@ form from https://huggingface.co/JonaWhisper/jonawhisper-gec-t5-small-onnx
 See src/grammar-worker.js, src/checker.js and src/grammar.mjs.
 
 Fonts, added 2026-12-21. content/fonts/ bundles Inter (The Inter Project Authors,
-licenses/Inter.txt) and Source Serif 4 (Adobe, licenses/SourceSerif4.txt), both under the
+licenses/Inter.txt), Source Serif 4 (Adobe, licenses/SourceSerif4.txt) and, added 2026-12-24,
+Lilita One (Juan Montoreano, licenses/LilitaOne.txt), all under the
 SIL Open Font License 1.1, as packaged by Fontsource.
 
 Color themes, added 2026-12-22. src/palettes.mjs uses the colors of Flexoki by Steph Ango

@@ -13,7 +13,7 @@ import Report from './Report.vue'
 import {firstHearing,played,misheard,caughtWords} from './first-hearing.mjs'
 import {extractPattern} from './study.mjs'
 import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
-import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, Presentation } from 'lucide-vue-next'
+import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, Presentation, Star } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import WordNotebook from './WordNotebook.vue'
 import {onContextMenu,menuOpen} from './menu.js'
@@ -34,7 +34,7 @@ import {getShortcutKey} from './shortcuts.mjs'
 import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
-import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation} from './ear.js'
+import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation,stopDictation} from './ear.js'
 import ListenOptions from './ListenOptions.vue'
 import {speakPrompt} from './speak-prompt.mjs'
 import EarSetup from './EarSetup.vue'
@@ -48,7 +48,8 @@ import SegmentedControl from './SegmentedControl.vue'
 import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
-import {listen as listenTo,follow,tokens} from './speaking.mjs'
+import {listen as listenTo,follow,tokens,flexible} from './speaking.mjs'
+import {judge} from './combo.mjs'
 import {minutesLeft} from './keywords.mjs'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
@@ -143,6 +144,7 @@ function dictatePassage(){
 }
 function resetRun(){
   run.value=newRun()
+  endCombo()
   attempts.value=hits.value=elapsed.value=0
   refreshLive()
   go(0,false)
@@ -270,12 +272,16 @@ function refreshLive(){
 // Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
 const shownWords=text=>options.hideCitations?visibleWords(text,citations(text),raisedCitations(text)):visibleWords(text)
 function contextWords(text,missed){return shownWords(text).map(w=>({start:w.start,raised:w.raised,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
-// One sentence waits for every word. Without stopping, the next two sentences are listened for as well.
+// The next two sentences are listened for as well, unless each sentence is heard first or said again.
 const spokenList=text=>{const filled=spans(text,options);return shownWords(text).map(w=>({...w,auto:!!w.raised||filledBy(filled,w)}))}
 const caught=ref({})  // how often each word of this sentence was heard; twice is enough
 const followed=computed(()=>follow(
-  sentences.value.slice(index.value,index.value+(options.speakThrough?3:1)).map((text,n)=>n?spokenList(text):spokenList(text).map((w,i)=>({...w,got:caught.value[i]>1}))),tokens(transcript.value).slice(spokenFrom.value)))
+  sentences.value.slice(index.value,index.value+(hearsFirst.value||repeating.value?1:3)).map((text,n)=>n?spokenList(text):spokenList(text).map((w,i)=>({...w,got:caught.value[i]>1}))),tokens(transcript.value).slice(spokenFrom.value)))
 const heard=computed(()=>saidIt.value?listenTo(spokenList(target.value),tokens(target.value)):followed.value.current)
+// Repeat: the plugin reads a sentence, then you say it. Dictation behind the eye button does so too.
+const hearsFirst=computed(()=>options.repeatAfter||mask.value)
+// The sound wave button: read each sentence aloud first. In Speak that is Repeat, which has its own setting.
+const readsFirst=computed(()=>saying.value?'repeatAfter':'articleSound')
 const unsaid=computed(()=>Object.values(run.value.unsaid||{}))
 const words=computed(()=>saying.value&&!reading.value?spokenWords():shownWords(target.value).map(({start,end,word,nextSpace,raised})=>{
   return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,raised,
@@ -632,6 +638,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
   const saved=point||bridge.value.storage?.point(sourceKey(descriptor))
   const restored=resumeWithCitations(items,saved)
   info.value=descriptor
+  endCombo()
   scope.value=label
   sourceRows.value=items
   sentences.value=items.map(r=>r.text)
@@ -749,7 +756,7 @@ function play(handle=true){
   if(hearing)played(hearing,typed.value.length)
   playSentenceAudio({sentence:target.value,handle,next:nextSentences()})
 }
-function replay(){play();focus()}
+function replay(){saying.value&&hearsFirst.value?hearFirst():play();focus()}
 function stopAudio(){reader.end();stop();announced=false;last=0}
 // Typewriter mode: the line being typed stays at one height and the paper moves under it.
 const HOLD=.42
@@ -798,6 +805,7 @@ function go(i,persist=true,automatic=false){
   spokenFrom.value=carry??tokens(transcript.value).length
   carry=null
   caught.value={}
+  judged=false
   saidIt.value=false
   clearTimeout(advanceTimer)
   // Sentences passed while speaking are neither typed nor skipped.
@@ -818,8 +826,9 @@ function go(i,persist=true,automatic=false){
   typed.value=target.value.slice(0,advance(ranges.value,0));mistake.value='';misses.value={}
   if(!automatic) last=0
   if(persist) save(i)
-  // While you speak, a voice reading the sentence would talk over you. From memory, you need to hear it first.
-  if(mask.value || !saying.value&&(started || persist || options.autoPlayFirstSentence)) { started=true; play(mask.value) }
+  // While you speak, a voice reading the sentence would talk over you, unless you want to hear it first.
+  if(saying.value){if(hearsFirst.value)hearFirst()}
+  else if(mask.value || started || persist || options.autoPlayFirstSentence) { started=true; play(mask.value) }
   nextTick(()=>{
     focus()
     const prior=document.querySelector('.prior')
@@ -939,15 +948,61 @@ function type(e){
   nextTick(followCaret)
 }
 let advanceTimer,echoTimer,echo=false,carry=null
+// Stars and praise for the sentence just said, and the combo (combo.mjs). It moves only while fresh.
+const result=ref(null)
+let praised=0,freshTimer
+let judged=false  // one result each time a sentence is said
 const repeating=ref(false)  // going through the sentences with missed words
 // The microphone also hears the plugin's own voice, and dictation writes that down a moment later.
-watch(speaking,on=>{
-  muteEar(on||reading.value)
+// The Mac's dictation can be stopped for that time, so it is.
+const macListens=()=>system==='mac'&&!own.value
+watch(()=>speaking.value||reading.value,on=>{
+  muteEar(on)
   clearTimeout(echoTimer)
-  if(on)echo=true
-  else echoTimer=setTimeout(()=>echo=false,700)
+  if(on){
+    echo=true
+    clearTimeout(advanceTimer)
+    if(saying.value&&macListens())stopDictation()
+  }else{
+    const mac=macListens()
+    echoTimer=setTimeout(()=>{echo=false;if(saying.value&&heard.value.said)hearSentence()},mac?0:700)
+    const read=cued
+    cued=false
+    if(!saying.value)return
+    if(read&&system==='win'&&!own.value)echoUntil=Date.now()+LATE
+    if(!mac)return
+    // After the sentence was read you start from its beginning; after a single word you go on.
+    if(read)clearField()
+    focus()
+    if(document.activeElement===voice.value)dictate()
+  }
 })
-watch(reading,on=>muteEar(on||speaking.value))
+let cued=false
+// Windows may write down the end of the plugin's own reading a little later. For this time after a
+// reading, words count only once the beginning of the sentence is among them.
+const LATE=2500
+let echoUntil=0
+// Reads the sentence aloud, and then waits for you to say it.
+function hearFirst(){
+  // Dictation on Windows may still rewrite the field, so there it stays.
+  if(own.value||macListens())clearField()
+  else spokenFrom.value=tokens(transcript.value).length
+  caught.value={}
+  saidIt.value=false
+  judged=false
+  cued=true
+  play()
+}
+function clearField(){
+  transcript.value=before=''
+  if(voice.value)voice.value.value=''
+  spokenFrom.value=0
+  if(own.value)forgetEar()
+}
+// The microphone may first need a download or a permission, so the sentence is read once it is open.
+watch(()=>ear.state==='on',on=>{
+  if(on&&saying.value&&hearsFirst.value&&!speaking.value&&!heard.value.said&&!document.querySelector('dialog[open]'))hearFirst()
+})
 // Starts listening. The computer's dictation writes where the cursor is.
 const listenOptions=ref()
 const own=computed(()=>listensItself(options))
@@ -994,26 +1049,36 @@ function hearText(text,own=false){
   if(echo||count<spokenFrom.value)spokenFrom.value=count
   if(own)followed.value.current.heard.forEach((yes,i)=>{if(yes)caught.value[i]=(caught.value[i]||0)+1})
   nextTick(()=>{if(voice.value)voice.value.scrollTop=voice.value.scrollHeight;followCaret()})
+  if(echo)return
+  if(Date.now()<echoUntil){
+    if(!followed.value.current.heard.slice(0,3).some(Boolean)){spokenFrom.value=count;return}
+    echoUntil=0
+  }
   hearSentence()
 }
 // Moves on when the sentence has been said, taking along words that already belong to the next one.
+// Missed words do not hold it up: a pause at the end, or the first words of the next sentence, show that you are done.
+const SAID=1000,ENDED=1500  // the pause in ms; before the next sentence is read aloud, the last number or unit may still follow
 function hearSentence(){
-  if(saidIt.value)return
   clearTimeout(advanceTimer)
+  const last=final.value&&!repeating.value
+  if(saidIt.value){if(!last)advanceTimer=setTimeout(moveOn,SAID,1);return}
   const {current,move,missed}=followed.value
   if(current.complete){
     settle([])
+    if(!last&&!hearsFirst.value&&!repeating.value)return moveOn(1)
     saidIt.value=true
-    if(final.value)return finishSpeaking()
-    if(options.speakThrough)return moveOn(1)
-    if(options.autoAdvance)advanceTimer=setTimeout(moveOn,500,1)
+    if(last)return finishSpeaking()
+    advanceTimer=setTimeout(moveOn,SAID,1)
   }else if(move){
     if(missed)settle(missed)
     moveOn(move)
-  }else if(options.speakThrough&&final.value&&current.ended){
-    // Nothing follows the last sentence, so a pause ends it.
-    advanceTimer=setTimeout(()=>{settle(current.states.flatMap((s,i)=>s==='missed'?[i]:[]));finishSpeaking()},1500)
-  }
+  }else if(current.ended)advanceTimer=setTimeout(()=>{
+    // The words left at the end were heard wrongly, so they count as missed too.
+    settle(spokenList(target.value).flatMap((w,i)=>current.states[i]==='said'||w.auto||flexible(w.word)?[]:[i]))
+    if(last)finishSpeaking()
+    else moveOn(1)
+  },ENDED)
 }
 // Remembers that the sentence was said, and which words were missed.
 function settle(missed){
@@ -1025,7 +1090,21 @@ function settle(missed){
   if(missed.length)ledger.unsaid[index.value]=Object.fromEntries(missed.flatMap(i=>Array.from(list[i].word,(c,k)=>[list[i].start+k,c])))
   else delete ledger.unsaid[index.value]
   missed.forEach(i=>missedWord(list[i]))
+  reward(missed.length)
   queueSave()
+}
+function endCombo(){
+  judged=false
+  result.value=null
+}
+function reward(missed){
+  if(judged)return
+  judged=true
+  const {total}=followed.value.current
+  result.value={...judge(result.value?.combo||0,Math.max(0,total-missed),total),id:++praised,fresh:true}
+  run.value.bestCombo=Math.max(run.value.bestCombo||0,result.value.combo)
+  clearTimeout(freshTimer)
+  freshTimer=setTimeout(()=>{if(result.value)result.value.fresh=false},1500)
 }
 // Keeps a word that was not heard for the notebook, once per attempt at the sentence.
 function missedWord({word,start}){
@@ -1037,9 +1116,9 @@ function missedWord({word,start}){
   const row=currentRow.value
   if(recordMissed(mistakes.value,clean,{id:fingerprint(row.text),page:row.page,key:row.key}))dirtyWords=true
 }
+const missedSentences=computed(()=>unsaid.value.length+(unsaid.value.length===1?' sentence has':' sentences have'))
 function finishSpeaking(){
-  const n=unsaid.value.length
-  flash('End of the passage'+(n?' · '+n+(n===1?' sentence has':' sentences have')+' missed words':''))
+  flash('End of the passage'+(unsaid.value.length?' · '+missedSentences.value+' missed words':''))
 }
 function moveOn(by){
   if(!saying.value)return
@@ -1048,7 +1127,7 @@ function moveOn(by){
     if(next<0){repeating.value=false;return flash('No missed words left')}
     return go(next,true,true)
   }
-  if(followed.value.move)carry=spokenFrom.value+followed.value.from
+  if(!hearsFirst.value)carry=spokenFrom.value+followed.value.from
   go(index.value+by,true,true)
   hearSentence()
 }
@@ -1057,16 +1136,15 @@ function nextUnsaid(){
   return ids.find(i=>i>index.value)??ids[0]??-1
 }
 function repeatMissed(){
-  options.speakThrough=false
   repeating.value=true
   go(nextUnsaid())
 }
-watch(()=>options.speakThrough,on=>{
-  // Without stopping, the text stays in view.
-  if(on){setCover(options,'');repeating.value=false}
-  nextTick(()=>{focus();if(saying.value)hearSentence()})
+watch(()=>options.repeatAfter,on=>{
+  if(!saying.value)return
+  if(!on)stopAudio()
+  else if(!earSetup.value)hearFirst()
+  nextTick(focus)
 })
-watch(covered,way=>{if(way&&saying.value)options.speakThrough=false})
 // A click must not take the focus from the field, because that ends dictation.
 const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
 // The one microphone button: it starts Speak, starts listening again if that stopped, or goes back to typing.
@@ -1079,19 +1157,24 @@ function toggleSpeak(){
   clearTimeout(advanceTimer)
   saying.value=!saying.value
   repeating.value=false
+  endCombo()
   transcript.value=''
   spokenFrom.value=0
   caught.value={}
   saidIt.value=false
-  if(saying.value&&covered.value)options.speakThrough=false
   if(!saying.value)stopEar()
   // Windows goes on listening after the field is gone, and would write into the typing instead.
   if(!saying.value&&!own.value&&system==='win'&&Date.now()-lastHeard<4000)bridge.value.dictate?.()
   nextTick(()=>{
     focus()
     positionSentence()
-    if(saying.value)dictate()
+    if(saying.value)beginListening()
   })
+}
+async function beginListening(){
+  if(own.value||!hearsFirst.value)return dictate()
+  if(!macListens())await dictate()
+  if(saying.value)hearFirst()
 }
 function followCaret(){
   if(options.typewriter)return holdLine(true)
@@ -1104,7 +1187,7 @@ function followCaret(){
     caret.scrollIntoView({block:'center',behavior:'smooth'})
 }
 const help=ref(), revealed=ref(false)
-const prompt=computed(()=>speakPrompt({system,own:own.value,ear,dictation,act:options.speakThrough?'read on without stopping':'say the sentence'}))
+const prompt=computed(()=>speaking.value?'Listen…':speakPrompt({system,own:own.value,ear,dictation,act:hearsFirst.value?'repeat the sentence':'read the sentence aloud'}))
 const {visible,lineOf,note,toggle,choose,allow,retry,retryNote,translateAt,closeNote,scrolled}=useTranslation({sentences,index,options,onScreen:sentencesOnScreen,steady})
 // Sentences in view, and a little below, so their translations are ready while you scroll.
 function sentencesOnScreen(){
@@ -1339,12 +1422,17 @@ function apply(){
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
   <ListenOptions v-if="system" ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
-  <label class="speak-auto" title="On: follows you through the paper and never waits. Off: waits until you have said every word of the sentence.">Auto<input type="checkbox" class="switch" role="switch" v-model="options.speakThrough"></label>
+  <label class="speak-repeat" title="Hear each sentence, then say it. When off, nothing is read aloud.">Repeat<input type="checkbox" class="switch" role="switch" v-model="options.repeatAfter"></label>
   <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
-  <textarea v-show="!earSetup" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
-    autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
-  <button v-if="unsaid.length" id="repeat-missed" :class="{selected:repeating}" title="Say the sentences with missed words again" @click="repeatMissed"><RotateCcw/>{{unsaid.length}} missed</button>
-  <span class="speak-count" title="Words said in this sentence"><b>{{heard.said}}</b> / {{heard.total}}</span>
+  <div v-show="!earSetup" class="speak-field">
+    <span aria-hidden="true">{{transcript||prompt}}</span>
+    <textarea ref="voice" id="speak-input" :value="transcript" aria-label="What was heard" :placeholder="prompt"
+      autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
+  </div>
+  <component :is="unsaid.length?'button':'span'" :id="unsaid.length?'repeat-missed':null" class="speak-tally" :class="{selected:unsaid.length&&repeating}" @click="unsaid.length&&repeatMissed()"
+    :title="'Words said in this sentence'+(unsaid.length?'. '+missedSentences+' missed words: click to say '+(unsaid.length===1?'it':'them')+' again':'')">
+    <em v-if="unsaid.length" :aria-label="missedSentences+' missed words'">{{unsaid.length}}</em><span class="speak-count"><b>{{heard.said}}</b> / {{heard.total}}</span>
+  </component>
   <button title="Back to typing (Alt + Enter)" aria-label="Back to typing" @click="toggleSpeak"><X/></button>
 </div>
 </template>
@@ -1358,8 +1446,14 @@ function apply(){
     <template v-else-if="saying">
       <span v-if="audioError" class="error">{{audioError}}</span>
       <span v-else-if="voiceStatus">{{voiceStatus}}</span>
-      <span v-else-if="ready" class="success"><Check/>All words said<template v-if="final||!options.autoAdvance"> · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></template></span>
-      <span v-else-if="run.spoken?.length">{{run.spoken.length}} said in this passage</span>
+      <span v-else-if="ready&&final" class="success"><Check/>All words said · Press Enter for report <CornerDownLeft/></span>
+      <span v-else-if="result" :key="result.id" class="praise" :class="{fresh:result.fresh}" role="img" :aria-label="`${result.stars} of 3 stars. ${result.word}. Combo ${result.combo}`"
+        :title="'Best combo in this passage: '+run.bestCombo" :style="{'--letter':result.color,'--edge':result.edge}">
+        <span class="stars"><Star v-for="n in 3" :key="n" :class="{won:n<=result.stars}" :style="{'--i':n}"/></span>
+        <strong><span v-for="(c,i) in result.word" :key="i" :data-text="c" :style="{'--i':i}">{{c}}</span>
+          <template v-if="result.party&&result.fresh"><Star v-for="n in 12" :key="n" class="spark" :style="{'--turn':n/12+'turn','--far':n%2?'64px':'46px','--tint':['#ffc83d','#ff4d8d','#2f9bf4','#22b573'][n%4]}"/></template></strong>
+        <em v-if="result.combo>1" :data-text="'×'+result.combo">×{{result.combo}}</em>
+      </span>
     </template>
     <span v-else-if="covered && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
@@ -1388,7 +1482,7 @@ function apply(){
     <div class="tool-group" role="group" aria-label="Listen">
       <button v-if="speaking" id="play" class="selected" title="Stop the voice (Esc)" @click="stop();focus()"><Square fill="currentColor"/></button>
       <button v-else id="play" title="Hear this sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
-      <button v-if="!saying" id="auto-read" :class="{selected:options.articleSound}" title="Read each sentence aloud when you start it" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><AudioLines/></button>
+      <button id="auto-read" :class="{selected:options[readsFirst]}" :title="saying?'Repeat: hear each sentence, then say it':'Read each sentence aloud when you start it'" :aria-pressed="options[readsFirst]" @click="options[readsFirst]=!options[readsFirst];focus()"><AudioLines/></button>
     </div>
     <div class="tool-group" role="group" aria-label="This sentence">
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
