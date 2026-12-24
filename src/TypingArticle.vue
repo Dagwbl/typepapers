@@ -49,6 +49,7 @@ import Space from './Space.vue'
 import MoreMenu from './MoreMenu.vue'
 import SentenceNotes from './SentenceNotes.vue'
 import {listen as listenTo,follow,tokens,flexible} from './speaking.mjs'
+import {speakingCoach} from './speaking-tips.mjs'
 import {minutesLeft} from './keywords.mjs'
 import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
@@ -942,6 +943,9 @@ function type(e){
   nextTick(followCaret)
 }
 let advanceTimer,echoTimer,echo=false,carry=null
+// What to improve, from the sentence just said (speaking-tips.mjs).
+let coach=speakingCoach(),silences=0
+const tip=ref(null)
 const repeating=ref(false)  // going through the sentences with missed words
 // The microphone also hears the plugin's own voice, and dictation writes that down a moment later.
 // The Mac's dictation can be stopped for that time, so it is.
@@ -953,13 +957,22 @@ watch(()=>speaking.value||reading.value,on=>{
     echo=true
     clearTimeout(advanceTimer)
     if(saying.value&&macListens())stopDictation()
-  }else if(macListens()){
+  }else{
+    const mac=macListens()
+    echoTimer=setTimeout(()=>{echo=false;if(saying.value&&heard.value.said)hearSentence()},mac?0:700)
+    // A word from a tip came in between, so the sentence starts again.
+    if(again){again=false;return hearFirst()}
+    if(!mac)return
     if(saying.value&&hearsFirst.value)clearField()
-    echo=false
     focus()
     if(saying.value&&document.activeElement===voice.value)dictate()
-  }else echoTimer=setTimeout(()=>echo=false,700)
+  }
 })
+let again=false
+function playTip(){
+  again=saying.value&&hearsFirst.value
+  playWordAudio(tip.value.word)
+}
 // Reads the sentence aloud, and then waits for you to say it.
 function hearFirst(){
   // Dictation on Windows may still rewrite the field, so there it stays.
@@ -967,6 +980,7 @@ function hearFirst(){
   else spokenFrom.value=tokens(transcript.value).length
   caught.value={}
   saidIt.value=false
+  coach.restart()
   play()
 }
 function clearField(){
@@ -994,10 +1008,11 @@ let lastHeard=0
 let before=''  // what was in the field when the plugin began to listen
 async function dictate(){
   focus()
+  coach.restart()
   if(own.value){
     before=transcript.value
     stopAudio()
-    return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
+    return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value,pauses:list=>silences=list.length})
   }
   await nextTick()
   await startDictation(bridge.value)
@@ -1025,7 +1040,9 @@ function hearText(text,own=false){
   if(echo||count<spokenFrom.value)spokenFrom.value=count
   if(own)followed.value.current.heard.forEach((yes,i)=>{if(yes)caught.value[i]=(caught.value[i]||0)+1})
   nextTick(()=>{if(voice.value)voice.value.scrollTop=voice.value.scrollHeight;followCaret()})
-  if(!echo)hearSentence()
+  if(echo)return
+  coach.hear(followed.value.current.states.findLastIndex(s=>s==='said')+1,Date.now(),own?silences:null)
+  hearSentence()
 }
 // Moves on when the sentence has been said, taking along words that already belong to the next one.
 // Missed words do not hold it up: a pause at the end, or the first words of the next sentence, show that you are done.
@@ -1053,6 +1070,8 @@ function hearSentence(){
 }
 // Remembers that the sentence was said, and which words were missed.
 function settle(missed){
+  const from=spokenFrom.value,next=followed.value.from
+  tip.value=coach.finish({words:spokenList(target.value),missed,said:tokens(transcript.value).slice(from,next?from+next:undefined)})
   const ledger=run.value  // attempts saved by older versions have neither list
   ledger.spoken||=[]
   ledger.unsaid||={}
@@ -1114,6 +1133,8 @@ function toggleSpeak(){
   clearTimeout(advanceTimer)
   saying.value=!saying.value
   repeating.value=false
+  coach=speakingCoach()
+  tip.value=null
   transcript.value=''
   spokenFrom.value=0
   caught.value={}
@@ -1403,7 +1424,8 @@ function apply(){
       <span v-if="audioError" class="error">{{audioError}}</span>
       <span v-else-if="voiceStatus">{{voiceStatus}}</span>
       <span v-else-if="ready" class="success"><Check/>All words said<template v-if="final"> · Press Enter for report <CornerDownLeft/></template></span>
-      <span v-else-if="run.spoken?.length">{{run.spoken.length}} said in this passage</span>
+      <button v-else-if="tip?.word" class="tip" @click="playTip"><Volume2/>{{tip.text}}</button>
+      <span v-else-if="tip">{{tip.text}}</span>
     </template>
     <span v-else-if="covered && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
