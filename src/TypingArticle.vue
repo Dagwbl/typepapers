@@ -1380,8 +1380,11 @@ function apply(){
   <ListenOptions v-if="system" ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
   <label class="speak-repeat" title="Hear each sentence, then say it. When off, nothing is read aloud.">Repeat<input type="checkbox" class="switch" role="switch" v-model="options.repeatAfter"></label>
   <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
-  <textarea v-show="!earSetup" ref="voice" id="speak-input" rows="2" :value="transcript" aria-label="What was heard" :placeholder="prompt"
-    autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
+  <div v-show="!earSetup" class="speak-field">
+    <span aria-hidden="true">{{transcript||prompt}}</span>
+    <textarea ref="voice" id="speak-input" :value="transcript" aria-label="What was heard" :placeholder="prompt"
+      autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
+  </div>
   <component :is="unsaid.length?'button':'span'" :id="unsaid.length?'repeat-missed':null" class="speak-tally" :class="{selected:unsaid.length&&repeating}" @click="unsaid.length&&repeatMissed()"
     :title="'Words said in this sentence'+(unsaid.length?'. '+missedSentences+' missed words: click to say '+(unsaid.length===1?'it':'them')+' again':'')">
     <em v-if="unsaid.length" :aria-label="missedSentences+' missed words'">{{unsaid.length}}</em><span class="speak-count"><b>{{heard.said}}</b> / {{heard.total}}</span>
