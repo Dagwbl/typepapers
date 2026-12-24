@@ -280,6 +280,8 @@ const followed=computed(()=>follow(
 const heard=computed(()=>saidIt.value?listenTo(spokenList(target.value),tokens(target.value)):followed.value.current)
 // Repeat: the plugin reads a sentence, then you say it. Dictation behind the eye button does so too.
 const hearsFirst=computed(()=>options.repeatAfter||mask.value)
+// The sound wave button: read each sentence aloud first. In Speak that is Repeat, which has its own setting.
+const readsFirst=computed(()=>saying.value?'repeatAfter':'articleSound')
 const unsaid=computed(()=>Object.values(run.value.unsaid||{}))
 const words=computed(()=>saying.value&&!reading.value?spokenWords():shownWords(target.value).map(({start,end,word,nextSpace,raised})=>{
   return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,raised,
@@ -1468,7 +1470,7 @@ function apply(){
     <div class="tool-group" role="group" aria-label="Listen">
       <button v-if="speaking" id="play" class="selected" title="Stop the voice (Esc)" @click="stop();focus()"><Square fill="currentColor"/></button>
       <button v-else id="play" title="Hear this sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
-      <button v-if="!saying" id="auto-read" :class="{selected:options.articleSound}" title="Read each sentence aloud when you start it" :aria-pressed="options.articleSound" @click="options.articleSound=!options.articleSound;focus()"><AudioLines/></button>
+      <button id="auto-read" :class="{selected:options[readsFirst]}" :title="saying?'Repeat: hear each sentence, then say it':'Read each sentence aloud when you start it'" :aria-pressed="options[readsFirst]" @click="options[readsFirst]=!options[readsFirst];focus()"><AudioLines/></button>
     </div>
     <div class="tool-group" role="group" aria-label="This sentence">
     <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
