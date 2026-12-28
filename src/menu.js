@@ -49,7 +49,7 @@ export function onContextMenu(e,row,actions){
       ...(word?[{label:'Copy word',onClick:()=>actions.copy(word)}]:[]),
       {label:'Copy sentence',onClick:()=>actions.copy(row.text)}
     ]},
-    {label:Number.isInteger(row.page)?'Open PDF · p. '+(row.label||row.page+1):'Open PDF',onClick:actions.openPDF},
+    {label:Number.isInteger(row.page)?'Open PDF · p. '+(row.label||row.page+1):'Open document',onClick:actions.openPDF},
   ]
   return ContextMenu.showContextMenu({x:e.clientX,y:e.clientY,items,minWidth:210,maxHeight:window.innerHeight-16,
     theme:document.documentElement.dataset.theme==='dark'?'default dark':'default',

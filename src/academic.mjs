@@ -127,8 +127,15 @@ const said=[
 export function speakable(text){
   return said.reduce((t,[from,to])=>t.replace(from,to),uncited(text))
 }
+// Skip short, uppercase dialogue labels only at a sentence/line start or an explicit OCR tilde marker.
+export function speakerRanges(text){
+  const label=/(?:^|(?<=[.!?] +)|(?<=\n)|(?<=~))((?:(?:MR|MRS|MS|DR|PROF)\.\s+)?[A-Z][A-Z'-]{1,24}(?: +[A-Z][A-Z'-]{1,24}){0,2}):(?=\s|$)/g
+  const nonSpeaker=/^(?:NOTE|NOTES|WARNING|CAUTION|IMPORTANT|ABSTRACT|SUMMARY|METHODS|RESULTS|CONCLUSION|CONCLUSIONS|EXAMPLE|REFERENCES|DOI|ISBN|URL|FIGURE|TABLE|TIME|DATE|ANSWER|QUESTION)$/;
+  return Array.from(text.matchAll(label)).filter(m=>!nonSpeaker.test(m[1])).map(m=>[text[m.index-1]==='~'?m.index-1:m.index,m.index+m[0].length])
+}
 export function spans(text,settings){
   const ranges=settings.hideCitations?citations(text).concat(raisedCitations(text).map(([a,b])=>widen(text,a,b-a))):[]
+  if(settings.speakerLabels)ranges.push(...speakerRanges(text).map(([a,b])=>widen(text,a,b-a)))
   for(const [name,re] of rules)if(settings[name]){
     for(const m of text.matchAll(re))ranges.push(widen(text,m.index,m[0].length))
   }

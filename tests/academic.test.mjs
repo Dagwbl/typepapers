@@ -126,3 +126,16 @@ test('a review card for a misspoken word is checked against what dictation heard
   assert.equal(heardWord('Hydration.','hydration'),true)
   assert.deepEqual(reviewFlow([{id:'a',spoken:true},{id:'b'}]).map(c=>c.step),['say','meet'])
 })
+
+test("optional dialogue speaker prefixes fill only labels, including OCR turn boundaries", async()=>{
+ const {speakerRanges,spans}=await import("../src/academic.mjs");
+ for(const text of ["MAN: Give me some glasses.","WOMAN: Which glasses?","MRS. WILLIAMS: He's in bed.","DOCTOR: Open your mouth."]){
+   const [[a,b]]=spans(text,{speakerLabels:true});
+   assert.equal(a,0);assert.match(text.slice(a,b),/: $/);
+   assert.deepEqual(spans(text,{speakerLabels:false}),[]);
+ }
+ const sentence="He's in bed. ~MR. WILLIAMS: What is the matter?";
+ assert.equal(sentence.slice(...speakerRanges(sentence)[0]),"~MR. WILLIAMS:");
+ assert.deepEqual(speakerRanges("The ratio is 1:2. NOTE: keep it."),[]);
+ assert.deepEqual(speakerRanges("The URL: https://example.test"),[]);
+});

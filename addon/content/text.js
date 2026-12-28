@@ -108,8 +108,45 @@ function compoundRepair(lines){
   }
 }
 const headKey=text=>text.toLowerCase().replace(/[^a-z]+/g,"")
+// A reflowable EPUB supplies semantic text blocks, not OCR page furniture.
+// Avoid all PDF-only metadata, reference, repeated-header and compound-repair
+// heuristics here: a book may legitimately contain those words in its prose.
+function parseEPUBBlocks(blocks,keepCitations,outline){
+  const marks=new Map(outline.map(o=>[o.index,o]));
+  const sections=[],headings=[];
+  let current={name:"Paper",level:1,number:"",section:null},rows=[],para=0;
+  function flush(){
+    if(!rows.length)return;
+    current.section=sections.length;
+    if(!headings.includes(current))headings.push(current);
+    sections.push({name:current.name,level:current.level,number:current.number,rows});
+    rows=[];
+  }
+  for(const block of blocks){
+    const text=paperText(block.text,false);
+    if(!text)continue;
+    if(block.type==="heading"){
+      flush();
+      const mark=marks.get(block.index),title=mark?.title||text;
+      current={name:title.replace(numbering,"").trim()||title,
+        level:mark?.level||1,number:(title.match(numbering)?.[0]||"").trim().replace(/[.)]$/,""),section:null};
+      headings.push(current);
+      continue;
+    }
+    para++;
+    for(const sentence of splitPaper(cleanProse(text,keepCitations))){
+      if(!/[\p{L}\p{N}]/u.test(sentence))continue;
+      rows.push({text:sentence,page:block.page,label:block.label,section:current.name,sec:sections.length,para});
+    }
+  }
+  flush();
+  sections.outline=headings;
+  return sections;
+}
+
 // outline: [{title,level,index}] from the PDF's bookmarks, where index is the heading's block.
 function parsePaper(raw,blocks=[],keepCitations=false,outline=[]){
+  if(blocks.some(b=>b.sourceType==="epub"))return parseEPUBBlocks(blocks,keepCitations,outline)
   const structured=blocks.length>0
   const marks=new Map()
   if(structured)for(const o of outline)if(Number.isInteger(o.index) && !marks.has(o.index))marks.set(o.index,o)
@@ -252,7 +289,7 @@ function splitPaper(text) {
   let pending = "";
   for (const {segment} of new Intl.Segmenter("en", {granularity:"sentence"}).segment(text)) {
     pending += segment;
-    if (/\b(?:dr|mr|prof|figs?|eq|et al|e\.g|i\.e|vs)\.\s*$/i.test(pending)) continue;
+    if (/\b(?:dr|mr|mrs|ms|prof|figs?|eq|et al|e\.g|i\.e|vs)\.\s*$/i.test(pending)) continue;
     result.push(pending.trim());
     pending = "";
   }

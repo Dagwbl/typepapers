@@ -52,7 +52,7 @@ import {listen as listenTo,follow,tokens,flexible} from './speaking.mjs'
 import {judge} from './combo.mjs'
 import {minutesLeft} from './keywords.mjs'
 import TypingWord from './TypingWord.vue'
-const title=ref('Type Papers'), message=ref('Extracting PDF text…'), sentences=ref([]), index=ref(0)
+const title=ref('Type Papers'), message=ref('Extracting document text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({...DEFAULTS})
 const {ignoreCase,mask,veil}=toRefs(options)
@@ -113,11 +113,12 @@ function patternRow(){
 const readingSections=computed(()=>info.value?.kind==='custom'?[{name:scope.value,rows:sourceRows.value}]:sections.value)
 function checkReading(){if(target.value)openWorkspace('Reading')}
 function favorite(row){
-  if(info.value?.kind==='custom')return flash('Choose a PDF sentence to save')
+  if(info.value?.kind==='custom')return flash('Choose a document sentence to save')
   workspace.value?.saveEntry(row)
 }
 const queue=ref(),report=ref(),run=ref(newRun()),analysis=ref(),sample=ref('')
 const ranges=computed(()=>spans(target.value,options))
+watch(()=>options.speakerLabels,()=>{typed.value=target.value.slice(0,advance(ranges.value,typed.value.length))})
 const stats=computed(()=>summary(run.value,sentences.value.length,attempts.value,hits.value,elapsed.value))
 const progress=computed(()=>100*stats.value.completed/(stats.value.total||1))
 const pattern=computed(()=>extractPattern(sample.value))
@@ -164,7 +165,7 @@ function saveGlobal(item){
 }
 function addWord(raw,row,status){
   const word=raw.toLowerCase()
-  if(!/^[\p{L}][\p{L}'-]{0,71}$/u.test(word)||info.value?.kind==='custom')return flash('Choose a word from a PDF.')
+  if(!/^[\p{L}][\p{L}'-]{0,71}$/u.test(word)||info.value?.kind==='custom')return flash('Choose a word from a document.')
   const source={id:fingerprint(row.text),page:row.page,key:row.key}
   const state=bridge.value.library?.state(word)?.state||mistakes.value.find(m=>m.word===word)?.state||{}
   let item=mistakes.value.find(m=>m.word===word)
@@ -587,7 +588,7 @@ function contextMenu(e,i){
       }catch{flash('Could not copy text')}
     },
     openPDF:async()=>{
-      try{await bridge.value.openPDF(row.page,row.key)}catch{flash('Could not open the PDF')}
+      try{await bridge.value.openPDF(row.page,row.key)}catch{flash('Could not open the document')}
     },focus
   })
 }
@@ -1414,7 +1415,7 @@ function apply(){
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @mouseenter="word.input.length<word.word.length&&hinted(word.start)" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
                   <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :veil="hiddenIn(word)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
-                  <span v-if="mask && !(revealed && word.current) && word.input.length<word.word.length" class="border-bottom"></span>
+                  <span v-if="!reading && (!saying || mask) && !word.raised && !filledIn(word) && word.input.length<word.word.length && (!mask || !(revealed && word.current))" class="border-bottom"></span>
                 </span>
                 <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space"/>
               </span>
@@ -1548,7 +1549,7 @@ function apply(){
   <h2>Edit practice text<button title="Close" @click="editor.close()"><X/></button></h2>
   <p>Practice the entire text or select a passage. Changes only apply to this tab.</p>
   <textarea ref="source" id="source" rows="12" spellcheck="false" aria-label="Practice text"></textarea>
-  <div class="buttons"><button @click="source.value=windowText()">Full PDF text</button><button class="primary" id="apply" @click="apply">Practice passage</button></div>
+  <div class="buttons"><button @click="source.value=windowText()">Full document text</button><button class="primary" id="apply" @click="apply">Practice passage</button></div>
 </dialog>
 <dialog ref="picker" @close="focus">
   <h2>Jump to sentence<button title="Close" @click="picker.close()"><X/></button></h2>

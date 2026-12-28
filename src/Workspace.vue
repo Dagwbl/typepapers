@@ -178,7 +178,7 @@ async function indexPapers(){
     }
     if(id!==scan)return
     corpus.value=rows
-    scanStatus.value=(keys.length-missed)+' PDFs read · '+missed+' unavailable or empty'
+    scanStatus.value=(keys.length-missed)+' documents read · '+missed+' unavailable or empty'
   }catch{failure.value='Could not read this collection.'}
   finally{if(id===scan)scanning.value=false}
 }
@@ -251,7 +251,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       <div v-for="p in myPatterns" :key="p.id" class="card9 my-pattern">
         <p class="my-frame">{{p.pattern}}</p>
         <p v-for="u in p.uses.slice().reverse()" :key="u.at" class="my-use">{{u.text}}</p>
-        <div class="line9"><button class="link9" title="Open the PDF" @click="lib.source(p.source.pdf,p.source.page)"><span>{{p.source.title}}</span><ExternalLink/></button><small class="my-due">{{patternDue(p)<=now?'Due now':'Comes back '+comesBack(p,now)}}</small><span class="tools9"><button @click="removePattern(p)">Remove</button><button class="primary" @click="practiceSaved(p)">{{patternDue(p)<=now?'Review':'Practice'}}</button></span></div>
+        <div class="line9"><button class="link9" title="Open the document" @click="lib.source(p.source.pdf,p.source.page)"><span>{{p.source.title}}</span><ExternalLink/></button><small class="my-due">{{patternDue(p)<=now?'Due now':'Comes back '+comesBack(p,now)}}</small><span class="tools9"><button @click="removePattern(p)">Remove</button><button class="primary" @click="practiceSaved(p)">{{patternDue(p)<=now?'Review':'Practice'}}</button></span></div>
       </div>
       <details v-if="own.length" class="card9 my-pattern"><summary>Sentences without a pattern · {{own.length}}</summary>
         <p v-for="u in own.slice().reverse()" :key="u.at" class="my-use">{{u.text}}</p>
@@ -272,7 +272,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
       </div>
       <p v-if="!groups.length&&!scanning">No matching expressions. Choose another collection or adjust your filters.</p>
       <details v-for="g in groups" :key="g.id" class="card9">
-        <summary><b>{{g.phrase}}</b> · {{g.category}}<small> · {{g.examples.length}} examples in {{g.papers.size}} PDFs</small></summary>
+        <summary><b>{{g.phrase}}</b> · {{g.category}}<small> · {{g.examples.length}} examples in {{g.papers.size}} documents</small></summary>
         <div class="line9"><span>{{g.pattern}}</span><button @click="practiceGroup(g)">Practice gaps</button></div>
         <div class="example9" v-for="(r,i) in g.examples" :key="i">
           <div>{{r.text}}</div>

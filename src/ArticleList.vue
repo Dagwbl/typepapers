@@ -56,8 +56,8 @@ defineExpose({open,next})
   <p>Choose a paper to set this list as your queue. Progress shows whole-paper practice.</p>
   <label v-if="section && section!=='Paper'"><input type="checkbox" v-model="same"> Practice “{{section}}” where available</label>
   <div class="study-list">
-    <p v-if="busy">Finding PDFs…</p>
-    <p v-else-if="!localList.length">{{error||'No matching PDFs. Choose a collection or select papers in Zotero.'}}</p>
+    <p v-if="busy">Finding PDFs and EPUBs…</p>
+    <p v-else-if="!localList.length">{{error||'No matching PDFs or EPUBs. Choose a collection or select papers in Zotero.'}}</p>
     <button v-else v-for="item in localList" :key="item.key" class="paper-item" :class="{selected:item.key===library.key}" @click="changeArticle(item)">
       <small>{{list.indexOf(item)+1}}</small><span>{{item.title}}</span><small>{{item.total?item.completed+' / '+item.total:'New'}}</small><ChevronRight/>
     </button>

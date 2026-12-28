@@ -228,10 +228,10 @@ defineExpose({open})
         <p v-if="ctx(s)" class="nb-sentence"><template v-for="(part,i) in markTerm(ctx(s),selected.text)" :key="i"><mark v-if="part.hit">{{part.text}}</mark><template v-else>{{part.text}}</template></template></p>
         <p v-else-if="ctx(s)===null" class="nb-sentence muted">Finding the sentence…</p>
         <p v-else-if="s.text" class="nb-sentence muted">“{{s.text}}”</p>
-        <p v-else class="nb-sentence muted">The sentence is not available. The PDF may have changed since you practiced it.</p>
+        <p v-else class="nb-sentence muted">The sentence is not available. The document may have changed since you practiced it.</p>
         <footer>
           <span class="nb-src"><Keyboard v-if="s.typed&&selected.errors"/><Mic v-if="s.typed&&selected.missed"/><i v-if="s.marked" class="nb-dot" :style="{backgroundColor:s.color||color}"></i><span class="nb-paper" :title="s.title">{{s.title}}</span><span v-if="pageOf(s)" class="nb-page">· p. {{pageOf(s)}}</span></span>
-          <button @click="library.source(s.pdf,s.page,s.annotation)">Open PDF<ExternalLink/></button>
+          <button @click="library.source(s.pdf,s.page,s.annotation)">Open document<ExternalLink/></button>
         </footer>
       </div>
       <footer class="nb-foot">
