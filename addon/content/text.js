@@ -108,10 +108,10 @@ function compoundRepair(lines){
   }
 }
 const headKey=text=>text.toLowerCase().replace(/[^a-z]+/g,"")
-// A reflowable EPUB supplies semantic text blocks, not OCR page furniture.
+// A reflowable EPUB or local text document supplies semantic blocks, not OCR page furniture.
 // Avoid all PDF-only metadata, reference, repeated-header and compound-repair
 // heuristics here: a book may legitimately contain those words in its prose.
-function parseEPUBBlocks(blocks,keepCitations,outline){
+function parseSemanticBlocks(blocks,keepCitations,outline){
   const marks=new Map(outline.map(o=>[o.index,o]));
   const sections=[],headings=[];
   let current={name:"Paper",level:1,number:"",section:null},rows=[],para=0;
@@ -146,7 +146,7 @@ function parseEPUBBlocks(blocks,keepCitations,outline){
 
 // outline: [{title,level,index}] from the PDF's bookmarks, where index is the heading's block.
 function parsePaper(raw,blocks=[],keepCitations=false,outline=[]){
-  if(blocks.some(b=>b.sourceType==="epub"))return parseEPUBBlocks(blocks,keepCitations,outline)
+  if(blocks.some(b=>b.sourceType==="local" || b.sourceType==="epub"))return parseSemanticBlocks(blocks,keepCitations,outline)
   const structured=blocks.length>0
   const marks=new Map()
   if(structured)for(const o of outline)if(Number.isInteger(o.index) && !marks.has(o.index))marks.set(o.index,o)

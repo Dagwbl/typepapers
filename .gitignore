@@ -6,3 +6,4 @@ dist/
 addon/content/practice.js
 addon/content/sidebar.js
 addon/content/speech/
+addon/content/local-text.js

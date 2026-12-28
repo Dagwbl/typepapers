@@ -84,3 +84,7 @@ Color themes, added 2026-12-22. src/palettes.mjs uses the colors of Flexoki by S
 Everforest by sainnhe (https://github.com/sainnhe/everforest), Nord by Sven Greb
 (https://www.nordtheme.com) and Rosé Pine (https://rosepinetheme.com), all MIT, licenses/ColorThemes.txt.
 Some text colors are changed for contrast.
+
+Local text import bundles Marked (MIT), parse5 (MIT), and entities (BSD-2-Clause).
+See licenses/Marked.txt, licenses/Parse5.txt, and licenses/Entities.txt. These parsers
+process local strings into inert syntax trees and do not load external resources.

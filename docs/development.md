@@ -8,7 +8,7 @@ npm test        # text processing and learning logic
 npm run build   # compile src/ into addon/content/
 ```
 
-The built files (`practice.js`, `sidebar.js` and `speech/`) are not in Git; GitHub Actions builds them for every release. To package the plugin yourself, run `./build.ps1` in PowerShell 7, or build and then zip the contents of `addon/` into `Type-Papers.xpi`.
+The built files (`practice.js`, `sidebar.js`, `local-text.js` and `speech/`) are not in Git; GitHub Actions builds them for every release. To package the plugin yourself, run `./build.ps1` in PowerShell 7, or build and then zip the contents of `addon/` into `Type-Papers.xpi`.
 
 ## Releases
 

@@ -1,5 +1,5 @@
 let chromeHandle, observer, section, dictionary, pluginVersion = "";
-const backup = {}, sidebarScript = {}, dictation = {}, recorder = {}, epubScript = {};
+const backup = {}, sidebarScript = {}, dictation = {}, recorder = {}, epubScript = {}, localTextScript = {};
 const sessions = new Map();
 const filters = new Map();
 const base = "chrome://typepapers/content/";
@@ -18,6 +18,7 @@ async function startup({id, version, rootURI}) {
   pluginVersion = version;
   Services.scriptloader.loadSubScript(rootURI + "content/backup.js", backup);
   Services.scriptloader.loadSubScript(rootURI + "content/epub.js", epubScript);
+  Services.scriptloader.loadSubScript(rootURI + "content/local-text.js", localTextScript);
   Services.scriptloader.loadSubScript(rootURI + "content/sidebar.js", sidebarScript);
   Services.scriptloader.loadSubScript(rootURI + "content/dictation.js", dictation);
   Services.scriptloader.loadSubScript(rootURI + "content/windows-microphone.js", recorder);
@@ -50,7 +51,30 @@ const readerListeners = [];
 
 // A supported document to practice from a library row or its best attachment.
 const isEPUB = item => !!(item?.isEPUBAttachment?.() || (item?.isAttachment?.() && item.attachmentContentType === "application/epub+zip"));
-const supported = item => !!(item && !item.deleted && (item.isPDFAttachment?.() || isEPUB(item)));
+function localTextFormat(item) {
+  if(!item?.isAttachment?.() || item.deleted || item.isFileAttachment?.()===false || item.attachmentLinkMode===3)return null;
+  const mime=String(item.attachmentContentType||"").toLowerCase().split(";")[0].trim();
+  const name=String(item.attachmentFilename||"");
+  if(["text/markdown","text/x-markdown"].includes(mime))return "markdown";
+  if(["text/html","application/xhtml+xml"].includes(mime))return "html";
+  if(!mime || ["text/plain","application/octet-stream"].includes(mime)){
+    if(/\.(?:md|markdown|mdown)$/i.test(name))return "markdown";
+    if(/\.(?:html?|xhtml)$/i.test(name))return "html";
+    if(mime==="text/plain" || /\.txt$/i.test(name))return "txt";
+  }
+  return null;
+}
+const supported = item => !!(item && !item.deleted && (item.isPDFAttachment?.() || isEPUB(item) || localTextFormat(item)));
+async function openSource(win,item,page,annotation){
+  if(!supported(item))return;
+  if(localTextFormat(item)){
+    const path=await item.getFilePathAsync();
+    if(!path || !await IOUtils.exists(path))throw Error("The local attachment is not downloaded");
+    // Zotero's native attachment opener handles the file type and local snapshot.
+    return win.ZoteroPane.viewAttachment(item.id,null,true);
+  }
+  return Zotero.Reader.open(item.id,annotation?{annotationID:annotation}:!isEPUB(item)&&Number.isInteger(page)?{pageIndex:page}:null);
+}
 async function pdfFor(item) {
   if (!item || item.deleted) return null;
   if (supported(item)) return item;
@@ -75,7 +99,7 @@ async function practiceItems(win, items, showHighlights = false) {
       pdfs.push(pdf);
     }
     if (!pdfs.length) {
-      Zotero.alert(win, "Type Papers", "None of the selected items has a PDF or EPUB to practice.");
+      Zotero.alert(win, "Type Papers", "None of the selected items has a PDF, EPUB, TXT, Markdown or HTML to practice.");
       return;
     }
     if (pdfs.length > 1) {
@@ -94,7 +118,7 @@ function practiceReader(reader, showHighlights = false) {
   const item = Zotero.Items.get(reader.itemID);
   const win = reader._window?.Zotero_Tabs ? reader._window : Zotero.getMainWindow();
   if (supported(item)) practiceItems(win, [item], showHighlights);
-  else Zotero.alert(win, "Type Papers", "Type Papers works with PDF and EPUB attachments.");
+  else Zotero.alert(win, "Type Papers", "Type Papers works with PDF, EPUB, TXT, Markdown and HTML attachments.");
 }
 
 function registerEntryPoints(pluginID) {
@@ -141,7 +165,7 @@ function registerEntryPoints(pluginID) {
 
   const toolbar = event => {
     const {reader, doc, append} = event;
-    if (!["pdf","epub"].includes(reader.type)) return;
+    if (!["pdf","epub","snapshot"].includes(reader.type) || !supported(Zotero.Items.get(reader.itemID))) return;
     const button = doc.createElement("button");
     button.className = "toolbar-button typepapers-toolbar-button";
     button.title = "Practice this paper in Type Papers";
@@ -152,7 +176,7 @@ function registerEntryPoints(pluginID) {
   };
   const viewMenu = event => {
     const {reader, append} = event;
-    if (!["pdf","epub"].includes(reader.type)) return;
+    if (!["pdf","epub","snapshot"].includes(reader.type) || !supported(Zotero.Items.get(reader.itemID))) return;
     append({label: "Practice This Paper", onCommand: () => practiceReader(reader)});
     append({label: "Practice Highlights", onCommand: () => practiceReader(reader, true)});
   };
@@ -231,7 +255,7 @@ async function paintPanel(panel, readNote = false) {
     const pdf = await panelPDF(panel);
     if (stale()) return;
     panel.pdf = pdf;
-    if (!pdf) return view.message(doc, body, "This item has no PDF or EPUB to practice.");
+    if (!pdf) return view.message(doc, body, "This item has no PDF, EPUB, TXT, Markdown or HTML to practice.");
     const settings = savedSettings();
     const journal = await openJournal(pdf.libraryID);
     const library = libraryBridge(win, pdf, journal), storage = practiceStorage(pdf);
@@ -319,6 +343,14 @@ function unregisterSidebar() {
 
 // Keep Zotero objects in bootstrap. The practice tab receives plain text and IDs.
 async function readPaper(pdf) {
+  const localFormat=localTextFormat(pdf);
+  if(localFormat){
+    const path=await pdf.getFilePathAsync();
+    if(!path || !await IOUtils.exists(path))throw Error("The local attachment is not downloaded");
+    const {size}=await IOUtils.stat(path);
+    if(size>20*1024*1024)throw Error("Local text document is too large");
+    return localTextScript.TypePapersLocalText.readLocalText(await IOUtils.readUTF8(path),localFormat);
+  }
   if (isEPUB(pdf)) {
     const path = await pdf.getFilePathAsync();
     if (!path) throw Error("EPUB is not downloaded");
@@ -383,6 +415,7 @@ async function readPaper(pdf) {
 }
 
 async function readHighlights(pdf) {
+  if (localTextFormat(pdf) && localTextFormat(pdf)!=="html") return [];
   await pdf.loadDataType("childItems");
   const ids = pdf.getAnnotations(false,true);
   if (!ids.length) return [];
@@ -407,9 +440,9 @@ async function savePhrase(pdf, data) {
   if (!phrase) throw new Error("Enter a phrase first.");
   const path=library.libraryType==="group" ? "groups/"+Zotero.Groups.getGroupIDFromLibraryID(pdf.libraryID) : "library";
   const params=[];
-  if(!isEPUB(pdf) && Number.isInteger(data.page) && data.page>=0)params.push("page="+(data.page+1));
+  if(!localTextFormat(pdf) && !isEPUB(pdf) && Number.isInteger(data.page) && data.page>=0)params.push("page="+(data.page+1));
   if(data.key && /^[A-Z0-9]{8}$/.test(data.key))params.push("annotation="+data.key);
-  const link="zotero://open-"+(isEPUB(pdf)?"epub":"pdf")+"/"+path+"/items/"+pdf.key+(params.length?"?"+params.join("&"):"");
+  const link=localTextFormat(pdf) ? "zotero://select/"+path+"/items/"+pdf.key : "zotero://open-"+(isEPUB(pdf)?"epub":"pdf")+"/"+path+"/items/"+pdf.key+(params.length?"?"+params.join("&"):"");
   const note=new Zotero.Item("note");
   note.libraryID=pdf.libraryID;
   if(parent)note.parentID=parent.id;
@@ -505,7 +538,7 @@ async function studyNotes(win,libraryID){
   for(const note of notes){
     if(note.deleted || note.parentItem?.deleted)continue;
     const html=note.getNote();
-    if(!/zotero:\/\/open-(?:pdf|epub)\//.test(html))continue;
+    if(!/zotero:\/\/(?:open-(?:pdf|epub)|select)\//.test(html))continue;
     // Template contents stay inert, including images embedded by the note editor.
     const template=win.document.implementation.createHTMLDocument("").createElement("template");
     template.innerHTML=html;
@@ -664,7 +697,7 @@ function libraryBridge(win,pdf,journal){
       }
       return groups;
     },
-    source:(key,page,annotation)=>{const item=find(key);if(item)return Zotero.Reader.open(item.id,annotation?{annotationID:annotation}:!isEPUB(item)&&Number.isInteger(page)?{pageIndex:page}:null)},
+    source:(key,page,annotation)=>{const item=find(key);if(item)return openSource(win,item,page,annotation)},
     // Word notebook: every highlight of one color across this library (grey by default), or in one PDF.
     markedWords:async(color,pdfID)=>{
       const types=[Zotero.Annotations.ANNOTATION_TYPE_HIGHLIGHT??1,Zotero.Annotations.ANNOTATION_TYPE_UNDERLINE??5];
@@ -764,7 +797,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         storage:practiceStorage(pdf),progress:progressNote(win,pdf),library:libraryBridge(win,pdf,await openJournal(pdf.libraryID)),
         copy:text=>Components.classes["@mozilla.org/widget/clipboardhelper;1"]
           .getService(Components.interfaces.nsIClipboardHelper).copyString(text),
-        openPDF:(page,key)=>Zotero.Reader.open(pdf.id,key?{annotationID:key}:!isEPUB(pdf)&&Number.isInteger(page)?{pageIndex:page}:null),
+        openPDF:(page,key)=>openSource(win,pdf,page,key),
         notes:()=>studyNotes(win,pdf.libraryID),
         savePhrase:data=>savePhrase(pdf,data),
         writable:Zotero.Libraries.get(pdf.libraryID).editable,
@@ -784,7 +817,7 @@ function openPractice(win, pdf, showHighlights=false, sectionName, panel) {
         index => Zotero.Prefs.set(key, index), blocks, outline);
     } catch (err) {
       Zotero.logError(err);
-      if (frame.isConnected) ui.showError("Could not read the PDF or EPUB. Download it locally and check that it opens without a password or DRM.");
+      if (frame.isConnected) ui.showError("Could not read the document. Check that it is downloaded locally, readable and not protected by DRM.");
     } finally {
       session.ready=true;
       if(session.sectionName && frame.isConnected)ui.pickSection(session.sectionName);

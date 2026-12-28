@@ -6,7 +6,7 @@
 
 **Learn academic writing by typing out the papers you already read.**
 
-A free plugin for Zotero 10 and 11 that turns text PDFs and DRM-free EPUBs into sentence-by-sentence typing practice.
+A free plugin for Zotero 10 and 11 that turns text PDFs, DRM-free EPUBs, TXT, Markdown, and saved HTML/webpage snapshots into sentence-by-sentence typing practice.
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -67,7 +67,7 @@ Select or open a paper, click the **T** icon in Zotero's right sidebar, and pres
 
 <img src="docs/images/start-in-zotero.webp" width="860" alt="In Zotero, a click on Start in the Type Papers section of the right sidebar opens the paper for practice, and the first words are typed">
 
-You can also click the keyboard button in the PDF or EPUB reader's toolbar, or right-click a paper in your library and choose **Type Papers**.
+You can also click the keyboard button in the PDF, EPUB or saved webpage reader's toolbar, or right-click a supported attachment or its parent in your library and choose **Type Papers**.
 
 Type the highlighted sentence. A wrong letter stays in red and you keep going, or press Backspace to fix it. Your place is saved, so you can stop at any time.
 
@@ -77,7 +77,7 @@ Your papers, words and history stay on your computer. Type Papers goes online on
 
 ## Good to know
 
-- Scanned PDFs need OCR first; EPUBs must contain readable text and be DRM-free.
+- Scanned PDFs need OCR first; EPUBs must contain readable text and be DRM-free. TXT and Markdown should be UTF-8. HTML practice reads the local snapshot text, without loading scripts, images, styles or external resources. A bare webpage URL is not supported.
 - Complex layouts, tables and equations can confuse the text extraction. Press **Alt + E** to correct a passage.
 - Tested in Zotero 10 on Windows and Linux, and in Zotero 11 on Linux.
 

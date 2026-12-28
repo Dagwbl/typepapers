@@ -6,7 +6,7 @@
 
 **把正在读的英文论文打一遍，边打边学学术写作。**
 
-一款免费的 Zotero 插件，支持 Zotero 10 和 11，能把文本 PDF 和无 DRM 的 EPUB 变成逐句打字练习。
+一款免费的 Zotero 插件，支持 Zotero 10 和 11，能把文本 PDF、无 DRM 的 EPUB、TXT、Markdown 和本地 HTML/网页快照变成逐句打字练习。
 
 [English](README.md) · **简体中文**
 
@@ -67,7 +67,7 @@
 
 <img src="docs/images/start-in-zotero.webp" width="860" alt="在 Zotero 右侧边栏的 Type Papers 中点击 Start，论文随即打开，开始打前几个单词">
 
-你也可以点击 PDF 或 EPUB 阅读器工具栏上的键盘按钮，或者在文库中右键点击论文，选择 **Type Papers**。
+你也可以点击 PDF、EPUB 或网页快照阅读器工具栏上的键盘按钮，或者在文库中右键点击受支持的附件或其父条目，选择 **Type Papers**。
 
 照着高亮的句子打字就行。打错的字母会留红，你可以接着往下打，也可以按退格键改正。进度会自动保存，随时可以停下来。
 
@@ -77,7 +77,7 @@
 
 ## 使用须知
 
-- 扫描版 PDF 需要先做 OCR 文字识别；EPUB 需要包含可读取的文字且不受 DRM 保护。
+- 扫描版 PDF 需要先做 OCR 文字识别；EPUB 需要包含可读取的文字且不受 DRM 保护。TXT 和 Markdown 应使用 UTF-8；HTML 练习仅解析本地快照，不加载脚本、图片、样式或网络资源。不支持直接输入网页链接。
 - 复杂的版面、表格和公式可能会影响文字提取。按 **Alt + E** 可以修改提取出的文字。
 - 已在 Windows 和 Linux 上的 Zotero 10，以及 Linux 上的 Zotero 11 中测试。
 
