@@ -30,6 +30,19 @@ export function del(input, ranges=[]) {
   return input.slice(0,Math.max(0,(range?range[0]:input.length)-1))
 }
 
+// Skip the rest of the displayed word, including attached punctuation, and its following space.
+export function skipWord(sentence, input, ranges=[]) {
+  const remaining=sentence.slice(input.length)
+  let offset=input.length+remaining.match(/^\S*/)[0].length
+  while(offset<sentence.length){
+    const next=advance(ranges,offset)
+    if(next!==offset)offset=next
+    else if(/\s/.test(sentence[offset]))offset++
+    else break
+  }
+  return sentence.slice(0,offset)
+}
+
 // Split a piece of a sentence that starts at offset start, putting the wrong keys (offset -> key typed)
 // where they were typed, so a finished sentence still shows them.
 export function withMisses(text, start, misses) {

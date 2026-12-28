@@ -31,7 +31,7 @@ import HideButton from './HideButton.vue'
 import {cover,setCover,toggleCover,hiddenPart,isLong,giveUpWord,corrected} from './hiding.mjs'
 import TranslationNote from './TranslationNote.vue'
 import {getShortcutKey} from './shortcuts.mjs'
-import {onTyping, del, passWrong, withMisses, filledBefore} from './typing.mjs'
+import {onTyping, del, passWrong, withMisses, filledBefore, skipWord} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation,stopDictation} from './ear.js'
@@ -59,9 +59,9 @@ const {ignoreCase,mask,veil}=toRefs(options)
 const covered=computed(()=>cover(options))
 const pageLayout=computed(()=>readingLayout(options))
 const readingPanel=ref(false)
-const {playSentenceAudio,playPassage,stop,speaking,systemSpoke,audioError,voices,naturalStatus}=usePlaySentenceAudio(options)
+const {playSentenceAudio,playPassage,stop,speaking,systemSpoke,audioError,voices,naturalStatus,preparingSentence}=usePlaySentenceAudio(options)
 // The invitation shows its own download progress, so the footer stays quiet meanwhile.
-const invite=ref(), voiceStatus=computed(()=>invite.value?.loading?'':naturalStatus.value)
+const invite=ref(), voiceStatus=computed(()=>invite.value?.loading?'':naturalStatus.value||(preparingSentence.value?'Preparing audio…':''))
 const reader=useReadAloud({sentences:()=>sentences.value,play:e=>playPassage({...e,pause:i=>pauseBefore(sourceRows.value,i)}),stop})
 const {cursor:readingAt,active:reading,running:readingOn,waiting:readingWaits,spoken}=reader
 const {dark,toggleTheme}=useTheme(options)
@@ -405,8 +405,8 @@ const outlineView=computed(()=>{
 function toggleChapter(h){folds.value={...folds.value,[h.key]:!h.open}}
 function jumpOutline(h){
   if(h.first==null)return
-  if(info.value?.kind!=='paper')practiceRows(allRows.value,'Paper',{kind:'paper'})
-  go(Math.min(h.first,sentences.value.length-1))
+  if(info.value?.kind!=='paper')practiceRows(allRows.value,'Paper',{kind:'paper'},undefined,undefined,{playAudio:false})
+  go(Math.min(h.first,sentences.value.length-1),true,false,{waitForNatural:true})
 }
 function rememberDone(text){
   const id=fingerprint(text)
@@ -630,7 +630,7 @@ watch([index,sentences,()=>options.voice,()=>options.articleSoundSpeed,()=>optio
   if(options.articleSound&&!reading.value)prepare([target.value,...nextSentences()].map(t=>t&&speakable(t)),options.voice,options.articleSoundSpeed,true)
 })
 window.addEventListener('pagehide',()=>{savePracticeData();syncNote()})
-function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
+function practiceRows(items,label,descriptor={kind:'custom'},point,seed,{playAudio=true}={}){
   if(!items.length)return
   if(!starting)savePracticeData()
   starting=true
@@ -665,7 +665,7 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed){
   }
   refreshLive()
   const resumeAt=run.value.finished.length&&!restored?sentences.value.findIndex((_,n)=>!run.value.finished.includes(n)):-1
-  go(restored?.index??(resumeAt>=0?resumeAt:full?Math.min(paperPosition,items.length-1):0),false)
+  go(restored?.index??(resumeAt>=0?resumeAt:full?Math.min(paperPosition,items.length-1):0),false,false,{playAudio})
   if(restored){
     run.value.partial=!!restored.run?.partial
     if(!restored.run&&restored.recorded&&restored.input===target.value)mark(run.value,index.value,true)
@@ -751,10 +751,10 @@ function focus(){
 }
 // Sentences to have ready while this one is typed: about half a minute of speech, at least two.
 function nextSentences(){return upcoming(i=>sentences.value[i],index.value+1,options.articleSoundSpeed)}
-function play(handle=true){
+function play(handle=true,waitForNatural=false){
   announced=true
   if(hearing)played(hearing,typed.value.length)
-  playSentenceAudio({sentence:target.value,handle,next:nextSentences()})
+  playSentenceAudio({sentence:target.value,handle,next:nextSentences(),waitForNatural})
 }
 function replay(){saying.value&&hearsFirst.value?hearFirst():play();focus()}
 function stopAudio(){reader.end();stop();announced=false;last=0}
@@ -800,7 +800,7 @@ function positionSentence(smooth=false){
   const offset=Math.max(18,(area.height-rect.height)*.43)
   main.scrollBy({top:rect.top-area.top-offset,behavior:smooth?'smooth':'instant'})
 }
-function go(i,persist=true,automatic=false){
+function go(i,persist=true,automatic=false,{playAudio=true,waitForNatural=false}={}){
   counted.clear()
   spokenFrom.value=carry??tokens(transcript.value).length
   carry=null
@@ -827,8 +827,10 @@ function go(i,persist=true,automatic=false){
   if(!automatic) last=0
   if(persist) save(i)
   // While you speak, a voice reading the sentence would talk over you, unless you want to hear it first.
-  if(saying.value){if(hearsFirst.value)hearFirst()}
-  else if(mask.value || started || persist || options.autoPlayFirstSentence) { started=true; play(mask.value) }
+  if(playAudio){
+    if(saying.value){if(hearsFirst.value)hearFirst(waitForNatural)}
+    else if(mask.value || started || persist || options.autoPlayFirstSentence) { started=true; play(mask.value,waitForNatural) }
+  }
   nextTick(()=>{
     focus()
     const prior=document.querySelector('.prior')
@@ -884,6 +886,14 @@ function closeKey(){
   }else if(options.autoAdvance)nextSentence(true)
   else save(final.value?0:index.value+1)
   return true
+}
+function skipTypingWord(){
+  layout.value.hide()
+  closeWordLookup()
+  revealed.value=false
+  mistake.value=''
+  typed.value=skipWord(target.value,typed.value,ranges.value)
+  if(!closeKey())nextTick(followCaret)
 }
 function type(e){
   if(e.isComposing) return
@@ -983,7 +993,7 @@ let cued=false
 const LATE=2500
 let echoUntil=0
 // Reads the sentence aloud, and then waits for you to say it.
-function hearFirst(){
+function hearFirst(waitForNatural=false){
   // Dictation on Windows may still rewrite the field, so there it stays.
   if(own.value||macListens())clearField()
   else spokenFrom.value=tokens(transcript.value).length
@@ -991,7 +1001,7 @@ function hearFirst(){
   saidIt.value=false
   judged=false
   cued=true
-  play()
+  play(true,waitForNatural)
 }
 function clearField(){
   transcript.value=before=''
@@ -1312,6 +1322,11 @@ function key(e){
   if(e.key==='Backspace' && e.target===input.value){e.preventDefault();backspace();return}
 
   if(e.metaKey || e.ctrlKey || e.altKey) return
+  if(e.key==='Tab' && !e.shiftKey && e.target===input.value && !saying.value && !covered.value && !reading.value && !done.value){
+    e.preventDefault()
+    if(!e.repeat)skipTypingWord()
+    return
+  }
   if(reading.value && !e.target.closest?.('button,select,[contenteditable]') && (e.target===input.value || !e.target.matches?.('input,textarea'))){
     const act={' ':reader.toggle,ArrowLeft:()=>reader.skip(-1),ArrowRight:()=>reader.skip(1)}[e.key]
     if(act){e.preventDefault();if(!e.repeat)act();return}
@@ -1524,6 +1539,7 @@ function apply(){
 <TranslationNote v-if="note.open" :note="note" :language="options.language" @allow="allow();focus()" @retry="retryNote();focus()"/>
 <dialog ref="help" class="settings" @close="focus">
   <h2>Keyboard shortcuts<button title="Close" @click="help.close()"><X/></button></h2>
+  <div class="shortcut"><span>Skip the current word in Type mode</span><kbd>Tab</kbd></div>
   <div v-for="[binding,label] in shortcuts" :key="binding" class="shortcut"><span>{{label}}</span><kbd>{{binding}}</kbd></div>
   <p>Click a word for offline definitions. In dictation, hover to reveal one word or use Alt + H.</p>
 </dialog>

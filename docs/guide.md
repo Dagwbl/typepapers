@@ -219,6 +219,7 @@ This uses the MyMemory service, so Type Papers asks you once before it sends any
 | Alt + F | Focus mode |
 | Ctrl + Space | Replay sentence |
 | Alt + L | Read aloud from here |
+| Tab, in Type mode | Skip the current word, its attached punctuation, and the following space |
 | Alt + D | Hide or show the text |
 | Space, in hidden text | Show a word you forgot and go on |
 | Alt + Enter | Speak instead of typing |

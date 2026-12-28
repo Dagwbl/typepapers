@@ -10,7 +10,7 @@ const SLOW='The natural voice needs more time on this computer, so the system vo
 export function usePlaySentenceAudio(settings) {
   const synth = window.speechSynthesis
   const voices = shallowRef([])
-  const speaking = ref(false), audioError = ref('')
+  const speaking = ref(false), audioError = ref(''), preparingSentence = ref(false)
   const systemSpoke = ref(false)  // Whether the latest reading used a system voice, not a recording.
   let limit = PATIENCE  // Shorter once the natural voice was too slow, until it is on time again.
   let active, pending, timeout, patrol, stopClip, passage, generation=0
@@ -26,6 +26,7 @@ export function usePlaySentenceAudio(settings) {
     const old = active
     active = null
     speaking.value = false
+    preparingSentence.value = false
     stopClip?.()
     stopClip = null
     if (old) synth.cancel()
@@ -75,15 +76,19 @@ export function usePlaySentenceAudio(settings) {
     }
     function speakNatural(pass){
       if(id!==generation)return
+      const allowSystem = !event.waitForNatural && voices.value.length > 0
       // While the voice downloads, or when it cannot keep up, the system voice reads.
-      if(naturalDownloading.value && voices.value.length) return speak(pass)
-      const pieces = synthesize(event.sentence, settings.voice, speed())
-      // A single word leaves the sentences prepared so far alone.
-      if(event.next) prepare(event.next, settings.voice, speed())
-      let given=false
+      if(naturalDownloading.value && allowSystem) return speak(pass)
+      preparingSentence.value=!!event.waitForNatural
+      let pieces, given=false
+      try {
+        pieces = synthesize(event.sentence, settings.voice, speed())
+        // A single word leaves the sentences prepared so far alone.
+        if(event.next) prepare(event.next, settings.voice, speed())
+      } catch (err) { return unavailable(err) }
       const check=patience(limit)
       clearInterval(patrol)
-      if(voices.value.length) patrol=setInterval(()=>{
+      if(allowSystem) patrol=setInterval(()=>{
         const why=check(.2,{waiting:true,downloading:naturalDownloading.value,ready:naturalReady.value})
         if(!why)return
         clearInterval(patrol)
@@ -95,21 +100,22 @@ export function usePlaySentenceAudio(settings) {
         pieces[k].then(clip=>{
           if(id!==generation||given)return
           clearInterval(patrol)
-          if(!k)limit=PATIENCE
+          if(!k){limit=PATIENCE;preparingSentence.value=false}
           stopClip = playClip(clip, volume(), ()=>{
             if(id!==generation)return
             stopClip=null
             if(k+1<pieces.length) timeout=setTimeout(play,PAUSES.clause*1000,k+1)
             else finish(pass, speakNatural)
           })
-        }, err=>{
-          if(id!==generation||given)return
-          clearInterval(patrol)
-          naturalStatus.value=''
-          if(!voices.value.length) return fail('Natural voice unavailable. Check your connection for the first download. '+err.message)
-          speak(pass)
-          audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
-        })
+        }, unavailable)
+      }
+      function unavailable(err){
+        if(id!==generation||given)return
+        clearInterval(patrol)
+        naturalStatus.value=''
+        if(event.waitForNatural || !voices.value.length) return fail('Natural voice unavailable. Check your connection for the first download. '+err.message)
+        speak(pass)
+        audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
       }
       play(0)
     }
@@ -266,7 +272,7 @@ export function usePlaySentenceAudio(settings) {
   watch(naturalDownloading,busy=>{
     if(busy||!isNatural(settings.voice))return
     if(naturalReady.value)passage?.handover()
-    else audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
+    else if(systemSpoke.value) audioError.value='Natural voice unavailable, so the system voice is reading. Check your connection for the first download.'
   })
   watch(()=>settings.articleSoundVolume,()=>passage?.volume())
   synth?.addEventListener('voiceschanged',refresh)
@@ -275,25 +281,34 @@ export function usePlaySentenceAudio(settings) {
     stop()
     synth?.removeEventListener('voiceschanged',refresh)
   },{once:true})
-  return {playSentenceAudio,playPassage,stop,speaking,systemSpoke,audioError,voices,naturalStatus}
+  return {playSentenceAudio,playPassage,stop,speaking,systemSpoke,audioError,voices,naturalStatus,preparingSentence}
 }
 
 // Adapted TypeWords usePlayKeyboardAudio/usePlayBeep settings. Synthesize locally.
 export function useKeySounds(settings){
   let audio
-  window.addEventListener('pagehide',()=>audio?.close(),{once:true})
+  window.addEventListener('pagehide',()=>{
+    const previous=audio
+    audio=null
+    previous?.close().catch(()=>{})
+  })
   return wrong=>{
     if(wrong?!settings.effectSound:!settings.keyboardSound)return
+    const peak=.002*settings.effectVolume
+    if(!(peak>0))return
     try{
       audio??=new AudioContext()
-      if(audio.state==='suspended')audio.resume()
+      if(audio.state==='suspended')audio.resume().catch(()=>{})
       const t=audio.currentTime, osc=audio.createOscillator(), gain=audio.createGain()
       osc.type=wrong?'sine':'triangle'
       osc.frequency.value=wrong?215:980
       const duration=wrong ? .105 : .023
-      gain.gain.value=.001*settings.effectVolume
-      gain.gain.exponentialRampToValueAtTime(.00001,t+duration)
-      osc.connect(gain).connect(audio.destination)
+      gain.gain.setValueAtTime(0,t)
+      gain.gain.linearRampToValueAtTime(peak,t+.002)
+      gain.gain.setValueAtTime(peak,t+duration/3)
+      gain.gain.exponentialRampToValueAtTime(peak*.01,t+duration)
+      osc.connect(gain)
+      gain.connect(audio.destination)
       osc.start(t)
       osc.stop(t+duration)
     }catch{/* Audio output may be unavailable. Typing still works. */}

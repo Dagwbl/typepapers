@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {onTyping,del} from '../src/typing.mjs'
+import {onTyping,del,skipWord} from '../src/typing.mjs'
 import {SYMBOLS,spans,skipEntries,skipPreview} from '../src/academic.mjs'
 import {READY_RULES} from '../src/settings.mjs'
 
@@ -29,6 +29,19 @@ test('space can be supplied automatically as in TypeWords',()=>{
 test('strict mode requires the end punctuation',()=>{
   assert.equal(enter('End.', 'End').input,'End')
   assert.equal(enter('End.', 'End',{stops:true}).input,'End.')
+})
+
+test('skipping a word consumes attached punctuation and leaves the next word to type',()=>{
+  const text = 'Use “well-known,” terms.'
+  assert.equal(skipWord(text,'Use “well'),'Use “well-known,” ')
+  assert.equal(skipWord(text,'Use'),'Use ')
+  assert.equal(skipWord(text,'Use “well-known,” '),text)
+})
+
+test('skipping a word steps past text already set to auto-fill',()=>{
+  const text = 'Use (Fig. 3) terms.'
+  const ranges = spans(text,{references:true,brackets:true})
+  assert.equal(skipWord(text,'Us',ranges),'Use (Fig. 3) ')
 })
 
 test('passWrong moves past the expected character, as a right key would', async () => {
