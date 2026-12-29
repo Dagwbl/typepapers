@@ -70,9 +70,9 @@ export function hueOf(color){
   if(!d)return 0
   return Math.round(60*(max===r?(g-b)/d+6:max===g?(b-r)/d+2:(r-g)/d+4))%360
 }
-// Use the notebook's Zotero colors in a fixed order across themes.
+// Match the order of Zotero.Annotations.COLORS in the reader toolbar.
 const annotationColors=new Map(HIGHLIGHT_COLORS.map(([hex,name])=>[name,hex]))
-const speakerColors=['Blue','Magenta','Green','Orange','Purple','Yellow','Red','Grey'].map(name=>annotationColors.get(name))
+const speakerColors=['Yellow','Red','Green','Blue','Purple','Magenta','Orange','Grey'].map(name=>annotationColors.get(name))
 export const SPEAKER_COUNT=speakerColors.length
 export function speakerPalette(colors,dark){
   const alpha=dark ? .18 : .14

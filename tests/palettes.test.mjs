@@ -58,7 +58,7 @@ test('the hue slider and color codes agree',()=>{
 test('eight Zotero annotation colors keep their order, opacity and contrast across themes',async()=>{
   const {speakerPalette,SPEAKER_COUNT}=await import('../src/palettes.mjs')
   assert.equal(SPEAKER_COUNT,8)
-  const rgb=['46 168 229','229 110 238','95 178 54','241 152 55','162 138 229','255 212 0','255 102 102','170 170 170']
+  const rgb=['255 212 0','255 102 102','95 178 54','46 168 229','162 138 229','229 110 238','241 152 55','170 170 170']
   for(const p of PALETTES)for(const dark of [false,true])for(const accent of ['','#888888','#ff00ff']){
     const c=withMainColor(dark?p.dark:p.light,accent,dark)
     const {labels,ink,backgrounds}=speakerPalette(c,dark)
