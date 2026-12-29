@@ -119,7 +119,7 @@ with sync_playwright() as p:
     for mode in ("type", "dictation", "memory"):
         page.reload()
         page.wait_for_function("typeof window.startPractice === 'function'")
-        configure(mask=mode=="dictation", veil=mode=="memory", skipSpace=True)
+        configure(mask=mode=="dictation", veil=mode=="memory", skipSpace=True, stopOnError=True)
         page.evaluate("async text=>window.startPractice(text,0,()=>{})", SOURCE)
         page.locator("#input").focus()
         page.keyboard.type("A")
@@ -139,9 +139,140 @@ with sync_playwright() as p:
         page.keyboard.type("A  ")
         assert current_start()==2
         if mode!="type":
-            configure(mask=mode=="dictation", veil=mode=="memory", spaceSkipsWord=True)
+            configure(mask=mode=="dictation", veil=mode=="memory", spaceSkipsWord=True, stopOnError=True)
             page.keyboard.press("Space")
             assert current_start()==9
     assert not errors,errors
     print("Word navigation and optional Space skipping work across typing modes")
+
+    for mode in ("type", "dictation", "memory"):
+        page.reload()
+        page.wait_for_function("typeof window.startPractice === 'function'")
+        configure(mask=mode=="dictation", veil=mode=="memory", skipSpace=True,
+                  stopOnError=False, spaceSkipsWord=False, hyphens=False)
+        page.evaluate("async text=>window.startPractice(text,0,()=>{})",
+                      "And this is Chang-woo.\n\nThe next sentence is short.")
+        page.locator("#input").focus()
+        page.keyboard.type("And this is Chang")
+        page.keyboard.press("Space")
+        miss = page.locator("#target .input-missed")
+        assert miss.all_text_contents() == ["\u00a0"], mode
+        assert miss.evaluate("e=>getComputedStyle(e).backgroundColor") != "rgba(0, 0, 0, 0)"
+        assert miss.evaluate("e=>getComputedStyle(e).boxShadow") == "none"
+        screenshot(f"wrong-space-{mode}.png")
+        page.keyboard.type("x")
+        assert miss.all_text_contents() == ["\u00a0", "x"], mode
+        page.keyboard.type("oo.")
+        page.wait_for_function("document.querySelector('.line.sentence')?.dataset.id==='1'")
+        assert page.locator(".context[data-id='0'] .input-missed").all_text_contents() == ["-", "w"], mode
+    print("An incorrect Space is highlighted while typing and becomes a highlighted hyphen after advancing")
+
+    page.reload()
+    page.wait_for_function("typeof window.startPractice === 'function'")
+    configure(mask=False, veil=False, stopOnError=True, skipSpace=False)
+    page.evaluate("async text=>window.startPractice(text,0,()=>{})", SOURCE)
+    page.locator("#input").focus()
+    page.keyboard.type("Ax")
+    wrong = page.locator("#target .input-wrong")
+    assert wrong.all_text_contents() == ["x"]
+    page.keyboard.press("Space")
+    assert wrong.count() == 0
+    page.keyboard.type("x")
+    assert wrong.all_text_contents() == ["x"]
+    assert wrong.evaluate("e=>getComputedStyle(e).backgroundColor") != "rgba(0, 0, 0, 0)"
+    page.keyboard.type("b")
+    assert wrong.count() == 0
+    assert not errors,errors
+    print("Stopping at a wrong key highlights what was typed until corrected")
+
+    page.add_init_script("""(() => {
+      Object.defineProperty(navigator,'platform',{get:()=> 'MacIntel'});
+      Object.defineProperty(window,'speechSynthesis',{value:{
+        getVoices:()=>[{voiceURI:'test',lang:'en-US',localService:true}], addEventListener(){},
+        speak(utterance){window.promptAudio=utterance}, cancel(){}
+      }});
+      window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+    })()""")
+    page.reload()
+    page.wait_for_function("typeof window.startPractice === 'function'")
+    configure(mask=True, veil=False, repeatAfter=True, listenWith="system", voice="test")
+    page.evaluate("""() => window.connectPaper({
+      dictate:()=>{window.dictationStopRequested=false; window.dictationActive=true; return true},
+      dictating:()=>!!window.dictationActive,
+      stopDictation:()=>window.dictationStopRequested=true
+    })""")
+    page.evaluate("async text=>window.startPractice(text,0,()=>{})", SOURCE)
+    page.keyboard.press("Alt+Enter")
+    page.wait_for_function("window.promptAudio?.text === 'A bright bird sits on the fence.'")
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    voice = page.locator("#speak-input")
+    voice.evaluate("""e=>e.addEventListener('blur',()=>{
+      if(window.dictationStopRequested) window.dictationActive=false
+    })""")
+    page.evaluate("window.firstPrompt=window.promptAudio")
+    page.locator("#play").click()
+    page.wait_for_function("window.promptAudio !== window.firstPrompt")
+    assert not page.evaluate("window.dictationActive")
+    assert not voice.evaluate("e=>e===document.activeElement")
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    voice.fill("A bright bird sits on the fence.")
+    page.wait_for_function("window.promptAudio?.text === 'The weather is lovely today.'", timeout=5000)
+    assert not page.evaluate("window.dictationActive")
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    voice.fill("The weather is lovely")
+    page.wait_for_function("window.promptAudio?.text === 'We will walk through the quiet garden.'", timeout=5000)
+    assert page.locator("#repeat-missed").count() == 1
+    assert not page.evaluate("window.dictationActive")
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    assert not errors,errors
+    print("Repeat releases the dictation field for replay and the next prompt, then resumes listening")
+
+    page.keyboard.press("Alt+Enter")
+    page.evaluate("async text=>window.startPractice(text,0,()=>{})", "Yes.\n\nThey are ready.\n\nHere comes the next sentence.")
+    page.keyboard.press("Alt+Enter")
+    page.wait_for_function("window.promptAudio?.text === 'Yes.'")
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    voice.evaluate("""e=>e.addEventListener('blur',()=>{
+      if(window.dictationStopRequested) window.dictationActive=false
+    })""")
+    page.clock.install()
+    noise = "red blue green purple orange"
+    voice.fill(noise)
+    page.clock.run_for(2000)
+    assert page.evaluate("window.promptAudio.text") == "Yes."
+    voice.fill(noise + " silver")
+    page.clock.run_for(1000)
+    assert page.evaluate("window.promptAudio.text") == "Yes."
+    page.clock.run_for(1000)
+    page.wait_for_function("window.promptAudio?.text === 'They are ready.'", timeout=3000)
+    review = page.locator("#repeat-missed")
+    assert "1 not caught" in review.get_attribute("title")
+    assert "typed" not in page.locator(".context[data-id='0']").get_attribute("class").split()
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    voice.fill(noise + " silver copper violet")
+    page.clock.run_for(2000)
+    assert page.evaluate("window.promptAudio.text") == "They are ready."
+    voice.fill(noise + " silver copper violet black")
+    page.clock.run_for(500)
+    voice.fill(noise + " silver copper violet black. They are ready.")
+    page.clock.run_for(1500)
+    page.wait_for_function("window.promptAudio?.text === 'Here comes the next sentence.'", timeout=3000)
+    assert "1 not caught" in review.get_attribute("title")
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    review.click()
+    page.wait_for_function("window.promptAudio?.text === 'Yes.'", timeout=3000)
+    page.evaluate("window.promptAudio.onend()")
+    page.wait_for_function("window.dictationActive")
+    voice.fill("Yes.")
+    page.clock.run_for(1500)
+    assert review.count() == 0
+    assert not errors,errors
+    print("Repeat skips an overlong unmatched attempt after a pause, accepts late matches, and offers review")
     browser.close()

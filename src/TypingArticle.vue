@@ -29,13 +29,14 @@ import {useTranslation} from './translation'
 import TranslationText from './TranslationText.vue'
 import TranslateButton from './TranslateButton.vue'
 import HideButton from './HideButton.vue'
-import {cover,setCover,toggleCover,hiddenPart,isLong,giveUpWord,corrected} from './hiding.mjs'
+import {cover,setCover,toggleCover,hiddenPart,isLong,giveUpWord} from './hiding.mjs'
 import TranslationNote from './TranslationNote.vue'
 import {getShortcutKey,commands} from './shortcuts.mjs'
 import {provideShortcuts} from './useShortcuts.js'
 import {onTyping, del, passWrong, filledBy, contextWordParts, filledBefore, skipWord, previousWord} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
+import {waitForDictation} from './repeat.mjs'
 import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation,stopDictation} from './ear.js'
 import ListenOptions from './ListenOptions.vue'
 import {speakPrompt} from './speak-prompt.mjs'
@@ -297,14 +298,18 @@ function contextWords(id){return displayWords(sentences.value[id]||'',contextWor
 // The next two sentences are listened for as well, unless each sentence is heard first or said again.
 const spokenList=text=>{const filled=spans(text,options);return shownWords(text).map(w=>({...w,auto:!!w.raised||filledBy(filled,w)}))}
 const caught=ref({})  // how often each word of this sentence was heard; twice is enough
+const heardTokens=computed(()=>tokens(transcript.value).slice(spokenFrom.value))
 const followed=computed(()=>follow(
-  sentences.value.slice(index.value,index.value+(hearsFirst.value||repeating.value?1:3)).map((text,n)=>n?spokenList(text):spokenList(text).map((w,i)=>({...w,got:caught.value[i]>1}))),tokens(transcript.value).slice(spokenFrom.value)))
+  sentences.value.slice(index.value,index.value+(hearsFirst.value||repeating.value?1:3)).map((text,n)=>n?spokenList(text):spokenList(text).map((w,i)=>({...w,got:caught.value[i]>1}))),heardTokens.value))
 const heard=computed(()=>saidIt.value?listenTo(spokenList(target.value),tokens(target.value)):followed.value.current)
 // Repeat: the plugin reads a sentence, then you say it. Dictation behind the eye button does so too.
 const hearsFirst=computed(()=>options.repeatAfter||mask.value)
 // The sound wave button: read each sentence aloud first. In Speak that is Repeat, which has its own setting.
 const readsFirst=computed(()=>saying.value?'repeatAfter':'articleSound')
-const unsaid=computed(()=>Object.values(run.value.unsaid||{}))
+const notCaught=computed(()=>run.value.notCaught||[])
+const reviewIds=computed(()=>[...new Set([...Object.keys(run.value.unsaid||{}).map(Number),...notCaught.value])].sort((a,b)=>a-b))
+const reviewSummary=computed(()=>`${reviewIds.value.length} to review${notCaught.value.length?' · '+notCaught.value.length+' not caught':''}`)
+const repeatWordLimit=computed(()=>Math.max(6,3*tokens(speakable(target.value,options)).length))
 const words=computed(()=>saying.value&&!reading.value?spokenWords():shownWords(target.value).map(({start,end,word,nextSpace,raised})=>{
   return {start,word,input:typed.value.slice(start,end),type:'word',nextSpace,raised,
     current:!raised && typed.value.length>=start && typed.value.length<=end,space:typed.value.length===end,
@@ -762,7 +767,7 @@ function openPanel(name){
   notebook.value?.open(name==='review'?'review':'paper')
 }
 function study(page){studio.value.open(page)}
-// The attempt remembers the wrong keys of every sentence, so they stay in red after moving on or reopening the paper.
+// The attempt keeps each mistake highlighted after moving on or reopening the paper.
 function keepMisses(){
   const all=run.value.misses||={}  // attempts saved by older versions have none
   if(Object.keys(misses.value).length)all[index.value]=misses.value
@@ -785,18 +790,19 @@ function recordCompletion(){
 }
 defineExpose({pickSection,suspendPractice,configure,stopAudio,setTitle,showError,startPractice,connectPaper,chooseSource,openPanel})
 function focus(){
+  if(saying.value&&macListens()&&(pendingPrompt||cued&&speaking.value))return
   if(!document.querySelector('dialog[open]')) (saying.value&&voice.value||input.value)?.focus({preventScroll:true})
 }
 // Sentences to have ready while this one is typed: about half a minute of speech, at least two.
 function nextSentences(){return upcoming(i=>sentences.value[i],index.value+1,options.articleSoundSpeed)}
-function play(handle=true,waitForNatural=false){
+function play(handle=true,waitForNatural=false,freshOutput=false){
   announced=true
   if(hearing)played(hearing,typed.value.length)
-  playSentenceAudio({sentence:target.value,handle,next:nextSentences(),waitForNatural,
+  playSentenceAudio({sentence:target.value,handle,next:nextSentences(),waitForNatural,freshOutput,
     failed:()=>{if(saying.value)flash(audioError.value||'Playback failed. Try another voice.')}})
 }
 function replay(){saying.value&&hearsFirst.value?hearFirst():play();focus()}
-function stopAudio(){reader.end();stop();announced=false;last=0}
+function stopAudio(){pendingPrompt=null;reader.end();stop();announced=false;last=0}
 // Typewriter mode: the line being typed stays at one height and the paper moves under it.
 const HOLD=.42
 let glide=0,glideTo=null
@@ -919,7 +925,6 @@ function endedWith(letter){
 }
 // Keeps the mistakes after a key, and ends the sentence at its last letter. Returns whether it ended.
 function closeKey(){
-  if(covered.value)misses.value=corrected(target.value,misses.value,typed.value.length)
   keepMisses()
   if(!done.value)return false
   refreshLive()
@@ -978,12 +983,13 @@ function type(e){
   for(const letter of plain(value).split('')){
     if(typed.value.length===advance(ranges.value,0) && (letter===' ' || endedWith(letter))) continue
     const at=typed.value.length,key=target.value[at]
-    // An extra space never consumes a letter. Preserve the old hidden-word
-    // shortcut only when requested, and ignore habitual spaces after auto-fill.
     if(letter===' '&&key!==' '){
-      if(!covered.value||!options.spaceSkipsWord||ranges.value.some(([,b])=>b===at))continue
-      if(skipTypingWord(byHand))return
-      continue
+      if(ranges.value.some(([,b])=>b===at))continue
+      if(covered.value&&options.spaceSkipsWord){
+        if(skipTypingWord(byHand))return
+        continue
+      }
+      if(options.stopOnError)continue
     }
     if(covered.value&&key===' '&&letter!==' '&&!options.skipSpace&&!options.stopOnError){
       if(filledBefore(target.value,at,letter,ranges.value))continue
@@ -1000,7 +1006,6 @@ function type(e){
     if(result.wrong && options.stopOnError){mistake.value=result.wrong;wrong(result.offset,byHand&&!veil.value,letter);break}
     mistake.value=''
     if(result.wrong){
-      // Leave the wrong key in place, shown in red, and carry on.
       wrong(result.offset,byHand&&!veil.value,letter)
       misses.value={...misses.value,[result.offset]:result.wrong}
       typed.value=passWrong(target.value,result.offset,options,ranges.value)
@@ -1034,7 +1039,7 @@ watch(()=>speaking.value||reading.value,on=>{
     echoTimer=setTimeout(()=>{echo=false;if(saying.value&&heard.value.said)hearSentence()},mac?0:700)
     const read=cued
     cued=false
-    if(!saying.value)return
+    if(!saying.value||pendingPrompt)return
     if(read&&system==='win'&&!own.value)echoUntil=Date.now()+LATE
     if(!mac)return
     // After the sentence was read you start from its beginning; after a single word you go on.
@@ -1049,8 +1054,24 @@ let cued=false
 const LATE=2500
 let echoUntil=0
 // Reads the sentence aloud, and then waits for you to say it.
-function hearFirst(){
-  if(macListens())stopDictation()
+let pendingPrompt=null
+let releasing=null
+async function hearFirst(){
+  if(macListens()){
+    // Dictation can still hold the audio output after the stop request.
+    // A quick second Next shares the wait, but only the latest prompt can play.
+    const request=pendingPrompt={}
+    const listening=dictation.state!=='off'
+    stopDictation()
+    voice.value?.blur()
+    if(listening&&!releasing){
+      releasing=waitForDictation(bridge.value).finally(()=>{releasing=null})
+    }
+    if(releasing)await releasing
+    if(pendingPrompt!==request)return
+    pendingPrompt=null
+    if(!saying.value||!hearsFirst.value||reading.value||document.querySelector('dialog[open]'))return
+  }
   // Dictation on Windows may still rewrite the field, so there it stays.
   if(own.value||macListens())clearField()
   else spokenFrom.value=tokens(transcript.value).length
@@ -1064,7 +1085,7 @@ function hearFirst(){
     return
   }
   cued=true
-  play(true)
+  play(true,false,macListens())
 }
 function clearField(){
   transcript.value=before=''
@@ -1097,13 +1118,14 @@ async function dictate(){
     return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
   }
   await nextTick()
-  await startDictation(bridge.value)
+  if(!pendingPrompt&&saying.value&&!speaking.value)await startDictation(bridge.value)
 }
 // The words you may be saying now help the recognizer with technical terms.
 const nearby=computed(()=>saying.value?sentences.value.slice(Math.max(0,index.value-1),index.value+3).map(plain):[])
 watch(nearby,expectEar)
-onUnmounted(stopEar)
+onUnmounted(()=>{pendingPrompt=null;stopEar()})
 function onSpeech(e){
+  if(pendingPrompt)return
   lastHeard=Date.now()
   before=e.target.value
   forgetEar()
@@ -1131,7 +1153,7 @@ function hearText(text,own=false){
 }
 // Moves on when the sentence has been said, taking along words that already belong to the next one.
 // Missed words do not hold it up: a pause at the end, or the first words of the next sentence, show that you are done.
-const SAID=1000,ENDED=1500  // the pause in ms; before the next sentence is read aloud, the last number or unit may still follow
+const SAID=1000,ENDED=1500,LAST_WORD=2500
 function hearSentence(){
   clearTimeout(advanceTimer)
   const last=final.value&&!repeating.value
@@ -1143,19 +1165,35 @@ function hearSentence(){
     saidIt.value=true
     if(last)return finishSpeaking()
     advanceTimer=setTimeout(moveOn,SAID,1)
+  }else if(hearsFirst.value&&heardTokens.value.length>=repeatWordLimit.value){
+    advanceTimer=setTimeout(skipNotCaught,ENDED)
   }else if(move){
     if(missed)settle(missed)
     moveOn(move)
-  }else if(current.ended)advanceTimer=setTimeout(()=>{
+  }else if(current.ended||hearsFirst.value&&current.lastWordPending)advanceTimer=setTimeout(()=>{
     // The words left at the end were heard wrongly, so they count as missed too.
     settle(spokenList(target.value).flatMap((w,i)=>current.states[i]==='said'||w.auto||flexible(w.word)?[]:[i]))
     if(last)finishSpeaking()
     else moveOn(1)
-  },ENDED)
+  },current.ended?ENDED:LAST_WORD)
+}
+function skipNotCaught(){
+  if(!saying.value||!hearsFirst.value)return
+  const ledger=run.value
+  ledger.notCaught||=[]
+  if(!ledger.notCaught.includes(index.value))ledger.notCaught.push(index.value)
+  savePracticeData()
+  if(repeating.value){
+    const next=nextUnsaid(false)
+    if(next>=0)go(next,true,true)
+    else repeating.value=false
+  }else if(!final.value)go(index.value+1,true,true)
+  flash('Not caught. Saved for review.')
 }
 // Remembers that the sentence was said, and which words were missed.
 function settle(missed){
   const ledger=run.value  // attempts saved by older versions have neither list
+  if(ledger.notCaught?.includes(index.value))ledger.notCaught=ledger.notCaught.filter(i=>i!==index.value)
   ledger.spoken||=[]
   ledger.unsaid||={}
   if(!ledger.spoken.includes(index.value))ledger.spoken.push(index.value)
@@ -1190,24 +1228,24 @@ function missedWord({word,start}){
   const row=currentRow.value
   if(recordMissed(mistakes.value,clean,{id:fingerprint(row.text),page:row.page,key:row.key}))dirtyWords=true
 }
-const missedSentences=computed(()=>unsaid.value.length+(unsaid.value.length===1?' sentence has':' sentences have'))
 function finishSpeaking(){
-  flash('End of the passage'+(unsaid.value.length?' · '+missedSentences.value+' missed words':''))
+  flash('End of the passage'+(reviewIds.value.length?' · '+reviewSummary.value:''))
 }
 function moveOn(by){
   if(!saying.value)return
   if(repeating.value){
     const next=nextUnsaid()
-    if(next<0){repeating.value=false;return flash('No missed words left')}
+    if(next<0){repeating.value=false;return flash('No sentences left to review')}
     return go(next,true,true)
   }
-  if(!hearsFirst.value)carry=spokenFrom.value+followed.value.from
+  if(hearsFirst.value)return go(index.value+by,true,true)
+  carry=spokenFrom.value+followed.value.from
   go(index.value+by,true,true)
   hearSentence()
 }
-function nextUnsaid(){
-  const ids=Object.keys(run.value.unsaid||{}).map(Number)
-  return ids.find(i=>i>index.value)??ids[0]??-1
+function nextUnsaid(wrap=true){
+  const ids=reviewIds.value
+  return ids.find(i=>i>index.value)??(wrap?ids[0]:undefined)??-1
 }
 function repeatMissed(){
   repeating.value=true
@@ -1215,8 +1253,11 @@ function repeatMissed(){
 }
 watch(()=>options.repeatAfter,on=>{
   if(!saying.value)return
-  if(!on)stopAudio()
-  else if(!earSetup.value)hearFirst()
+  if(!on){
+    const interrupted=!!pendingPrompt
+    stopAudio()
+    if(interrupted&&macListens())dictate()
+  }else if(!earSetup.value)hearFirst()
   nextTick(focus)
 })
 // A click must not take the focus from the field, because that ends dictation.
@@ -1484,9 +1525,9 @@ function apply(){
                 <SpeakerLabel v-if="word.speaker" :speaker="word.speaker"/>
                 <span v-else class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @mouseenter="word.input.length<word.word.length&&hinted(word.start)" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
-                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="dictationHidden(word)" :veil="hiddenIn(word)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
+                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="dictationHidden(word)" :veil="hiddenIn(word)" :wrong="word.space?'':word.wrong" :misses="word.misses"/>
                 </span>
-                <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space"/>
+                <Space v-if="word.nextSpace" :wrong="word.space?word.wrong:word.spaceMiss" :is-wait="word.space"/>
                 </span>
               </template>
               <TranslationText v-if="lineOf(id)" v-bind="lineOf(id)" :language="options.language" @allow="allow();focus()" @retry="retry();focus()"/>
@@ -1515,9 +1556,9 @@ function apply(){
     <textarea ref="voice" id="speak-input" :value="transcript" aria-label="What was heard" :placeholder="prompt"
       autocomplete="off" spellcheck="false" @input="onSpeech" @focus="focused=true" @blur="focused=false"></textarea>
   </div>
-  <component :is="unsaid.length?'button':'span'" :id="unsaid.length?'repeat-missed':null" class="speak-tally" :class="{selected:unsaid.length&&repeating}" @click="unsaid.length&&repeatMissed()"
-    :title="'Words said in this sentence'+(unsaid.length?'. '+missedSentences+' missed words: click to say '+(unsaid.length===1?'it':'them')+' again':'')">
-    <em v-if="unsaid.length" :aria-label="missedSentences+' missed words'">{{unsaid.length}}</em><span class="speak-count"><b>{{heard.said}}</b> / {{heard.total}}</span>
+  <component :is="reviewIds.length?'button':'span'" :id="reviewIds.length?'repeat-missed':null" class="speak-tally" :class="{selected:reviewIds.length&&repeating}" @click="reviewIds.length&&repeatMissed()"
+    :title="'Words said in this sentence'+(reviewIds.length?'. '+reviewSummary+'. Click to review.':'')">
+    <em v-if="reviewIds.length" :aria-label="reviewSummary">{{reviewIds.length}}</em><span class="speak-count"><b>{{heard.said}}</b> / {{heard.total}}</span>
   </component>
   <button :title="'Back to typing'+keyHint('speak')" aria-label="Back to typing" @click="toggleSpeak"><X/></button>
 </div>

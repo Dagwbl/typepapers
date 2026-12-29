@@ -60,14 +60,13 @@ export function previousWord(sentence,at,ranges=[]){
   return previous
 }
 
-// Split a piece of a sentence that starts at offset start, putting the wrong keys (offset -> key typed)
-// where they were typed, so a finished sentence still shows them.
+// Mark the original characters at the offsets where a typing mistake was recorded.
 export function withMisses(text, start, misses) {
   const parts=[]
   for(let i=0;i<text.length;i++){
-    const miss=misses?.[start+i]
-    if(miss==null&&parts.length&&!parts.at(-1).missed)parts.at(-1).text+=text[i]
-    else parts.push({text:miss??text[i],missed:miss!=null})
+    const missed=misses?.[start+i]!=null
+    if(!missed&&parts.length&&!parts.at(-1).missed)parts.at(-1).text+=text[i]
+    else parts.push({text:text[i],missed})
   }
   return parts
 }

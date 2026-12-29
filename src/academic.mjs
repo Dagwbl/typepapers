@@ -194,7 +194,7 @@ export function summary(ledger,total,attempts,hits,ms){
     speed:speedOf(hits,ms)||0}
 }
 export function newRun(){
-  return {finished:[],skipped:[],spoken:[],unsaid:{},errors:Object.create(null),difficult:{},misses:{},partial:false,saved:false}
+  return {finished:[],skipped:[],spoken:[],unsaid:{},notCaught:[],errors:Object.create(null),difficult:{},misses:{},partial:false,saved:false}
 }
 export function mark(run,i,completed){
   if(run.finished.includes(i))return false

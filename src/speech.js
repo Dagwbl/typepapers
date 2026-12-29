@@ -107,7 +107,7 @@ export function usePlaySentenceAudio(settings) {
             stopClip=null
             if(k+1<pieces.length) timeout=setTimeout(play,PAUSES.clause*1000,k+1)
             else finish(pass, speakNatural)
-          })
+          }, event.freshOutput)
         }, unavailable)
       }
       function unavailable(err){

@@ -22,11 +22,9 @@ main{overflow-y:auto;flex:1;scrollbar-width:thin}
 article{font:400 var(--size)/var(--leading,1.6) var(--ui);letter-spacing:-.005em;text-align:left;cursor:text;overflow-wrap:anywhere}
 .serif article{font-family:var(--serif)}
 .word-wrap{position:relative}
-/* A real space between words, so the current sentence wraps and justifies like the text around it.
-   The caret or the mark for a missed space sits on top of it. */
+/* A real space between words, so the current sentence wraps and justifies like the text around it. */
 .gap{position:relative}
 .gap:after{content:" "}
-.space-missed{position:absolute;left:0;right:0;min-width:.28em;bottom:0;height:2px;background:var(--red)}
 .dictation .word-wrap{display:inline-block;max-width:100%}
 /* The caret is a solid block on the next key: over a letter, or filling the gap for a space.
    It holds still while typing, blinks after a pause, and is an outline when the page is not focused. */
@@ -303,9 +301,9 @@ header.toolbar nav button span{white-space:nowrap}
 .sentence .word-end{color:var(--next)}
 .sentence.reading .word :is(.word-end,.word-complete,.input-right){color:var(--accent)}
 .sentence .input-right,.sentence .word-complete{color:var(--ink)}
-.input-wrong{color:var(--paper);background:var(--red);border-radius:.18em;padding:0 .03em;box-shadow:0 0 0 1px var(--red);animation:nudge .16s ease-out}
-.input-wrong.blank{display:inline-block;min-width:.42em}
-.section .input-missed{color:var(--red)}
+.input-missed,.input-wrong,.focused .caret.input-wrong{background:var(--bad);border-radius:.14em;box-shadow:none}
+.sentence .input-missed,.sentence .input-wrong,.focused .caret.input-wrong{color:var(--ink)}
+.focused .caret.input-wrong{animation:none}
 /* A hidden word retains its width as a separate underline. Unlike current-word hints,
    hidden context is never revealed on hover. */
 .hide,.masked-context-word{color:transparent;text-decoration:underline 2px var(--muted);text-underline-offset:.24em;text-decoration-skip-ink:none;user-select:none}
@@ -315,8 +313,7 @@ header.toolbar nav button span{white-space:nowrap}
 .focused .caret.veil{animation-name:blink-veil}
 @keyframes blink-veil{50%{background:color-mix(in srgb,var(--accent) 35%,transparent)}}
 .notes .veiled{visibility:hidden}
-@keyframes nudge{30%{transform:translateX(-.06em)}70%{transform:translateX(.06em)}}
-@media(prefers-reduced-motion:reduce){.input-wrong{animation:none}.section .context{transition:none}}
+@media(prefers-reduced-motion:reduce){.section .context{transition:none}}
 @media(max-width:680px){.ln{display:none}.sentence:before{left:-.7em}}
 /* Reading layout choices from Settings. */
 .justify .section .para,.justify .section .line{text-align:justify}

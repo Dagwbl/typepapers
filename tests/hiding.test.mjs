@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {STEPS,REST,stepOf,isLong,cover,setCover,toggleCover,hiddenPart,veiled,giveUpWord,corrected} from '../src/hiding.mjs'
+import {STEPS,REST,stepOf,isLong,cover,setCover,toggleCover,hiddenPart,veiled,giveUpWord} from '../src/hiding.mjs'
 import {DEFAULTS,resetSettings,loadSettings} from '../src/settings.mjs'
 
 test('one way of hiding at a time, and the switch brings back the last one',()=>{
@@ -56,12 +56,6 @@ test('giving up a word shows its missing letters and moves to the next word',()=
   const filled=giveUpWord('cast at 28 days',5,[[8,11]])
   assert.deepEqual([filled.count,filled.to],[2,11])
 })
-test('a finished word shows its own letters, an unfinished one the keys you pressed',()=>{
-  const text='Fresh mortar'
-  assert.deepEqual(corrected(text,{1:'x',7:'y'},8),{1:'r',7:'y'})
-  assert.deepEqual(corrected(text,{1:'x',7:'y'},12),{1:'r',7:'o'})
-})
-
 test('hidden skips score only unfinished characters, even at a boundary',()=>{
   const sentence='The quick brown fox'
   assert.deepEqual(giveUpWord(sentence,6,[]),{misses:{6:'i',7:'c',8:'k'},count:3,to:10})

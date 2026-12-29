@@ -53,14 +53,14 @@ test('passWrong moves past the expected character, as a right key would', async 
   assert.equal(passWrong('cat, sat', 2, {...s, stops:true}), 'cat,')
 })
 
-test('withMisses keeps wrong keys at their place in a finished sentence', async () => {
+test('withMisses marks source characters without replacing them in a finished sentence', async () => {
   const {withMisses} = await import('../src/typing.mjs')
   assert.deepEqual(withMisses('cat ', 0, undefined), [{text:'cat ', missed:false}])
   // "The cat sat" typed as "The cxt_sat": offsets count from the start of the sentence.
   const misses = {5:'x', 7:'_'}
   assert.deepEqual(withMisses('The ', 0, misses), [{text:'The ', missed:false}])
   assert.deepEqual(withMisses('cat ', 4, misses), [
-    {text:'c', missed:false}, {text:'x', missed:true}, {text:'t', missed:false}, {text:'_', missed:true}])
+    {text:'c', missed:false}, {text:'a', missed:true}, {text:'t', missed:false}, {text:' ', missed:true}])
 })
 
 test('each symbol group is skipped on its own', () => {
@@ -143,13 +143,13 @@ test('hidden context sentences show separate blanks only for typeable words', as
   assert.ok(contextWordParts(words,undefined,spans(text,{...settings,speakerLabels:false})).find(w=>w.word==='DR.').underline)
 })
 
-test('word blanks preserve spacing and normal context preserves wrong keys',async()=>{
+test('word blanks and completed context preserve original spacing and mark mistakes',async()=>{
   const {contextWordParts}=await import('../src/typing.mjs')
   const {visibleWords}=await import('../src/academic.mjs')
   const words=visibleWords('Cat sat.')
   const pending=contextWordParts(words,{1:'x',3:'_'},[])
-  assert.deepEqual(pending[0].parts,[{text:'C',missed:false},{text:'x',missed:true},{text:'t',missed:false}])
-  assert.deepEqual(pending[0].gap,[{text:'_',missed:true}])
+  assert.deepEqual(pending[0].parts,[{text:'C',missed:false},{text:'a',missed:true},{text:'t',missed:false}])
+  assert.deepEqual(pending[0].gap,[{text:' ',missed:true}])
   const completed=contextWordParts(words,{1:'x',3:'_'})
   assert.equal(completed.some(w=>w.underline),false)
   assert.deepEqual(completed[0].parts,[...pending[0].parts,...pending[0].gap])

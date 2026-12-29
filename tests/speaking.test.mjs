@@ -96,6 +96,14 @@ test('a pause ends a sentence once the voice has reached its end, also with word
   assert.equal(ended(PAPER[1],'so what shall we have for lunch today'),false)
   assert.equal(ended(PAPER[1],''),false)
 })
+test('Repeat can distinguish one unrecognized final word from an unfinished sentence',()=>{
+  const sentence=split('The weather is lovely today.')
+  const heard=text=>follow([sentence],tokens(text)).current
+  assert.equal(heard('The weather is lovely').lastWordPending,true)
+  assert.equal(heard('The weather is').lastWordPending,false)
+  assert.equal(heard('The weather lovely').lastWordPending,false)
+  assert.equal(heard('The weather is lovely today.').lastWordPending,false)
+})
 test('a sentence whose last word was misheard is left when the next one begins',()=>{
   const paper=['It determines the overall quality of the grouted borehole.','Grouts with good flowability can be pumped more easily.','They save energy.'].map(split)
   const said=n=>follow(paper,tokens('it determines the overall quality of the grouted Bohor. Bohor with good fallibility can be pumped'.split(' ').slice(0,n).join(' ')))

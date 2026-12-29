@@ -105,6 +105,7 @@ function view({words,free,full,spans,strange,last,any},a,b){
   return {states,next,heard:ids.map(i=>full[i]&&i<=last),said,total:needed.length,complete,
     // The voice has reached the end, although some words were missed or heard wrongly.
     ended:complete||said>0&&said*3>=needed.length&&strange*2>=left,
+    lastWordPending:said>=2&&said===needed.length-1&&left===1,
     from:Math.min(...places.map(p=>p.from)),to:Math.max(0,...places.map(p=>p.to))}
 }
 // words: [{word, auto, got}] as shown on the page; auto words are filled in by the skip rules, got ones were heard before.

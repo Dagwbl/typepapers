@@ -254,18 +254,26 @@ export async function playSample(volume, onended) {
 }
 
 let context
-export function playClip({audio, rate}, volume, onended) {
-  context ??= new AudioContext()
-  if (context.state === 'suspended') context.resume()
-  const buffer = context.createBuffer(1, audio.length, rate)
-  buffer.copyToChannel(audio, 0)
-  const source = context.createBufferSource(), gain = context.createGain()
+export function playClip({audio, rate}, volume, onended, freshOutput = false) {
+  // macOS dictation can change the audio route between Repeat prompts.
+  // Create the output after dictation stops and release it before listening again.
+  const output = freshOutput ? new AudioContext() : (context ??= new AudioContext())
+  const release = () => { if (freshOutput) output.close().catch(() => {}) }
+  if (output.state === 'suspended') output.resume()
+  const leadIn = freshOutput ? Math.ceil(rate * .5) : 0
+  const buffer = output.createBuffer(1, leadIn + audio.length, rate)
+  buffer.copyToChannel(audio, 0, leadIn)
+  const source = output.createBufferSource(), gain = output.createGain()
   source.buffer = buffer
   gain.gain.value = volume
-  source.connect(gain).connect(context.destination)
-  source.onended = onended
+  source.connect(gain).connect(output.destination)
+  source.onended = () => { release(); onended?.() }
   source.start()
-  return () => { source.onended = null; try { source.stop() } catch { /* Already stopped. */ } }
+  return () => {
+    source.onended = null
+    try { source.stop() } catch { /* Already stopped. */ }
+    release()
+  }
 }
 
 export const naturalStatus = status, naturalPercent = percent, naturalDownloading = downloading, naturalReady = ready

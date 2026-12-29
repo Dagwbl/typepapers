@@ -1,6 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {splitClauses,splitLong} from '../src/natural.js'
+import {playClip,splitClauses,splitLong} from '../src/natural.js'
+
+test('fresh Repeat output preserves the clip when the device mutes startup audio', t => {
+  const rate = 24000
+  const firstAudibleFrame = rate * .35
+  const heard = []
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext')
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'AudioContext', original)
+    else delete globalThis.AudioContext
+  })
+  globalThis.AudioContext = class {
+    destination = {}
+    createBuffer(_channels, length) {
+      const samples = new Float32Array(length)
+      return {samples, copyToChannel(audio, _channel, offset) { samples.set(audio, offset) }}
+    }
+    createBufferSource() {
+      return {connect: gain => gain, start() { heard.push(...this.buffer.samples.slice(firstAudibleFrame)) }, stop(){}}
+    }
+    createGain() { return {gain:{}, connect(){}} }
+    close() { return Promise.resolve() }
+  }
+  const audio = Float32Array.of(.25, .5, .75)
+  const stop = playClip({audio, rate}, 1, undefined, true)
+  stop()
+  assert.deepEqual(heard.filter(Boolean), Array.from(audio))
+})
 
 test('splitClauses keeps short sentences whole', () => {
   assert.deepEqual(splitClauses('Expanded perlite lowers density.'), ['Expanded perlite lowers density.'])

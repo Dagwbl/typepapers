@@ -56,9 +56,3 @@ export function giveUpWord(sentence,at,ranges){
   for(let i=from;i<end;i++)if(advance(ranges,i)===i){misses[i]=sentence[i];count++}
   return {misses,count,to}
 }
-
-// A hidden word shows its own letters once it is finished, with the missed ones still marked,
-// so what you see is the sentence and not only your guess.
-export function corrected(sentence,misses,typedTo){
-  return Object.fromEntries(Object.entries(misses).map(([k,v])=>[k,wordEnd(sentence,+k)<=typedTo?sentence[k]:v]))
-}
