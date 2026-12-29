@@ -461,6 +461,7 @@ async function savePhrase(pdf, data) {
 // One child note per PDF carries typing progress between computers through Zotero sync.
 // It stores sentence fingerprints and the last position, never the sentences themselves.
 const PROGRESS_TAG="Type Papers Progress";
+const progressWrites=new Map();
 function progressNote(win,pdf){
   const parse=note=>{
     const template=win.document.implementation.createHTMLDocument("").createElement("template");
@@ -483,32 +484,57 @@ function progressNote(win,pdf){
     const notes=await Zotero.Items.getAsync(ids);
     await Zotero.Items.loadDataTypes(notes,["note"]);
     let best=null;
+    const completed=new Set(),spoken=new Set();
     for(const note of notes){
-      if(note.deleted)continue;
+      if(note.deleted || !note.getNote().includes(pdf.key))continue;
       const data=parse(note);
-      if(data&&(!best||(data.updated||0)>(best.data.updated||0)))best={note,data};
+      if(!data)continue;
+      for(const id of data.done)completed.add(id);
+      if(Array.isArray(data.spoken))for(const id of data.spoken)spoken.add(id);
+      if(!best || (data.updated||0)>(best.data.updated||0) ||
+         ((data.updated||0)===(best.data.updated||0) && note.key<best.note.key))best={note,data};
     }
+    if(!best)return null;
+    // Keep the newest position and recover completions from other copies.
+    best.storedCount=best.data.done.length;
+    best.data.done=[...completed];
+    best.storedSpoken=best.data.spoken?.length||0;
+    best.data.spoken=[...spoken];
     return best;
   }
   const escape=s=>Zotero.Utilities.htmlSpecialChars(String(s??""));
-  return {
-    load:async()=>(await find())?.data||null,
-    save:async incoming=>{
+  async function write(incoming){
       const library=Zotero.Libraries.get(pdf.libraryID);
       const parent=pdf.parentItem;
       if(!library.editable||pdf.deleted||(parent&&(parent.deleted||!parent.isEditable())))return false;
       const found=await find();
       const old=found?.data;
       const done=[...new Set([...(old?.done||[]),...(incoming.done||[])])];
-      const position=incoming.position||old?.position||null;
-      if(old&&old.done.length===done.length&&JSON.stringify(old.position)===JSON.stringify(position))return false;
-      const typed=Math.max(incoming.typed||0,Math.min(done.length,incoming.sentences||done.length));
-      const data={v:1,pdf:pdf.key,updated:Math.max(incoming.updated||0,old?.updated||0,Date.now()),
-        sentences:incoming.sentences||old?.sentences||0,typed,position,done};
-      const title=(parent||pdf).getField("title")||pdf.attachmentFilename;
-      const html="<h2>Type Papers progress</h2><p><strong>"+escape(title)+"</strong></p>"+
-        "<p>"+escape(typed+" of "+data.sentences+" sentences typed · last practiced "+new Date(data.updated).toLocaleString())+"</p>"+
-        "<p>Type Papers reads this note to continue your progress on your other computers. Leave the data below unchanged.</p>"+
+      const speech=new Set([...(old?.spoken||[]),...(incoming.spoken||[])]);
+      const newer=old && old.updated>incoming.updated;
+      const position=(newer && old.position)||incoming.position||old?.position||null;
+      const sentences=(newer && old.sentences)||incoming.sentences||old?.sentences||0;
+      const ids=new Set(done);
+      const typed=incoming.sentenceIDs && !newer
+        ? incoming.sentenceIDs.filter(id=>ids.has(id)).length
+        : Math.min(sentences,Math.max(old?.typed||0,incoming.typed||0,done.length));
+      const spokenCount=incoming.sentenceIDs && !newer
+        ? incoming.sentenceIDs.filter(id=>speech.has(id)).length
+        : Math.min(sentences,Math.max(old?.spokenCount||0,speech.size));
+      if(old && found.storedSpoken===speech.size && (old.spokenCount||0)===spokenCount && found.storedCount===done.length && old.typed===typed && old.sentences===sentences &&
+         JSON.stringify(old.position)===JSON.stringify(position))return false;
+      const data={v:1,pdf:pdf.key,updated:Math.max(incoming.updated||0,old?.updated||0)||Date.now(),
+        sentences,typed,position,done,spoken:[...speech],spokenCount};
+      const title=(parent||pdf).getField("title")||pdf.attachmentFilename||pdf.key;
+      const percent=sentences?Math.floor(100*typed/sentences):0;
+      const path=library.libraryType==="group" ? "groups/"+Zotero.Groups.getGroupIDFromLibraryID(pdf.libraryID) : "library";
+      const action=localTextFormat(pdf)?"select":isEPUB(pdf)?"open-epub":"open-pdf";
+      const link="zotero://"+action+"/"+path+"/items/"+pdf.key;
+      const summary=spokenCount ? percent+"% typed · "+Math.floor(100*spokenCount/sentences)+"% spoken" : percent+"%";
+      const html="<h2>Type Papers · "+summary+" · "+escape(title)+"</h2>"+
+        "<p><strong>"+typed+" of "+sentences+" typed"+(spokenCount?" · "+spokenCount+" of "+sentences+" spoken":"")+"</strong> · Last practiced "+escape(new Date(data.updated).toLocaleString())+"</p>"+
+        '<p><a href="'+escape(link)+'">'+escape(pdf.attachmentFilename||"Open attachment")+"</a></p>"+
+        "<p><em>Sync data · Please leave unchanged</em></p>"+
         "<pre>"+escape(JSON.stringify(data))+"</pre>";
       let note=found?.note;
       if(!note){
@@ -521,6 +547,17 @@ function progressNote(win,pdf){
       note.setNote(html);
       await note.saveTx({skipSelect:true,skipNotifier:false});
       return true;
+  }
+  return {
+    load:async()=>(await find())?.data||null,
+    async save(incoming){
+      // Serialize lookup and creation across practice tabs for this attachment.
+      const key=pdf.libraryID+":"+pdf.key;
+      const previous=progressWrites.get(key)||Promise.resolve();
+      const pending=previous.catch(()=>{}).then(()=>write(incoming));
+      progressWrites.set(key,pending);
+      try{return await pending;}
+      finally{if(progressWrites.get(key)===pending)progressWrites.delete(key);}
     }
   };
 }

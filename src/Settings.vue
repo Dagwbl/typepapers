@@ -209,7 +209,7 @@ defineExpose({open})
 
       <template v-else-if="page==='data'">
         <div class="pref-group">
-          <SettingRow toggle title="Sync progress through Zotero" hint="Keeps one note per paper with your place and typed sentences, but none of the paper’s text." v-model="options.syncNote"/>
+          <SettingRow toggle title="Sync progress through Zotero" hint="Updates one note per attachment with your position and typed and spoken sentence IDs. The paper’s text stays out of the note." v-model="options.syncNote"/>
         </div>
         <h4>Backup</h4>
         <div class="pref-group">

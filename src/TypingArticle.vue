@@ -245,7 +245,14 @@ const typedLines=computed(()=>{
   const done=doneIds.value,finished=new Set(run.value.finished)
   return new Set(sentences.value.flatMap((t,i)=>finished.has(i)||done.has(fingerprint(t))?[i]:[]))
 })
-const pastLines=computed(()=>saying.value?new Set([...typedLines.value,...(run.value.spoken||[])]):typedLines.value)
+const pastLines=computed(()=>{
+  if(!saying.value)return typedLines.value
+  const past=new Set([...typedLines.value,...(run.value.spoken||[])])
+  if(info.value?.kind!=='custom')sentences.value.forEach((text,i)=>{
+    if(spokenIds.value.has(fingerprint(text)))past.add(i)
+  })
+  return past
+})
 // In dictation, only sentences completed in this attempt may be exposed, even on a repeat.
 const attemptLines=computed(()=>new Set([...run.value.finished,...(saying.value?run.value.spoken||[]:[])]))
 const contextDone=id=>mask.value?attemptLines.value.has(id):pastLines.value.has(id)
@@ -351,6 +358,7 @@ const allRows=computed(()=>sections.value.flatMap(s=>s.rows))
 // Sentences typed at least once in this paper, by content, so they survive text-extraction changes
 // and can sync between computers through a Zotero note.
 const doneIds=shallowRef(new Set())
+const spokenIds=shallowRef(new Set())
 let progressUpdated=0,noteTimer,noteDirty=false
 // Zotero's own sidebar makes this page narrower, so the panels follow the width of the page.
 const size=ref('wide'),drawer=ref('')
@@ -432,9 +440,20 @@ function rememberDone(text){
   clearTimeout(noteTimer)
   noteTimer=setTimeout(syncNote,60000)
 }
+function rememberSpoken(lines){
+  if(info.value?.kind==='custom')return
+  const ids=new Set(spokenIds.value)
+  for(const i of lines)if(sentences.value[i])ids.add(fingerprint(sentences.value[i]))
+  if(ids.size===spokenIds.value.size)return
+  spokenIds.value=ids
+  progressUpdated=Date.now()
+  noteDirty=true
+  clearTimeout(noteTimer)
+  noteTimer=setTimeout(syncNote,2000)
+}
 function progressRecord(){
   const paper=info.value?.kind==='paper'&&target.value
-  return {v:1,updated:progressUpdated||Date.now(),done:[...doneIds.value],
+  return {v:1,updated:progressUpdated||Date.now(),done:[...doneIds.value],spoken:[...spokenIds.value],
     position:paper?{id:fingerprint(target.value),offset:typed.value.length}:null,
     sentences:allRows.value.length,typed:allRows.value.filter(r=>doneIds.value.has(fingerprint(r.text))).length}
 }
@@ -443,7 +462,7 @@ async function syncNote(){
   clearTimeout(noteTimer)
   if(!noteDirty||!options.syncNote||!bridge.value.progress?.save||!allRows.value.length)return
   noteDirty=false
-  try{await bridge.value.progress.save(progressRecord())}
+  try{await bridge.value.progress.save({...progressRecord(),sentenceIDs:allRows.value.map(row=>fingerprint(row.text))})}
   catch{noteDirty=true}
 }
 async function loadProgress(){
@@ -456,9 +475,10 @@ async function loadProgress(){
   const ids=new Set([...(local?.done||[]),...(remote?.done||[])])
   // Sentences typed when an earlier version spelled a word in them differently.
   for(const r of allRows.value)if(r.was&&ids.has(fingerprint(r.was)))ids.add(fingerprint(r.text))
+  spokenIds.value=new Set([local,remote].flatMap(data=>Array.isArray(data?.spoken)?data.spoken:[]))
   doneIds.value=ids
   progressUpdated=Math.max(local?.updated||0,remote?.updated||0)
-  if(remote&&(remote.done||[]).some(id=>!(local?.done||[]).includes(id)))store?.saveProgress?.({...remote,done:[...ids]})
+  if(remote&&(remote.done||[]).some(id=>!(local?.done||[]).includes(id)))store?.saveProgress?.({...remote,done:[...ids],spoken:[...spokenIds.value]})
   return remote&&(remote.updated||0)>(local?.updated||0)?remote:null
 }
 const originalRows=computed(()=>new Map(allRows.value.map(r=>[fingerprint(r.text),r])))
@@ -659,6 +679,8 @@ function practiceRows(items,label,descriptor={kind:'custom'},point,seed,{playAud
   sourceRows.value=items
   sentences.value=items.map(r=>r.text)
   run.value=restored?.signature===signature.value&&restored.run?restored.run:newRun()
+  // Older versions stored spoken attempts only as indices within a matching run.
+  if(run.value.spoken?.length)rememberSpoken(run.value.spoken)
   // The sentence list changed (better extraction, or progress from another computer):
   // keep sentences already typed by matching their content.
   if(!(restored?.signature===signature.value&&restored.run)){
@@ -770,7 +792,8 @@ function nextSentences(){return upcoming(i=>sentences.value[i],index.value+1,opt
 function play(handle=true,waitForNatural=false){
   announced=true
   if(hearing)played(hearing,typed.value.length)
-  playSentenceAudio({sentence:target.value,handle,next:nextSentences(),waitForNatural})
+  playSentenceAudio({sentence:target.value,handle,next:nextSentences(),waitForNatural,
+    failed:()=>{if(saying.value)flash(audioError.value||'Playback failed. Try another voice.')}})
 }
 function replay(){saying.value&&hearsFirst.value?hearFirst():play();focus()}
 function stopAudio(){reader.end();stop();announced=false;last=0}
@@ -844,7 +867,7 @@ function go(i,persist=true,automatic=false,{playAudio=true,waitForNatural=false}
   if(persist) save(i)
   // While you speak, a voice reading the sentence would talk over you, unless you want to hear it first.
   if(playAudio){
-    if(saying.value){if(hearsFirst.value)hearFirst(waitForNatural)}
+    if(saying.value){if(hearsFirst.value)hearFirst()}
     else if(mask.value || started || persist || options.autoPlayFirstSentence) { started=true; play(mask.value,waitForNatural) }
   }
   nextTick(()=>{
@@ -1017,7 +1040,7 @@ watch(()=>speaking.value||reading.value,on=>{
     // After the sentence was read you start from its beginning; after a single word you go on.
     if(read)clearField()
     focus()
-    if(document.activeElement===voice.value)dictate()
+    if(!document.querySelector('dialog[open]')&&document.activeElement===voice.value)dictate()
   }
 })
 let cued=false
@@ -1026,15 +1049,22 @@ let cued=false
 const LATE=2500
 let echoUntil=0
 // Reads the sentence aloud, and then waits for you to say it.
-function hearFirst(waitForNatural=false){
+function hearFirst(){
+  if(macListens())stopDictation()
   // Dictation on Windows may still rewrite the field, so there it stays.
   if(own.value||macListens())clearField()
   else spokenFrom.value=tokens(transcript.value).length
   caught.value={}
   saidIt.value=false
   judged=false
+  if(!speakable(target.value,options).trim()){
+    cued=false
+    flash('No readable words after removing labels')
+    if(macListens())dictate()
+    return
+  }
   cued=true
-  play(true,waitForNatural)
+  play(true)
 }
 function clearField(){
   transcript.value=before=''
@@ -1134,7 +1164,8 @@ function settle(missed){
   else delete ledger.unsaid[index.value]
   missed.forEach(i=>missedWord(list[i]))
   reward(missed.length)
-  queueSave()
+  rememberSpoken([index.value])
+  savePracticeData()
 }
 function endCombo(){
   judged=false
@@ -1192,7 +1223,7 @@ watch(()=>options.repeatAfter,on=>{
 const keepListening=e=>{if(saying.value&&!reading.value&&!e.button&&e.target!==voice.value)e.preventDefault()}
 // The one microphone button: it starts Speak, starts listening again if that stopped, or goes back to typing.
 function pressMic(){
-  if(saying.value&&resting.value)dictate()
+  if(saying.value&&resting.value)beginListening()
   else toggleSpeak()
 }
 function toggleSpeak(){
