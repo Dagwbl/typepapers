@@ -23,6 +23,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv("TYPEPAPERS_CHROMIUM"),
                                 headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
     page = browser.new_page(viewport={"width":1440,"height":1000})
+    hide_key = "Control+d" if page.evaluate("navigator.platform.includes('Mac')") else "Alt+d"
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto((ROOT / "addon/content/practice.html").as_uri())
@@ -54,7 +55,7 @@ with sync_playwright() as p:
     screenshot("normal.png")
     print("Normal Type: no underlines in all four sentences")
 
-    page.keyboard.press("Alt+d")
+    page.keyboard.press(hide_key)
     page.wait_for_selector(".article-content.dictation")
     page.wait_for_selector(".line[data-id='3'] .masked-context-word")
     a=rows()
@@ -93,7 +94,7 @@ with sync_playwright() as p:
     assert any(w['text']=='WOMAN:' for w in c[1]['underlines'])
     print("Progress, jumping and changed speaker filters preserve correct blanks")
 
-    page.keyboard.press("Alt+d")
+    page.keyboard.press(hide_key)
     page.wait_for_selector(".article-content:not(.dictation)")
     page.wait_for_function("!document.querySelector('.masked-context-word,.hide,.veil')")
     assert all(not r['underlines'] for r in rows())
@@ -107,7 +108,7 @@ with sync_playwright() as p:
     assert all(not r['underlines'] for r in m if not r['active'])
     assert any(r['underlines'] for r in m if r['active'])
     screenshot("memory.png")
-    page.keyboard.press("Alt+d")
+    page.keyboard.press(hide_key)
     page.wait_for_function("!document.querySelector('.masked-context-word,.hide,.veil')")
     assert all(not r['underlines'] for r in rows())
     assert not errors,errors

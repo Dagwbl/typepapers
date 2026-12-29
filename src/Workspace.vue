@@ -1,4 +1,6 @@
 <script setup>
+import {useShortcuts} from './useShortcuts.js'
+const {keyLabel}=useShortcuts()
 import {ref,computed,shallowRef,watch,nextTick,onBeforeUnmount} from 'vue'
 import {CalendarCheck,BookMarked,Layers,SpellCheck,X,Star,ExternalLink,Presentation} from 'lucide-vue-next'
 import DeckPractice from './DeckPractice.vue'
@@ -247,7 +249,7 @@ defineExpose({open,saveEntry,suspend,reviewNotes,reviewWords})
     </template>
     <template v-if="page==='Patterns'">
       <div class="line9"><h2>My patterns</h2><small>{{myPatterns.length}} saved</small><button v-if="patternsDue.length" class="primary" @click="reviewPattern">Review · {{patternsDue.length}}</button></div>
-      <p v-if="!patterns.length">Press Alt + I on a good sentence to save its pattern and practice it.</p>
+      <p v-if="!patterns.length"><template v-if="keyLabel('pattern')">Press {{keyLabel('pattern')}} on a good sentence to save its pattern and practice it.</template><template v-else>Save a pattern from a sentence to practice it here.</template></p>
       <div v-for="p in myPatterns" :key="p.id" class="card9 my-pattern">
         <p class="my-frame">{{p.pattern}}</p>
         <p v-for="u in p.uses.slice().reverse()" :key="u.at" class="my-use">{{u.text}}</p>

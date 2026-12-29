@@ -1,3 +1,5 @@
+import {HIGHLIGHT_COLORS} from './notebook.mjs'
+
 // Color themes. Each has a light and a dark version, picked by the light, dark or system choice.
 // Text fills in like ink on a page: what is typed or said is black (ink), the rest of the sentence being
 // typed is gray (next), and the text still ahead is light gray (ahead). Color is kept for the caret and the
@@ -68,28 +70,26 @@ export function hueOf(color){
   if(!d)return 0
   return Math.round(60*(max===r?(g-b)/d+6:max===g?(b-r)/d+2:(r-g)/d+4))%360
 }
-// Space consecutive speakers apart around the theme accent, keeping labels muted.
-export const SPEAKER_COUNT=12
+// Use the notebook's Zotero colors in a fixed order across themes.
+const annotationColors=new Map(HIGHLIGHT_COLORS.map(([hex,name])=>[name,hex]))
+const speakerColors=['Blue','Magenta','Green','Orange','Purple','Yellow','Red','Grey'].map(name=>annotationColors.get(name))
+export const SPEAKER_COUNT=speakerColors.length
 export function speakerPalette(colors,dark){
-  const hue=hueOf(colors.accent)
-  const labels=Array.from({length:SPEAKER_COUNT},(_,i)=>{
-    const tone=fromHue((hue+i*150)%360)
-    return mix(mix(colors.page,colors.ink,.065),tone,dark ? .24 : .15)
-  })
-  const ink=readable(mix(colors.ink,colors.soft,.5),dark?'#ffffff':'#000000',labels)
-  const activeLabels=labels.map(bg=>mix(bg,colors.ink,.08))
-  const activeInk=readable(colors.ink,dark?'#ffffff':'#000000',activeLabels)
-  return {ink,labels,activeInk,activeLabels}
+  const alpha=dark ? .18 : .14
+  // Check the actual surfaces behind the translucent labels, including Read Aloud.
+  const backgrounds=[colors.page,colors.now,colors.tint,colors.bad].flatMap(surface=>
+    speakerColors.map(color=>mix(surface,color,alpha)))
+  const ink=readable(colors.ink,dark?'#ffffff':'#000000',backgrounds)
+  const labels=speakerColors.map(color=>`rgb(${channels(color).join(' ')} / ${alpha})`)
+  return {ink,labels,backgrounds}
 }
 export function paletteVariables(id,color=''){
   const palette=paletteOf(id),light=withMainColor(palette.light,color,false),dark=withMainColor(palette.dark,color,true)
   const variables=Object.fromEntries(NAMES.map(n=>['--'+n,`light-dark(${light[n]},${dark[n]})`]))
   const day=speakerPalette(light,false),night=speakerPalette(dark,true)
   variables['--speaker-ink']=`light-dark(${day.ink},${night.ink})`
-  variables['--speaker-active-ink']=`light-dark(${day.activeInk},${night.activeInk})`
   day.labels.forEach((label,i)=>{
     variables['--speaker-'+i]=`light-dark(${label},${night.labels[i]})`
-    variables['--speaker-active-'+i]=`light-dark(${day.activeLabels[i]},${night.activeLabels[i]})`
   })
   return variables
 }

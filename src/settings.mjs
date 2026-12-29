@@ -1,6 +1,7 @@
 // Practice settings: defaults, and the few places where one control stands for two stored values.
 // Stored names stay as they were, so settings saved by earlier versions keep working.
 import {spans,citations,skipEntries,SYMBOLS} from './academic.mjs'
+import {cleanShortcuts} from './shortcuts.mjs'
 import {wordsFor} from './hiding.mjs'
 
 // Rules that come with Type Papers. They can be switched off but not removed.
@@ -11,7 +12,7 @@ export const READY_RULES=Object.freeze([
 const readyRule=text=>READY_RULES.find(r=>r.text===text)
 // The dictation of the Mac hears better than the plugin's own model. On Windows it opens a window, so there the model listens.
 const onMac=/Mac/.test(globalThis.navigator?.platform)
-export const DEFAULTS=Object.freeze({language:'zh-CN',translateOnline:false,translateAll:false,articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',wordVoice:'',listenWith:onMac?'system':'own',voiceInvite:true,
+export const DEFAULTS=Object.freeze({language:'zh-CN',shortcuts:Object.freeze({}),translateOnline:false,translateAll:false,articleSound:true,articleSoundSpeed:1,articleSoundVolume:80,voice:'',wordVoice:'',listenWith:onMac?'system':'own',voiceInvite:true,
   autoPlayFirstSentence:false,wordSound:true,repeats:1,delay:.5,keyboardSound:false,effectSound:false,effectVolume:30,collectWrong:true,notebookThreshold:3,notebookColor:'#aaaaaa',cardFront:'word',cardAnswer:'type',cardSentence:'show',cardMeaning:'both',newWords:20,
   outline:true,notes:true,side:'auto',syncNote:true,hideCitations:true,references:true,links:true,numbers:true,math:true,abbreviations:false,speakerLabels:false,sentenceErrors:true,ignoreSimple:false,autoAdvance:true,repeatAfter:false,stopOnError:false,brackets:false,signs:false,quotes:false,stops:false,hyphens:false,rules:READY_RULES,skipSpace:false,ignoreCase:false,mask:false,veil:false,wordsAhead:2,hideWith:'dictation',size:18,serif:false,lineSpacing:1.6,sentenceGap:.18,paragraphGap:1,textWidth:800,align:'left',sentenceFlow:false,typewriter:true,theme:'system',palette:'zotero',mainColor:'',layout:5})
 
@@ -19,7 +20,8 @@ export const DEFAULTS=Object.freeze({language:'zh-CN',translateOnline:false,tran
 export function loadSettings(options,values){
   for(const key of Object.keys(options)){
     const value=values[key]
-    if(key==='rules'){
+    if(key==='shortcuts')options.shortcuts=cleanShortcuts(value)
+    else if(key==='rules'){
       const saved=(Array.isArray(value)?value:[]).filter(r=>r?.text&&typeof r.text==='string').map(({text,on})=>({text,on:on===true}))
       options.rules=[...READY_RULES.map(r=>({...r,on:saved.find(s=>s.text===r.text)?.on??r.on})),...saved.filter(r=>!readyRule(r.text))]
     }

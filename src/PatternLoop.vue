@@ -1,6 +1,9 @@
 <!-- One sentence pattern in three steps: choose its words, rebuild it from memory around playful ideas, use it yourself.
      The last two can be typed or spoken. Nothing on screen has to be typed again. -->
 <script setup>
+import {getShortcutKey} from './shortcuts.mjs'
+import {useShortcuts} from './useShortcuts.js'
+const {keyHint,bindings}=useShortcuts()
 import {ref,computed,watch,nextTick,onMounted,onBeforeUnmount} from 'vue'
 import {Mic,Check,Volume2,Eye,Dices,Pencil} from 'lucide-vue-next'
 import EarSetup from './EarSetup.vue'
@@ -229,8 +232,13 @@ async function settle(){
   else main.value?.focus()
 }
 function key(e){
-  if(e.isComposing||e.ctrlKey||e.metaKey)return
-  if(e.altKey){if(e.key==='Enter'&&at.value>1){e.preventDefault();e.stopPropagation();pressMic()}return}
+  if(e.isComposing||e.keyCode===229)return
+  if(bindings.value.speak&&getShortcutKey(e)===bindings.value.speak&&at.value>1){
+    e.preventDefault();e.stopPropagation()
+    if(!e.repeat)pressMic()
+    return
+  }
+  if(e.ctrlKey||e.metaKey||e.altKey)return
   if(e.key!=='Enter'||e.shiftKey||e.target.closest('button,summary'))return
   e.preventDefault()
   if(at.value===1)open(2)
@@ -274,7 +282,7 @@ onBeforeUnmount(()=>{flush();stopEar()})
       <EarSetup v-if="speaking&&earSetup" :bridge="bridge" @system="useSystemDictation"/>
       <div v-else-if="speaking" class="loop-say"><textarea ref="spokenField" :value="heard" rows="2" :placeholder="prompt" aria-label="What was heard" autocomplete="off" spellcheck="false" @input="edited"></textarea></div>
       <div class="loop-actions">
-        <button class="loop-mic mic" :class="{live,selected:speaking}" :aria-pressed="speaking" :style="{'--level':ear.level.toFixed(2)}" title="Say it instead of typing (Alt + Enter)" @click="pressMic"><Mic/>{{speaking?'Speaking':'Say it'}}</button>
+        <button class="loop-mic mic" :class="{live,selected:speaking}" :aria-pressed="speaking" :style="{'--level':ear.level.toFixed(2)}" :title="'Say it instead of typing'+keyHint('speak')" @click="pressMic"><Mic/>{{speaking?'Speaking':'Say it'}}</button>
         <button :disabled="hint" @click="hint=true">First letters</button>
         <button id="loop-check" class="primary" @click="check">Check<small>Enter</small></button>
       </div>
@@ -298,7 +306,7 @@ onBeforeUnmount(()=>{flush();stopEar()})
     <p v-if="free||saved||isCopy||repeated" class="loop-hint" role="status">{{saved?saved+'.':repeated?'You wrote this sentence before. Write a new one.':isCopy?'This is the paper\'s sentence. Change the ideas to your own.':draft.trim()&&missing.length?'Pale words from the pattern are not in your sentence yet. You can save it anyway.':'The pattern words are checked. '+checkedHint}}</p>
     <GrammarCheck v-if="!saved" ref="grammar" :text="draft" @done="commit"/>
     <div v-if="!saved&&!grammar?.found" class="loop-actions">
-      <button class="loop-mic mic" :class="{live,selected:speaking}" :aria-pressed="speaking" :style="{'--level':ear.level.toFixed(2)}" title="Say it instead of typing (Alt + Enter)" @click="pressMic"><Mic/>{{speaking?'Speaking':'Say it'}}</button>
+      <button class="loop-mic mic" :class="{live,selected:speaking}" :aria-pressed="speaking" :style="{'--level':ear.level.toFixed(2)}" :title="'Say it instead of typing'+keyHint('speak')" @click="pressMic"><Mic/>{{speaking?'Speaking':'Say it'}}</button>
       <button v-if="!free&&silly" @click="shuffle"><Dices :key="rolls"/>Other ideas</button>
       <button v-if="!free" @click="whole"><Pencil/>Edit the whole sentence</button>
       <button id="loop-save" class="primary" :disabled="!savable||checker.busy" @click="save">{{checker.busy?'Checking…':'Save'}}<small>Enter</small></button>

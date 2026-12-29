@@ -1,5 +1,7 @@
 <!-- Notes beside the passage: what the current sentence can teach, and how much of the section is left. -->
 <script setup>
+import {useShortcuts} from './useShortcuts.js'
+const {keyHint}=useShortcuts()
 import {ref,watch,computed} from 'vue'
 import {Plus,Check,Lightbulb} from 'lucide-vue-next'
 import {extractPattern} from './study.mjs'
@@ -40,7 +42,7 @@ watch(()=>[props.text,props.dictation],async()=>{
   <section v-if="pattern" :class="{veiled}">
     <h2>Writing pattern{{pattern.category?': '+pattern.category.toLowerCase():''}}</h2>
     <p class="notes-pattern">{{pattern.text}}</p>
-    <button class="notes-link" title="Rebuild the sentence from memory, then write your own (Alt + I)" @click="emit('imitate')"><Lightbulb/>Practice this pattern</button>
+    <button class="notes-link" :title="'Rebuild the sentence from memory, then write your own'+keyHint('pattern')" @click="emit('imitate')"><Lightbulb/>Practice this pattern</button>
   </section>
   <section :class="{veiled}">
     <h2>Words in sentence {{number}}</h2>

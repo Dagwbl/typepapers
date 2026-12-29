@@ -17,6 +17,8 @@ Every feature and setting. For installation and a quick tour, see the [README](.
 - [Your data](#your-data)
 - [Known limitations](#known-limitations)
 
+**Mac keyboards** — The examples below use Windows and Linux defaults. On Mac, use Control for Alt-letter commands, ⌘← / ⌘→ for navigation, ⌘↩ for replay and ⌥↩ for Speak. See [Keyboard shortcuts](#keyboard-shortcuts) for both platforms and customization.
+
 ## Open a paper
 
 - **Right sidebar:** click the **T** icon, then **Start** or **Continue**. The section also shows your progress, today's minutes, the last seven days, and the paper's words with their meanings. Point at a word to hear it, show it in the PDF, or mark it as known.
@@ -34,7 +36,7 @@ In the library, Type Papers uses the item's best supported PDF, EPUB, TXT, Markd
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search by clicking the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
 - **Settings** has six pages: Typing, Filter, Speech, Words, Sync and backup, and About. On the Typing page you can ignore capital letters, accept missing spaces, or press Enter between sentences instead of advancing automatically.
-- **Filter** starts with one choice: Everything, Skip data, or Words only. An example sentence shows what is left to type. Below it you can adjust each kind of text, such as numbers, figure references, equations, links, punctuation and brackets. **Rules** take any word, phrase or symbol you never want to type, such as MPa, or a regular expression between slashes, such as `/\d+ days?/`, and show what matches in your paper. Turn on **Skip dialogue speaker labels** under **Filled in for you** to highlight and automatically fill uppercase dialogue roles and names (for example, MAN: or MRS. WILLIAMS:). Sentence playback and Read Aloud skip these labels. Each speaker gets a rounded label in a color from your theme. Colors repeat after 12 speakers. It is off by default because it uses a heuristic. Each rule has its own switch, and one for text in brackets, such as (by volume), is ready to turn on. You can also right-click a word in the paper and choose **Don’t type**.
+- **Filter** starts with one choice: Everything, Skip data, or Words only. An example sentence shows what is left to type. Below it you can adjust each kind of text, such as numbers, figure references, equations, links, punctuation and brackets. **Rules** take any word, phrase or symbol you never want to type, such as MPa, or a regular expression between slashes, such as `/\d+ days?/`, and show what matches in your paper. Turn on **Skip dialogue speaker labels** under **Filled in for you** to highlight and automatically fill uppercase dialogue roles and names (for example, MAN: or MRS. WILLIAMS:). Sentence playback and Read Aloud skip these labels. Speaker labels use Zotero’s eight annotation colors in order of first appearance. The colors repeat after eight speakers and stay consistent when you change themes. It is off by default because it uses a heuristic. Each rule has its own switch, and one for text in brackets, such as (by volume), is ready to turn on. You can also right-click a word in the paper and choose **Don’t type**.
 - **Citation markers** such as [12], [3, 5–7] or (Smith et al., 2020) are hidden by default and skipped while you type, so they do not break your concentration. A citation that is part of the sentence, as in "shown in [12]", stays. Turn **Hide citation markers** off in **Settings → Typing** to see them again. Speech never reads citation markers, whatever this setting.
 - **Color theme**: Zotero is the default and matches Zotero’s own window, light or dark. In the **Custom layout** panel (the Aa button) you can also choose [Flexoki](https://stephango.com/flexoki) (ink on warm paper), [Solarized](https://ethanschoonover.com/solarized/) (cream or deep teal), [Everforest](https://github.com/sainnhe/everforest) (soft green), [Nord](https://www.nordtheme.com) (cool blue-gray) or [Rosé Pine](https://rosepinetheme.com) (muted mauve).
 - **Main color**: the caret, the current section and the buttons share one color. Keep the theme’s color, pick another one, or choose your own with the hue slider or a color code, such as #3b63bd. Type Papers makes it a little darker or lighter where that is needed to stay readable.
@@ -206,40 +208,44 @@ This uses the MyMemory service, so Type Papers asks you once before it sends any
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| Alt + K | Show all shortcuts |
-| Alt + ← / Alt + → | Previous / next sentence |
-| Alt + R | Retry sentence |
-| Alt + J | Jump to sentence |
-| Alt + E | Edit text |
-| Alt + S | Choose what to practice (paper, section, highlights) |
-| Alt + O | Outline on/off |
-| Alt + X | Sentence notes on/off |
-| Alt + F | Focus mode |
-| Ctrl + Space | Replay sentence |
-| Alt + L | Read aloud from here |
-| Tab, in Type mode | Skip the current word, its attached punctuation, and the following space |
-| Alt + D | Hide or show the text |
-| Space, in hidden text | Show a word you forgot and go on |
-| Alt + Enter | Speak instead of typing |
-| Alt + H | Reveal current word |
-| Alt + W | Look up word |
-| Alt + T | Translation |
-| Alt + M | Word notebook |
-| Alt + B | Practice report |
-| Alt + Q | Paper queue |
-| Alt + Y | Review workspace |
-| Alt + A | Patterns |
-| Alt + N | Notebook |
-| Alt + Z | Save sentence to Notebook |
-| Alt + I | Practice the pattern of this sentence |
-| Alt + U | Words |
-| Alt + C | Check your reading |
-| Alt + P | Word notebook |
-| Alt + V | Review cards |
-| Alt + G | Learning statistics |
-| Esc | Close lookup, stop audio, or leave focus mode |
+Open **Settings → Shortcuts** or choose **More → Keyboard shortcuts → Customize shortcuts**. Select a command and press the new combination. Delete clears the binding and Esc cancels recording. Use the curved arrow to reset one command or **Reset all** to restore this platform’s defaults. Changes save automatically. If a key is already assigned, clear it first.
+
+On macOS, ⌃ means Control, ⌘ Command, ⌥ Option, ⇧ Shift and ↩ Return. Option alone with a letter remains available for typing accents and symbols. On all platforms, Esc and the Read Aloud transport keys (Space and the left and right arrows) stay fixed.
+
+| Mac | Windows and Linux | Action |
+| --- | --- | --- |
+| ⌃K | Alt + K | Show all shortcuts |
+| ⌘← / ⌘→ | Alt + ← / Alt + → | Previous / next sentence |
+| ⌃R | Alt + R | Retry sentence |
+| ⌃J | Alt + J | Jump to sentence |
+| ⌃E | Alt + E | Edit text |
+| ⌃S | Alt + S | Choose what to practice (paper, section, highlights) |
+| ⌃O | Alt + O | Outline on/off |
+| ⌃X | Alt + X | Sentence notes on/off |
+| ⌃F | Alt + F | Focus mode |
+| ⌘↩ | Ctrl + Space | Replay sentence |
+| ⌃L | Alt + L | Read aloud from here |
+| Tab, in Type mode | Tab, in Type mode | Skip the current word, its attached punctuation, and the following space |
+| ⌃D | Alt + D | Hide or show the text |
+| Space, in hidden text | Space, in hidden text | Show a word you forgot and go on |
+| ⌥↩ | Alt + Enter | Speak instead of typing |
+| ⌃H | Alt + H | Reveal current word |
+| ⌃W | Alt + W | Look up word |
+| ⌃T | Alt + T | Translation |
+| ⌃M | Alt + M | Word notebook |
+| ⌃B | Alt + B | Practice report |
+| ⌃Q | Alt + Q | Paper queue |
+| ⌃Y | Alt + Y | Review workspace |
+| ⌃A | Alt + A | Patterns |
+| ⌃N | Alt + N | Notebook |
+| ⌃Z | Alt + Z | Save sentence to Notebook |
+| ⌃I | Alt + I | Practice the pattern of this sentence |
+| ⌃U | Alt + U | Words |
+| ⌃C | Alt + C | Check your reading |
+| ⌃P | Alt + P | Word notebook |
+| ⌃V | Alt + V | Review cards |
+| ⌃G | Alt + G | Learning statistics |
+| Esc | Esc | Close lookup, stop audio, or leave focus mode |
 
 Your operating system's own shortcuts may take priority.
 

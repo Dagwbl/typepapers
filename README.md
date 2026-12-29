@@ -47,7 +47,7 @@ Click a card to read more. Also included:
 - 🌐 **Translation.** Translate a sentence when you need help with it.
 - 🌗 **Light and dark.** Quiet color themes, with text size, spacing and width that you control.
 
-**[Read the full guide](docs/guide.md)** for every feature and setting, or press **Alt + K** while practicing to see all shortcuts.
+**[Read the full guide](docs/guide.md)** for every feature and setting, or press **⌃K** on Mac or **Alt + K** on Windows and Linux while practicing to see all shortcuts.
 
 ## How to practice
 
@@ -78,7 +78,7 @@ Your papers, words and history stay on your computer. Type Papers goes online on
 ## Good to know
 
 - Scanned PDFs need OCR first; EPUBs must contain readable text and be DRM-free. TXT and Markdown should be UTF-8. HTML practice reads the local snapshot text, without loading scripts, images, styles or external resources. A bare webpage URL is not supported.
-- Complex layouts, tables and equations can confuse the text extraction. Press **Alt + E** to correct a passage.
+- Complex layouts, tables and equations can confuse the text extraction. Press **⌃E** on Mac or **Alt + E** on Windows and Linux to correct a passage.
 - Tested in Zotero 10 on Windows and Linux, and in Zotero 11 on Linux.
 
 Found a problem? [Open an issue](https://github.com/Dagwbl/typepapers/issues).

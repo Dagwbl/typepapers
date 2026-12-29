@@ -31,7 +31,8 @@ import TranslateButton from './TranslateButton.vue'
 import HideButton from './HideButton.vue'
 import {cover,setCover,toggleCover,hiddenPart,isLong,giveUpWord,corrected} from './hiding.mjs'
 import TranslationNote from './TranslationNote.vue'
-import {getShortcutKey} from './shortcuts.mjs'
+import {getShortcutKey,commands} from './shortcuts.mjs'
+import {provideShortcuts} from './useShortcuts.js'
 import {onTyping, del, passWrong, filledBy, contextWordParts, filledBefore, skipWord} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
@@ -56,6 +57,7 @@ import TypingWord from './TypingWord.vue'
 const title=ref('Type Papers'), message=ref('Extracting document text…'), sentences=ref([]), index=ref(0)
 const input=ref(), picker=ref(), editor=ref(), source=ref(), settings=ref(), query=ref('')
 const options=reactive({...DEFAULTS})
+const {keyLabel,keyHint,byKey}=provideShortcuts(options)
 const {ignoreCase,mask,veil}=toRefs(options)
 const covered=computed(()=>cover(options))
 const pageLayout=computed(()=>readingLayout(options))
@@ -534,6 +536,7 @@ function pausePractice(){
 // Headphones: read the passage aloud from the current sentence; click a sentence to read from there.
 // Reading aloud always covers the whole body: a section or highlight scope switches to the paper first.
 function listen(){
+  if(mask.value&&!reading.value)return
   if(reading.value)return reader.end(),focus()
   pausePractice()
   const from=target.value
@@ -1278,68 +1281,68 @@ function findSentence(){
   query.value=''
   picker.value.showModal()
 }
-const shortcuts=[
-  ['Alt+Y','Review and notebook',()=>openWorkspace()],
-  ['Alt+N','Sentence notebook',()=>openWorkspace('Notebook')],
-  ['Alt+I','Practice the pattern of this sentence',()=>openWorkspace('Pattern',patternRow())],
-  ['Alt+U','Vocabulary practice',()=>openWorkspace('Words')],
-  ['Alt+Z','Save sentence',()=>favorite(currentRow.value)],
-  ['Ctrl+Space','Replay sentence',replay],
-  ['Alt+⬅','Previous sentence',()=>{if(index.value)go(index.value-1)}],
-  ['Alt+➡','Next sentence',next],
-  ['Alt+F','Toggle focus mode',toggleConciseMode],
-  ['Alt+M','Word notebook',openNotebook],
-  ['Alt+Q','Practice queue',showQueue],
-  ['Alt+B','Practice report',showReport],
-  ['Alt+L','Read aloud',listen],
-  ['Alt+R','Retry sentence',()=>go(index.value)],
-  ['Alt+D','Hide or show the text',toggleHiding],
-  ['Alt+Enter','Speak instead of typing',pressMic],
-  ['Alt+H','Reveal or hide current word',showWord],
-  ['Alt+W','Look up current word',lookupCurrent],
-  ['Alt+T','Show or hide translations',toggle],
-  ['Alt+A','Writing patterns',()=>study('Patterns')],
-  ['Alt+C','Check your reading',checkReading],
-  ['Alt+V','Review phrases',()=>study('Review')],
-  ['Alt+G','Learning statistics',()=>study('Statistics')],
-  ['Alt+S','Choose a section or highlights',()=>chooseSource()],
-  ['Alt+O','Show or hide the outline',()=>togglePanel('outline')],
-  ['Alt+X','Show or hide sentence notes',()=>togglePanel('notes')],
-  ['Alt+P','Word notebook',openNotebook],
-  ['Alt+J','Find a sentence',findSentence],
-  ['Alt+E','Edit text',edit],
-  ['Alt+K','Keyboard shortcuts',()=>help.value.showModal()],
-  ['Escape','Close lookup or stop speech',()=>{if(note.open)closeNote();else if(listenOptions.value?.close());else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()}]
-]
+const actions={
+  review:()=>openWorkspace(),
+  notes:()=>openWorkspace('Notebook'),
+  pattern:()=>openWorkspace('Pattern',patternRow()),
+  vocabulary:()=>openWorkspace('Words'),
+  save:()=>favorite(currentRow.value),
+  replay,
+  previous:()=>{if(reading.value)return reader.skip(-1);if(index.value)go(index.value-1)},
+  next:()=>reading.value?reader.skip(1):next(),
+  focus:toggleConciseMode,
+  words:openNotebook,
+  queue:showQueue,
+  report:showReport,
+  listen,
+  retry:()=>go(index.value),
+  hide:toggleHiding,
+  speak:pressMic,
+  hint:showWord,
+  lookup:lookupCurrent,
+  translate:toggle,
+  writing:()=>study('Patterns'),
+  check:checkReading,
+  phrases:()=>study('Review'),
+  statistics:()=>study('Statistics'),
+  source:()=>chooseSource(),
+  outline:()=>togglePanel('outline'),
+  sentenceNotes:()=>togglePanel('notes'),
+  wordNotebook:openNotebook,
+  find:findSentence,
+  edit,
+  help:()=>help.value.showModal(),
+  escape:()=>{if(note.open)closeNote();else if(listenOptions.value?.close());else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()},
+  skip:skipTypingWord
+}
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
-  ...(bridge.value.library?.journal?[['Check your reading','Alt+C',BookOpen,checkReading]]:[]),
-  ['Edit text','Alt+E',PencilLine,edit],
+  ...(bridge.value.library?.journal?[['Check your reading',keyLabel('check'),BookOpen,checkReading]]:[]),
+  ['Edit text',keyLabel('edit'),PencilLine,edit],
   null,
-  ['Practice report','Alt+B',ChartColumn,showReport],
-  ['Writing practice','Alt+A',GraduationCap,()=>study('Patterns')],
+  ['Practice report',keyLabel('report'),ChartColumn,showReport],
+  ['Writing practice',keyLabel('writing'),GraduationCap,()=>study('Patterns')],
   ...(bridge.value.library?.journal?[['Practice a talk','',Presentation,()=>openWorkspace('Talk')]]:[]),
-  ...(bridge.value.library?[['Practice queue','Alt+Q',Library,showQueue]]:[]),
+  ...(bridge.value.library?[['Practice queue',keyLabel('queue'),Library,showQueue]]:[]),
   null,
-  ['Keyboard shortcuts','Alt+K',Keyboard,()=>help.value.showModal()]
+  ['Keyboard shortcuts',keyLabel('help'),Keyboard,()=>help.value.showModal()]
 ])
 function key(e){
-  if(e.isComposing || menuOpen() || document.querySelector('dialog[open]') || !target.value) return
-  const shortcut=shortcuts.find(([binding])=>binding===getShortcutKey(e))
-  if(shortcut){
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||menuOpen()||document.querySelector('dialog[open]')||!target.value)return
+  const practice=e.target===input.value
+  if(!practice&&e.target!==voice.value&&e.target.closest?.('input,textarea,select,[contenteditable]'))return
+  const chord=getShortcutKey(e)
+  const id=chord==='Escape'?'escape':byKey.value.get(chord)
+  if(id){
+    if(id==='skip'&&(!practice||saying.value||covered.value||reading.value||done.value))return
+    if((id==='listen'&&mask.value&&!reading.value)||(id==='hint'&&!covered.value))return
     e.preventDefault()
     e.stopPropagation()
-    if(!e.repeat) shortcut[2]()
+    if(!e.repeat)actions[id]()
     return
   }
-  if(e.key==='Backspace' && e.target===input.value){e.preventDefault();backspace();return}
-
-  if(e.metaKey || e.ctrlKey || e.altKey) return
-  if(e.key==='Tab' && !e.shiftKey && e.target===input.value && !saying.value && !covered.value && !reading.value && !done.value){
-    e.preventDefault()
-    if(!e.repeat)skipTypingWord()
-    return
-  }
+  if(e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.key==='Backspace'&&practice){e.preventDefault();backspace();return}
   if(reading.value && !e.target.closest?.('button,select,[contenteditable]') && (e.target===input.value || !e.target.matches?.('input,textarea'))){
     const act={' ':reader.toggle,ArrowLeft:()=>reader.skip(-1),ArrowRight:()=>reader.skip(1)}[e.key]
     if(act){e.preventDefault();if(!e.repeat)act();return}
@@ -1372,12 +1375,12 @@ function apply(){
   <div class="brand" :title="title"><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Type Papers"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--fill)"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="#fff" fill="none"/><path stroke="#fff" stroke-opacity=".65" d="M17.5 12v6"/></svg><div class="where"><h1>{{title}}</h1><small v-if="target">{{sourceName}}</small></div></div>
   <nav aria-label="Tools">
     <div class="tool-group" role="group" aria-label="Text">
-      <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
-      <button id="focus-mode" title="Focus mode (Alt + F)" @click="toggleConciseMode"><Maximize2/></button>
+      <button id="sources" :title="'Practice from sections and highlights'+keyHint('source')" @click="chooseSource()"><Layers/></button>
+      <button id="focus-mode" :title="'Focus mode'+keyHint('focus')" @click="toggleConciseMode"><Maximize2/></button>
     </div>
     <div class="tool-group" role="group" aria-label="This sentence">
-      <button id="listen" :class="{selected:reading}" :aria-pressed="reading" :title="reading?'Stop reading aloud (Alt + L)':'Read aloud from this sentence (Alt + L)'" :disabled="!target||mask" @click="listen"><Headphones/></button>
-      <button v-if="bridge.library" id="notebook" title="Word notebook (Alt + P)" @click="openNotebook"><BookA/></button>
+      <button id="listen" :class="{selected:reading}" :aria-pressed="reading" :title="reading?'Stop reading aloud'+keyHint('listen'):'Read aloud from this sentence'+keyHint('listen')" :disabled="!target||mask" @click="listen"><Headphones/></button>
+      <button v-if="bridge.library" id="notebook" :title="'Word notebook'+keyHint('wordNotebook')" @click="openNotebook"><BookA/></button>
     </div>
     <div class="tool-group"><MoreMenu :items="moreTools" @close="focus"/></div>
     <div class="tool-group" role="group" aria-label="Help and settings">
@@ -1413,7 +1416,7 @@ function apply(){
     <p v-if="message" role="status">{{message}}</p>
     <div v-else class="article-content" :class="{dictation:mask,'reading-mode':reading}">
       <input ref="input" class="mobile-input" id="input" aria-label="Type the current sentence"
-        @beforeinput="e=>{if(e.inputType==='deleteContentBackward'){e.preventDefault();backspace()}}" autocomplete="off" spellcheck="false" autocapitalize="off"
+        @beforeinput="e=>{if(!e.isComposing&&e.inputType==='deleteContentBackward'){e.preventDefault();backspace()}}" autocomplete="off" spellcheck="false" autocapitalize="off"
         @input="type" @focus="focused=true" @blur="focused=false;last=0"/>
       <article :aria-label="title" :class="{focused}">
         <div class="section">
@@ -1462,13 +1465,13 @@ function apply(){
     :title="'Words said in this sentence'+(unsaid.length?'. '+missedSentences+' missed words: click to say '+(unsaid.length===1?'it':'them')+' again':'')">
     <em v-if="unsaid.length" :aria-label="missedSentences+' missed words'">{{unsaid.length}}</em><span class="speak-count"><b>{{heard.said}}</b> / {{heard.total}}</span>
   </component>
-  <button title="Back to typing (Alt + Enter)" aria-label="Back to typing" @click="toggleSpeak"><X/></button>
+  <button :title="'Back to typing'+keyHint('speak')" aria-label="Back to typing" @click="toggleSpeak"><X/></button>
 </div>
 </template>
 <template #footer>
 <footer v-if="target" @mousedown="keepListening">
   <div class="footer-left">
-    <button v-if="!concise" id="outline-toggle" :class="{selected:panels.outline}" :aria-pressed="!!panels.outline" title="Outline (Alt + O)" @click="togglePanel('outline')"><PanelLeft/></button>
+    <button v-if="!concise" id="outline-toggle" :class="{selected:panels.outline}" :aria-pressed="!!panels.outline" :title="'Outline'+keyHint('outline')" @click="togglePanel('outline')"><PanelLeft/></button>
   <div class="hint" role="status">
     <span v-if="reading&&audioError" class="error">{{audioError}}</span>
     <template v-else-if="reading"><span v-if="readingOn&&(voiceStatus||readingWaits)">{{voiceStatus||'Preparing audio…'}}</span></template>
@@ -1484,12 +1487,12 @@ function apply(){
         <em v-if="result.combo>1" :data-text="'×'+result.combo">×{{result.combo}}</em>
       </span>
     </template>
-    <span v-else-if="covered && mistake" class="error">Not quite · Type over it, or press Alt + H to see the word</span>
+    <span v-else-if="covered && mistake" class="error">Not quite · Type over it{{keyLabel('hint')?', or press '+keyLabel('hint')+' to see the word':''}}</span>
     <span v-else-if="mistake" class="error">Not quite · Type {{expected===' '?'a space':'“'+expected+'”'}} to replace it, or press Backspace</span>
     <span v-else-if="done" class="success"><Check/>{{stats.complete?'Practice complete':run.partial?'Partial sentence':'Correct'}} · Press Enter {{final?'for report':'to continue'}} <CornerDownLeft/></span>
     <span v-else-if="audioError" class="error">{{audioError}}</span>
     <span v-else-if="voiceStatus">{{voiceStatus}}</span>
-    <span v-else-if="mask"><Volume2/>Dictation · Alt + H for a hint</span>
+    <span v-else-if="mask"><Volume2/>Dictation{{keyLabel('hint')?' · '+keyLabel('hint')+' for a hint':''}}</span>
     <span v-else-if="hidden"><EyeOff/>Forgot a word? Press Space</span>
     <span v-else-if="!focused||!typed"><Keyboard/>{{focused?'Start typing the first word':'Click the passage to type'}}</span>
   </div>
@@ -1497,10 +1500,10 @@ function apply(){
   <div class="dock">
     <div class="mover" role="group" aria-label="Move between sentences">
       <button v-if="reading" id="reading-prev" title="Previous sentence (Left arrow)" :disabled="!readingAt" @click="reader.skip(-1);focus()"><ChevronLeft/></button>
-      <button v-else id="prev" title="Previous sentence (Alt + Left)" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
-      <button id="jump" title="Find a sentence (Alt + J)" @click="findSentence()">{{(reading?readingAt:index)+1}} <small>/ {{sentences.length}}</small></button>
+      <button v-else id="prev" :title="'Previous sentence'+keyHint('previous')" :disabled="!index" @click="go(index-1)"><ChevronLeft/></button>
+      <button id="jump" :title="'Find a sentence'+keyHint('find')" @click="findSentence()">{{(reading?readingAt:index)+1}} <small>/ {{sentences.length}}</small></button>
       <button v-if="reading" id="reading-next" title="Next sentence (Right arrow)" :disabled="readingAt+1>=sentences.length" @click="reader.skip(1);focus()"><ChevronRight/></button>
-      <button v-else id="next" :class="{primary:ready}" :title="(final?'Practice report':ready?'Next sentence':'Skip to the next sentence')+' (Alt + Right)'" @click="next"><ChartColumn v-if="final"/><ChevronRight v-else/></button>
+      <button v-else id="next" :class="{primary:ready}" :title="(final?'Practice report':ready?'Next sentence':'Skip to the next sentence')+keyHint('next')" @click="next"><ChartColumn v-if="final"/><ChevronRight v-else/></button>
     </div>
     <div v-if="reading" class="tool-group" role="group" aria-label="Read aloud">
       <button id="reading-toggle" class="selected" :title="readingOn?'Pause (Space)':'Continue (Space)'" @click="reader.toggle();focus()"><Pause v-if="readingOn"/><Play v-else/></button>
@@ -1510,25 +1513,25 @@ function apply(){
     <template v-else>
     <div class="tool-group" role="group" aria-label="Listen">
       <button v-if="speaking" id="play" class="selected" title="Stop the voice (Esc)" @click="stop();focus()"><Square fill="currentColor"/></button>
-      <button v-else id="play" title="Hear this sentence (Ctrl + Space)" @click="replay"><Volume2/></button>
+      <button v-else id="play" :title="'Hear this sentence'+keyHint('replay')" @click="replay"><Volume2/></button>
       <button id="auto-read" :class="{selected:options[readsFirst]}" :title="saying?'Repeat: hear each sentence, then say it':'Read each sentence aloud when you start it'" :aria-pressed="options[readsFirst]" @click="options[readsFirst]=!options[readsFirst];focus()"><AudioLines/></button>
     </div>
     <div class="tool-group" role="group" aria-label="This sentence">
-    <button id="repeat" title="Retry sentence (Alt + R)" @click="go(index)"><RotateCcw/></button>
+    <button id="repeat" :title="'Retry sentence'+keyHint('retry')" @click="go(index)"><RotateCcw/></button>
     <TranslateButton :on="visible" :options="options" @toggle="toggle();focus()" @choose="choose" @close="focus"/>
     <HideButton :way="covered" :ahead="options.wordsAhead" @toggle="toggleHiding" @choose="way=>setCover(options,way)" @ahead="n=>options.wordsAhead=n" @close="focus"/>
-    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing (Alt + Enter)':resting?'Listen again (Alt + Enter)':'Stop and go back to typing (Alt + Enter)'" @click="pressMic"><Mic/></button>
-    <button id="reveal" :disabled="!covered" :class="{selected:revealed}" title="Reveal current word (Alt + H)" @click="showWord"><Lightbulb/></button>
+    <button id="speak" :aria-pressed="saying" :class="{selected:saying&&!resting,mic:1,live:saying&&ear.state==='on'}" :style="{'--level':ear.level.toFixed(2)}" :title="!saying?'Speak instead of typing'+keyHint('speak'):resting?'Listen again'+keyHint('speak'):'Stop and go back to typing'+keyHint('speak')" @click="pressMic"><Mic/></button>
+    <button id="reveal" :disabled="!covered" :class="{selected:revealed}" :title="'Reveal current word'+keyHint('hint')" @click="showWord"><Lightbulb/></button>
     </div>
     </template>
   </div>
   <div class="footer-right">
-    <button id="stats" class="stats" title="Active typing time, words per minute and accuracy. Click for the practice report (Alt + B)" @click="showReport">
+    <button id="stats" class="stats" :title="'Active typing time, words per minute and accuracy. Click for the practice report'+keyHint('report')" @click="showReport">
       <span class="stat-time"><b>{{clock(elapsed)}}</b></span>
       <span class="stat-speed"><b>{{live.speed}}</b> wpm</span>
       <span class="stat-accuracy"><b>{{live.accuracy}}</b>% <i>accuracy</i></span>
     </button>
-    <button v-if="!concise" id="notes-toggle" :class="{selected:panels.notes}" :aria-pressed="!!panels.notes" title="Sentence notes (Alt + X)" @click="togglePanel('notes')"><PanelRight/></button>
+    <button v-if="!concise" id="notes-toggle" :class="{selected:panels.notes}" :aria-pressed="!!panels.notes" :title="'Sentence notes'+keyHint('sentenceNotes')" @click="togglePanel('notes')"><PanelRight/></button>
   </div>
 </footer>
 </template>
@@ -1553,9 +1556,10 @@ function apply(){
 <TranslationNote v-if="note.open" :note="note" :language="options.language" @allow="allow();focus()" @retry="retryNote();focus()"/>
 <dialog ref="help" class="settings" @close="focus">
   <h2>Keyboard shortcuts<button title="Close" @click="help.close()"><X/></button></h2>
-  <div class="shortcut"><span>Skip the current word in Type mode</span><kbd>Tab</kbd></div>
-  <div v-for="[binding,label] in shortcuts" :key="binding" class="shortcut"><span>{{label}}</span><kbd>{{binding}}</kbd></div>
-  <p>Click a word for offline definitions. In dictation, hover to reveal one word or use Alt + H.</p>
+  <button class="selected" @click="help.close();settings.open('shortcuts')">Customize shortcuts</button>
+  <div v-for="[id,label] in commands" :key="id" class="shortcut"><span>{{label}}</span><kbd>{{keyLabel(id)||'Off'}}</kbd></div>
+  <div class="shortcut"><span>Close lookup or stop speech</span><kbd>Esc</kbd></div>
+  <p>Click a word for offline definitions. In dictation, hover to reveal one word.</p>
 </dialog>
 
 <dialog ref="editor" @close="focus">

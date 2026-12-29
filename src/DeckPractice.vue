@@ -333,7 +333,7 @@ defineExpose({start,suspend,save})
       <small v-else>{{card.source}}</small>
       <span class="tools9">
         <button v-if="!flips" class="icon9" title="Hear it again" aria-label="Hear it again" @click="emit('speak',answer)"><Volume2/></button>
-        <button class="icon9" :disabled="!history.length" :title="history.length?'Undo '+history.at(-1).label+' (U or Ctrl + Z)':'Nothing to undo'" aria-label="Undo" @click="undo"><Undo2/></button>
+        <button class="icon9" :disabled="!history.length" :title="history.length?'Undo '+history.at(-1).label+(system==='mac'?' (U or ⌘Z)':' (U or Ctrl + Z)'):'Nothing to undo'" aria-label="Undo" @click="undo"><Undo2/></button>
         <template v-if="card.kind==='word'">
           <button v-if="rating" class="icon9" title="Skip until tomorrow" aria-label="Skip until tomorrow" @click="retire('skip')"><CalendarClock/></button>
           <button class="icon9" title="Mastered: I know this word, stop reviewing it" aria-label="Mark as mastered" @click="retire('mastered')"><CheckCheck/></button>

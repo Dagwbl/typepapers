@@ -1,6 +1,7 @@
 <script setup>
 import {ref,computed,nextTick} from 'vue'
-import {X,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,Filter,Square,Minus,Plus,Check,ChevronRight,Download,Upload,Info,Coffee,ExternalLink} from 'lucide-vue-next'
+import {X,Command,Keyboard,ALargeSmall,Volume2,BookA,RefreshCw,Filter,Square,Minus,Plus,Check,ChevronRight,Download,Upload,Info,Coffee,ExternalLink} from 'lucide-vue-next'
+import ShortcutSettings from './ShortcutSettings.vue'
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import {skipEntries,skipPreview,entryKind} from './academic.mjs'
@@ -12,7 +13,7 @@ import {WORD_VOICES} from './youdao.mjs'
 import {system} from './ear.js'
 const props=defineProps({options:Object,voices:Array,voiceStatus:String,audioError:String,speaking:Boolean,canListen:Boolean,sentences:Array,backup:Object,about:Object,beforeBackup:Function})
 const emit=defineEmits(['open','close','listen','stop','reading'])
-const pages=[['typing','Typing',Keyboard],['skip','Filter',Filter],['speech','Speech',Volume2],['words','Words',BookA],['data','Sync and backup',RefreshCw],['about','About',Info]]
+const pages=[['typing','Typing',Keyboard],['skip','Filter',Filter],['speech','Speech',Volume2],['words','Words',BookA],['shortcuts','Shortcuts',Command],['data','Sync and backup',RefreshCw],['about','About',Info]]
 const panel=ref(),body=ref(),page=ref('typing')
 const pageName=computed(()=>pages.find(p=>p[0]===page.value)[1])
 const reading=computed({get:()=>autoRead.get(props.options),set:v=>autoRead.set(props.options,v)})
@@ -89,7 +90,8 @@ defineExpose({open})
     <header><h3>{{pageName}}</h3><button title="Close settings" aria-label="Close settings" @click="panel.close()"><X/></button></header>
     <div ref="body" id="prefs-page" class="prefs-body" role="tabpanel" :aria-labelledby="'prefs-tab-'+page">
 
-      <template v-if="page==='typing'">
+      <ShortcutSettings v-if="page==='shortcuts'"/>
+      <template v-else-if="page==='typing'">
         <div class="pref-group">
           <SettingRow toggle title="Go to the next sentence automatically" hint="For typing. When off, press Enter to continue." v-model="options.autoAdvance"/>
           <SettingRow toggle title="Stop at a wrong key" hint="When off, the wrong key stays in red and you keep typing." v-model="options.stopOnError"/>

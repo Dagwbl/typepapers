@@ -1,5 +1,7 @@
 <!-- TypeWords TypingArticle end options and currentPractice learning record, GPL-3.0 -->
 <script setup>
+import {useShortcuts} from './useShortcuts.js'
+const {keyLabel,keyHint}=useShortcuts()
 import {ref,computed} from 'vue'
 import {X,EarOff,SpellCheck,RotateCcw,Flame,CalendarCheck,Target} from 'lucide-vue-next'
 import {dayKey,week,progress} from './study.mjs'
@@ -47,9 +49,9 @@ const leading=computed(()=>{
   const notes=(...list)=>list.filter(Boolean).join(' · ')
   return [
     ['Patterns used',now.patterns,'',now.patterns?notes(many(now.sentences,'new sentence'),before.patterns&&'week before '+many(before.patterns,'pattern')):
-      saved?many(saved,'pattern')+' saved. Write a sentence with one.':'Press Alt + I on a good sentence.'],
-    ['Words remembered',now.recallTried?now.recalled:'–',now.recallTried?'/ '+now.recallTried:'',now.recallTried?notes('in word reviews',before.recallTried&&'week before '+before.recalled+' / '+before.recallTried):'Review your words with Alt + Y.'],
-    ['Caught on first hearing',now.caught==null?'–':now.caught+'%','',now.heardTried?notes(now.heard+' of '+many(now.heardTried,'word'),before.caught!=null&&'week before '+before.caught+'%'):'Type by ear with Alt + D.']
+      saved?many(saved,'pattern')+' saved. Write a sentence with one.':keyLabel('pattern')?'Press '+keyLabel('pattern')+' on a good sentence.':'Choose a sentence to practice its pattern.'],
+    ['Words remembered',now.recallTried?now.recalled:'–',now.recallTried?'/ '+now.recallTried:'',now.recallTried?notes('in word reviews',before.recallTried&&'week before '+before.recalled+' / '+before.recallTried):'Review your words'+keyHint('review')+'.'],
+    ['Caught on first hearing',now.caught==null?'–':now.caught+'%','',now.heardTried?notes(now.heard+' of '+many(now.heardTried,'word'),before.caught!=null&&'week before '+before.caught+'%'):'Type by ear'+keyHint('hide')+'.']
   ]
 })
 const minutes=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')
@@ -110,7 +112,7 @@ defineExpose({open})
     <section v-if="journal">
       <div class="report-title"><h3>Today</h3><small v-if="chain"><Flame/>{{many(chain,'day')}} in a row</small>
         <button :aria-pressed="editing" @click="editing=!editing"><Target/>{{editing?'Done':'Change goals'}}</button>
-        <button title="Due reviews, notebook and saved sessions (Alt + Y)" @click="act('review')"><CalendarCheck/>Review and notebook</button></div>
+        <button :title="'Due reviews, notebook and saved sessions'+keyHint('review')" @click="act('review')"><CalendarCheck/>Review and notebook</button></div>
       <div class="report-goals">
         <div v-for="[label,n,key] in goalTiles" :key="key">
           <div><span>{{label}}</span><label v-if="editing">Goal <input type="number" min="1" max="180" :aria-label="'Daily goal: '+label" :value="goals[key]" @change="setGoal(key,$event.target.value)"></label><span v-else><b>{{n}}</b> / {{goals[key]}}</span></div>

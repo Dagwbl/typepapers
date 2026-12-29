@@ -55,13 +55,14 @@ test('the hue slider and color codes agree',()=>{
   assert.equal(hueOf('#808080'),0)
 })
 
-test('speaker labels stay distinct and readable across themes and custom accents',async()=>{
-  const {speakerPalette}=await import('../src/palettes.mjs')
+test('eight Zotero annotation colors keep their order, opacity and contrast across themes',async()=>{
+  const {speakerPalette,SPEAKER_COUNT}=await import('../src/palettes.mjs')
+  assert.equal(SPEAKER_COUNT,8)
+  const rgb=['46 168 229','229 110 238','95 178 54','241 152 55','162 138 229','255 212 0','255 102 102','170 170 170']
   for(const p of PALETTES)for(const dark of [false,true])for(const accent of ['','#888888','#ff00ff']){
     const c=withMainColor(dark?p.dark:p.light,accent,dark)
-    const {labels,ink,activeLabels,activeInk}=speakerPalette(c,dark)
-    assert.equal(new Set(labels).size,12)
-    for(const bg of labels)assert.ok(contrast(ink,bg)>=4.5)
-    for(const bg of activeLabels)assert.ok(contrast(activeInk,bg)>=4.5)
+    const {labels,ink,backgrounds}=speakerPalette(c,dark)
+    assert.deepEqual(labels,rgb.map(value=>`rgb(${value} / ${dark?'0.18':'0.14'})`))
+    for(const bg of backgrounds)assert.ok(contrast(ink,bg)>=4.5,p.name+' '+bg)
   }
 })
