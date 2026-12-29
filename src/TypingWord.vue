@@ -49,7 +49,7 @@ const nextHidden = computed(() => !!props.veil && props.veil[0] <= props.word.in
     <span v-else-if="item.type === 'input-wrong'" class="input-wrong" :class="{blank: item.val === ' '}">{{ item.val === ' ' ? '\u00a0' : item.val }}</span>
     <!-- The key makes a new caret for every keystroke, so its blink starts over. In dictation the
          letters are hidden, so the caret is a bar beside them. -->
-    <span v-else-if="item.type === 'word-end'" class="word-end"><span v-if="isTyping && dictation" :key="item.val.length" class="caret caret-bar" aria-hidden="true"></span><span :class="classNames"><span :key="item.val.length" :class="{caret: isTyping && !dictation, veil: nextHidden}">{{ item.val[0] }}</span><span v-for="([text, hidden], n) in rest" :key="n" :class="{veil: hidden}">{{ text }}</span></span></span>
+    <span v-else-if="item.type === 'word-end'" class="word-end"><span v-if="isTyping && dictation" :key="item.val.length" class="caret caret-bar" aria-hidden="true"></span><span :class="classNames" :aria-hidden="dictation?true:null"><span :key="item.val.length" :class="{caret: isTyping && !dictation, veil: nextHidden}">{{ item.val[0] }}</span><span v-for="([text, hidden], n) in rest" :key="n" :class="{veil: hidden}">{{ text }}</span></span></span>
     <span v-else :class="item.type">{{ item.val }}</span>
   </template>
 </template>

@@ -59,3 +59,19 @@ export function withMisses(text, start, misses) {
 export function passWrong(sentence, offset, settings, ranges=spans(sentence,settings)) {
   return sentence.slice(0,advance(ranges,offset+1))
 }
+
+// A whole word may be supplied by a filter even if only its trailing punctuation remains.
+export function filledBy(ranges,{start,word}){
+  return ranges.some(([a,b])=>a<=start&&b>start&&(b>=start+word.length||!/[\p{L}\p{N}]/u.test(word.slice(b-start))))
+}
+
+// Draw a separate blank for each hidden context word, leaving real spaces between them.
+// Passing no ranges keeps normal copy and completed context readable without lines.
+export function contextWordParts(words,missed,ranges){
+  return words.map(w=>{
+    const underline=ranges!=null&&!w.raised&&!filledBy(ranges,w)
+    return {...w,underline,
+      parts:withMisses(w.word+(w.nextSpace&&!underline?' ':''),w.start,missed),
+      gap:underline&&w.nextSpace?withMisses(' ',w.end,missed):[]}
+  })
+}

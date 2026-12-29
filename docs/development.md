@@ -8,6 +8,8 @@ npm test        # text processing and learning logic
 npm run build   # compile src/ into addon/content/
 ```
 
+For a browser-level regression of hidden-word underlines, install Python Playwright and its Chromium browser, then run `python scripts/test-typing-ui.py` after building. The test opens the actual practice page and checks plain Type, Dictation placeholders, memory mode, progress, navigation and filter changes.
+
 The built files (`practice.js`, `sidebar.js`, `local-text.js` and `speech/`) are not in Git; GitHub Actions builds them for every release. To package the plugin yourself, run `./build.ps1` in PowerShell 7, or build and then zip the contents of `addon/` into `Type-Papers.xpi`.
 
 ## Releases

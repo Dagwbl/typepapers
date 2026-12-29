@@ -126,3 +126,31 @@ test('an apostrophe inside a word is not a quote', () => {
   const text="The 'dry' mix's mass."
   assert.deepEqual(enter(text,"The dry mix's mass.",{quotes:true}),{input:text,errors:[]})
 })
+
+test('hidden context sentences show separate blanks only for typeable words', async () => {
+  const {contextWordParts}=await import('../src/typing.mjs')
+  const {visibleWords,citations,raisedCitations}=await import('../src/academic.mjs')
+  const text='DR. GREEN: Pick 12 flowers [4] from [5].'
+  const settings={speakerLabels:true,numbers:true,hideCitations:true}
+  const words=visibleWords(text,citations(text),raisedCitations(text))
+  const rows=contextWordParts(words,undefined,spans(text,settings))
+  assert.deepEqual(rows.filter(w=>w.underline).map(w=>w.word),['Pick','flowers','from','.'])
+  assert.ok(rows.filter(w=>w.raised).every(w=>!w.underline))
+  assert.ok(rows.filter(w=>w.underline).every(w=>w.parts.every(p=>!p.text.endsWith(' '))))
+  assert.deepEqual(rows.find(w=>w.word==='Pick').gap,[{text:' ',missed:false}])
+  assert.equal(rows.map(w=>w.parts.concat(w.gap).map(p=>p.text).join('')).join(''),words.map(w=>w.word+(w.nextSpace?' ':'')).join(''))
+  assert.ok(contextWordParts(words,undefined).every(w=>!w.underline))
+  assert.ok(contextWordParts(words,undefined,spans(text,{...settings,speakerLabels:false})).find(w=>w.word==='DR.').underline)
+})
+
+test('word blanks preserve spacing and normal context preserves wrong keys',async()=>{
+  const {contextWordParts}=await import('../src/typing.mjs')
+  const {visibleWords}=await import('../src/academic.mjs')
+  const words=visibleWords('Cat sat.')
+  const pending=contextWordParts(words,{1:'x',3:'_'},[])
+  assert.deepEqual(pending[0].parts,[{text:'C',missed:false},{text:'x',missed:true},{text:'t',missed:false}])
+  assert.deepEqual(pending[0].gap,[{text:'_',missed:true}])
+  const completed=contextWordParts(words,{1:'x',3:'_'})
+  assert.equal(completed.some(w=>w.underline),false)
+  assert.deepEqual(completed[0].parts,[...pending[0].parts,...pending[0].gap])
+})

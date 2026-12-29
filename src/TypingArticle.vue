@@ -31,7 +31,7 @@ import HideButton from './HideButton.vue'
 import {cover,setCover,toggleCover,hiddenPart,isLong,giveUpWord,corrected} from './hiding.mjs'
 import TranslationNote from './TranslationNote.vue'
 import {getShortcutKey} from './shortcuts.mjs'
-import {onTyping, del, passWrong, withMisses, filledBefore, skipWord} from './typing.mjs'
+import {onTyping, del, passWrong, filledBy, contextWordParts, filledBefore, skipWord} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation,stopDictation} from './ear.js'
@@ -235,11 +235,7 @@ const paragraphs=computed(()=>{
     if(group?.kind==='para'&&same(prev,row))group.ids.push(i)
     else out.push({kind:'para',key:'p'+i,ids:[i]})
   }
-  if(!mask.value)return out
-  // Dictation hides the text ahead, and shows a sentence again once it has been typed in this attempt.
-  const finished=new Set([...run.value.finished,...(saying.value?run.value.spoken||[]:[])]),shown=i=>i===i0||i<i0&&finished.has(i)
-  const kept=out.map(g=>g.kind==='para'?{...g,ids:g.ids.filter(shown)}:g)
-  return kept.filter((g,n)=>g.kind==='para'?g.ids.length:kept[n+1]?.ids?.length)
+  return out
 })
 // Sentences typed in this attempt, or at any time before (matched by content).
 const typedLines=computed(()=>{
@@ -247,6 +243,9 @@ const typedLines=computed(()=>{
   return new Set(sentences.value.flatMap((t,i)=>finished.has(i)||done.has(fingerprint(t))?[i]:[]))
 })
 const pastLines=computed(()=>saying.value?new Set([...typedLines.value,...(run.value.spoken||[])]):typedLines.value)
+// In dictation, only sentences completed in this attempt may be exposed, even on a repeat.
+const attemptLines=computed(()=>new Set([...run.value.finished,...(saying.value?run.value.spoken||[]:[])]))
+const contextDone=id=>mask.value?attemptLines.value.has(id):pastLines.value.has(id)
 const missesOf=id=>(saying.value?run.value.unsaid:run.value.misses)?.[id]
 // Facts for the notes beside the text.
 const sectionNote=computed(()=>{
@@ -272,7 +271,16 @@ function refreshLive(){
 }
 // Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
 const shownWords=text=>options.hideCitations?visibleWords(text,citations(text),raisedCitations(text)):visibleWords(text)
-function contextWords(text,missed){return shownWords(text).map(w=>({start:w.start,raised:w.raised,parts:withMisses(w.word+(w.nextSpace?' ':''),w.start,missed)}))}
+// Keep the passage layout in dictation, but replace each unfinished context word with a blank.
+const contextRanges=computed(()=>{
+  const pending=new Map()
+  if(!mask.value)return pending
+  for(const group of paragraphs.value)if(group.kind==='para')
+    for(const id of group.ids)if(id!==index.value&&!contextDone(id))
+      pending.set(id,spans(sentences.value[id]||'',options))
+  return pending
+})
+function contextWords(id){return contextWordParts(shownWords(sentences.value[id]||''),contextRanges.value.has(id)?undefined:missesOf(id),contextRanges.value.get(id))}
 // The next two sentences are listened for as well, unless each sentence is heard first or said again.
 const spokenList=text=>{const filled=spans(text,options);return shownWords(text).map(w=>({...w,auto:!!w.raised||filledBy(filled,w)}))}
 const caught=ref({})  // how often each word of this sentence was heard; twice is enough
@@ -305,10 +313,10 @@ const hidden=computed(()=>{
   const at=words.value.find(w=>w.current)?.start
   return at!=null&&heard.value.said?hiddenPart(options.wordsAhead,at,0,target.value):null
 })
-const hiddenIn=word=>hidden.value&&!(revealed.value&&word.current)?[hidden.value[0]-word.start,hidden.value[1]-word.start]:null
+const hiddenIn=word=>hidden.value&&!word.raised&&!filledIn(word)&&!(revealed.value&&word.current)?[hidden.value[0]-word.start,hidden.value[1]-word.start]:null
 // A word is dimmed when nothing but symbols is left of it to type.
 const filledIn=word=>filledBy(ranges.value,word)
-function filledBy(ranges,{start,word}){return ranges.some(([a,b])=>a<=start&&b>start&&(b>=start+word.length||!/[\p{L}\p{N}]/u.test(word.slice(b-start))))}
+const dictationHidden=word=>mask.value&&!word.raised&&!filledIn(word)&&!(revealed.value&&word.current)
 const results=computed(()=>{
   const q=query.value.trim().toLowerCase()
   const found=[]
@@ -1206,7 +1214,7 @@ function sentencesOnScreen(){
   if(!page)return []
   return [...document.querySelectorAll('main .line[data-id]')].filter(el=>{
     const r=el.getBoundingClientRect()
-    return r.bottom>page.top&&r.top<page.bottom+page.height*.3
+    return !contextRanges.value.has(Number(el.dataset.id))&&r.bottom>page.top&&r.top<page.bottom+page.height*.3
   }).map(el=>Number(el.dataset.id))
 }
 // Translations change the height of the text. The sentence you are typing, or else the first one in view, keeps its place.
@@ -1247,7 +1255,7 @@ watch(covered,way=>{
   if(way!=='dictation')hearing=null
   revealed.value=false
   closeWordLookup()
-  if(way==='dictation' && target.value && !speaking.value) play()
+  if(way==='dictation'){closeNote();if(target.value&&!speaking.value)play()}
 })
 function showWord(){
   if(covered.value) revealed.value=!revealed.value
@@ -1414,14 +1422,13 @@ function apply(){
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
               <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @mouseenter="word.input.length<word.word.length&&hinted(word.start)" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
-                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="mask && !(revealed && word.current)" :veil="hiddenIn(word)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
-                  <span v-if="!reading && (!saying || mask) && !word.raised && !filledIn(word) && word.input.length<word.word.length && (!mask || !(revealed && word.current))" class="border-bottom"></span>
+                  <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="dictationHidden(word)" :veil="hiddenIn(word)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                 </span>
                 <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space"/>
               </span>
               <TranslationText v-if="lineOf(id)" v-bind="lineOf(id)" :language="options.language" @allow="allow();focus()" @retry="retry();focus()"/>
             </div>
-            <div v-else v-memo="[id===index-1,pastLines.has(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,missesOf(id),lineOf(id)]" role="button" class="line context" :data-id="id" :class="{prior:id===index-1,typed:pastLines.has(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(sentences[id]||'',missesOf(id))" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span><TranslationText v-if="lineOf(id)" v-bind="lineOf(id)" :language="options.language" @retry="retry();focus()"/></div>{{' '}}
+            <div v-else v-memo="[id===index-1,contextDone(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,missesOf(id),lineOf(id),contextRanges.get(id)]" role="button" class="line context" :data-id="id" :aria-label="contextRanges.has(id)?'Hidden sentence '+(id+1):null" :class="{prior:id===index-1,typed:contextDone(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextRanges.has(id)?$event.preventDefault():contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(id)" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><span :class="{'masked-context-word':w.underline}" :aria-hidden="w.underline?true:null"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span><template v-for="(part,n) in w.gap" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span><TranslationText v-if="!contextRanges.has(id)&&lineOf(id)" v-bind="lineOf(id)" :language="options.language" @retry="retry();focus()"/></div>{{' '}}
           </template>
           </div>
           </template>

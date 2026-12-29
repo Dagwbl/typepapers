@@ -39,8 +39,7 @@ article{font:400 var(--size)/var(--leading,1.6) var(--ui);letter-spacing:-.005em
 .reading-mode .caret{color:inherit;background:none;box-shadow:none;animation:none}
 @keyframes blink{50%{color:var(--next);background:color-mix(in srgb,var(--accent) 35%,transparent)}}
 @media(prefers-reduced-motion:reduce){.focused .caret{animation:none}}
-.border-bottom{position:absolute;inset:0;border-bottom:2px solid var(--muted);pointer-events:none}
-.word-wrap:hover .hide{opacity:1}
+.word-wrap:hover .hide{color:inherit;text-decoration:none}
 .context{color:var(--muted)}
 .error{color:var(--red)}
 .success{color:var(--accent)}
@@ -307,10 +306,12 @@ header.toolbar nav button span{white-space:nowrap}
 .input-wrong{color:var(--paper);background:var(--red);border-radius:.18em;padding:0 .03em;box-shadow:0 0 0 1px var(--red);animation:nudge .16s ease-out}
 .input-wrong.blank{display:inline-block;min-width:.42em}
 .section .input-missed{color:var(--red)}
-.hide{opacity:0}
+/* A hidden word retains its width as a separate underline. Unlike current-word hints,
+   hidden context is never revealed on hover. */
+.hide,.masked-context-word{color:transparent;text-decoration:underline 2px var(--muted);text-underline-offset:.24em;text-decoration-skip-ink:none;user-select:none}
 /* Letters to type from memory keep their place as a line, so nothing moves when they hide. */
 .veil,.focused .caret.veil{color:transparent;text-decoration:underline 2px var(--muted);text-underline-offset:.24em;text-decoration-skip-ink:none}
-.word-wrap:hover .veil:not(.caret){color:inherit}
+.word-wrap:hover .veil:not(.caret){color:inherit;text-decoration:none}
 .focused .caret.veil{animation-name:blink-veil}
 @keyframes blink-veil{50%{background:color-mix(in srgb,var(--accent) 35%,transparent)}}
 .notes .veiled{visibility:hidden}
