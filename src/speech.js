@@ -46,10 +46,11 @@ export function usePlaySentenceAudio(settings) {
     utterance.volume = settings.articleSoundVolume/100
     return utterance
   }
+  const spokenText = text => speakable(text,settings)
   function playSentenceAudio(event) {
     stop()
     // Citation markers and abbreviation periods break the flow of listening.
-    if (!event.word) event = {...event, sentence: event.sentence && speakable(event.sentence), next: event.next?.map(speakable)}
+    if (!event.word) event = {...event, sentence: event.sentence && spokenText(event.sentence), next: event.next?.map(spokenText).filter(Boolean)}
     audioError.value = ''
     if (!event.sentence || (!event.handle && !settings.articleSound)) return
     const id=generation
@@ -161,12 +162,27 @@ export function usePlaySentenceAudio(settings) {
     audioError.value=''
     speaking.value=true
     systemSpoke.value=false
-    const text = i => i<sentences.length ? speakable(sentences[i]) || sentences[i] : null
-    let at=from, player, held=false, slow=false
+    // Queue only audible sentences. Keep original indices for highlighting and pauses.
+    const rows=[]
+    let source=from
+    function text(i){
+      while(rows.length<=i && source<sentences.length){
+        const index=source++
+        const words=spokenText(sentences[index])
+        if(words)rows.push({words,index})
+      }
+      return rows[i]?.words ?? null
+    }
+    if(text(0)===null){
+      speaking.value=false
+      ended()
+      return
+    }
+    let at=0, player, held=false, slow=false
     const current = {close:()=>player?.close(), stopped, retune(){slow=false;player?.retune()}, handover:()=>player?.handover?.(), volume:()=>player?.volume()}
     passage = current
     const mine = () => passage===current
-    const heard = i => { if(mine()){at=i;onsentence(i)} }
+    const heard = i => { if(mine()){at=i;onsentence(rows[i].index)} }
     function finish(){
       if(!mine())return
       passage=null
@@ -185,7 +201,7 @@ export function usePlaySentenceAudio(settings) {
       let waiting=true
       const check=patience()
       const stream = createPassage({output, onwait(value){waiting=value;onwait(value)}, onsentence:heard, onend:finish,
-        pause, speed:()=>settings.articleSoundSpeed,
+        pause:i=>pause(rows[i].index), speed:()=>settings.articleSoundSpeed,
         parts:(i,first)=>text(i)===null ? null : synthesize(text(i), settings.voice, settings.articleSoundSpeed, first),
         prepare:i=>prepare(upcoming(text, i, settings.articleSoundSpeed), settings.voice, settings.articleSoundSpeed),
         onfail(err,i){
@@ -232,7 +248,7 @@ export function usePlaySentenceAudio(settings) {
         u.onend=()=>{
           if(id!==run)return
           queued.shift()
-          if(i+1>=sentences.length)finish()
+          if(text(i+1)===null)finish()
           else if(leaving){at=i+1;swap()}
           else add(i+2,id)
         }
@@ -268,6 +284,7 @@ export function usePlaySentenceAudio(settings) {
       resume(){if(mine()){held=false;speaking.value=true;player.resume()}},
     }
   }
+  watch(()=>settings.speakerLabels,stop)
   watch(()=>[settings.voice,settings.articleSoundSpeed],()=>passage?.retune())
   watch(naturalDownloading,busy=>{
     if(busy||!isNatural(settings.voice))return

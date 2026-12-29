@@ -115,7 +115,7 @@ defineExpose({open})
               <button v-for="[key,name,sampleText] in FILLS" :key="key" :aria-pressed="options[key]" @click="options[key]=!options[key]"><Check v-if="options[key]"/><Plus v-else/>{{name}}<small>{{sampleText}}</small></button>
             </div>
           </div>
-          <SettingRow toggle title="Skip dialogue speaker labels" hint="Automatically fills names or roles such as MAN:, MRS. WILLIAMS: and DOCTOR:." v-model="options.speakerLabels"/>
+          <SettingRow toggle title="Skip dialogue speaker labels" hint="Highlights and fills in roles like MAN: and MRS. WILLIAMS:. Sentence playback and Read Aloud skip them." v-model="options.speakerLabels"/>
           <SettingRow toggle title="Hide citation markers" hint="Removes [12] and (Smith et al., 2020). In “shown in [4]” it stays as a small superscript." v-model="options.hideCitations"/>
         </div>
         <h4>Rules</h4>

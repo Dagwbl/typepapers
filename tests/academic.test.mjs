@@ -139,3 +139,14 @@ test("optional dialogue speaker prefixes fill only labels, including OCR turn bo
  assert.deepEqual(speakerRanges("The ratio is 1:2. NOTE: keep it."),[]);
  assert.deepEqual(speakerRanges("The URL: https://example.test"),[]);
 });
+
+test('dialogue names are grouped for display without moving the dialogue',async()=>{
+  const {dialogueWords,visibleWords}=await import('../src/academic.mjs')
+  const text='~MRS. WILLIAMS: Hi! SOPHIE: Hello. MRS. WILLIAMS: Welcome.'
+  const list=dialogueWords(text,visibleWords(text))
+  assert.deepEqual(list.map(w=>w.speaker?.name||w.word),['Mrs. Williams','Hi!','Sophie','Hello.','Mrs. Williams','Welcome.'])
+  assert.equal(list[0].speaker.slot,list[4].speaker.slot)
+  assert.equal(list[0].speaker.slot,0)
+  assert.equal(list[2].speaker.slot,1)
+  assert.equal(list[1].start,text.indexOf('Hi!'))
+})

@@ -54,3 +54,14 @@ test('the hue slider and color codes agree',()=>{
   for(const hue of [0,45,120,200,300,359])assert.ok(Math.abs(hueOf(fromHue(hue))-hue)<=1)
   assert.equal(hueOf('#808080'),0)
 })
+
+test('speaker labels stay distinct and readable across themes and custom accents',async()=>{
+  const {speakerPalette}=await import('../src/palettes.mjs')
+  for(const p of PALETTES)for(const dark of [false,true])for(const accent of ['','#888888','#ff00ff']){
+    const c=withMainColor(dark?p.dark:p.light,accent,dark)
+    const {labels,ink,activeLabels,activeInk}=speakerPalette(c,dark)
+    assert.equal(new Set(labels).size,12)
+    for(const bg of labels)assert.ok(contrast(ink,bg)>=4.5)
+    for(const bg of activeLabels)assert.ok(contrast(activeInk,bg)>=4.5)
+  }
+})

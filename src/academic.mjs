@@ -124,7 +124,12 @@ const said=[
   [/\bRefs?\.(?=\s*\[?\d)/gi,m=>/s\./i.test(m)?'References':'Reference'],[/\bNo\.(?=\s*\d)/g,'Number'],
   [/(\d)\s+%/g,'$1%'],
 ]
-export function speakable(text){
+export function speakable(text,settings={}){
+  if(settings.speakerLabels){
+    for(const [start,end] of speakerRanges(text).reverse()){
+      text=text.slice(0,start)+' '+text.slice(end)
+    }
+  }
   return said.reduce((t,[from,to])=>t.replace(from,to),uncited(text))
 }
 // Skip short, uppercase dialogue labels only at a sentence/line start or an explicit OCR tilde marker.
@@ -132,6 +137,34 @@ export function speakerRanges(text){
   const label=/(?:^|(?<=[.!?] +)|(?<=\n)|(?<=~))((?:(?:MR|MRS|MS|DR|PROF)\.\s+)?[A-Z][A-Z'-]{1,24}(?: +[A-Z][A-Z'-]{1,24}){0,2}):(?=\s|$)/g
   const nonSpeaker=/^(?:NOTE|NOTES|WARNING|CAUTION|IMPORTANT|ABSTRACT|SUMMARY|METHODS|RESULTS|CONCLUSION|CONCLUSIONS|EXAMPLE|REFERENCES|DOI|ISBN|URL|FIGURE|TABLE|TIME|DATE|ANSWER|QUESTION)$/;
   return Array.from(text.matchAll(label)).filter(m=>!nonSpeaker.test(m[1])).map(m=>[text[m.index-1]==='~'?m.index-1:m.index,m.index+m[0].length])
+}
+const speakerKey=(text,start,end)=>text.slice(start,end-1).replace(/^~/,'').replace(/\s+/g,' ')
+// Assign colors in document order, independent of scrolling and playback.
+export function speakerSlots(sentences){
+  const slots=new Map()
+  for(const text of sentences){
+    if(!text.includes(':'))continue
+    for(const [start,end] of speakerRanges(text)){
+      const key=speakerKey(text,start,end)
+      if(!slots.has(key))slots.set(key,slots.size)
+    }
+  }
+  return slots
+}
+// Group labels only after scoring so every typed character keeps its source offset.
+export function dialogueWords(text,words,slots=speakerSlots([text])){
+  const labels=speakerRanges(text)
+  if(!labels.length)return words
+  const result=[]
+  let i=0
+  for(const [start,end] of labels){
+    while(i<words.length&&words[i].start<start)result.push(words[i++])
+    while(i<words.length&&words[i].start<end)i++
+    const raw=speakerKey(text,start,end)
+    const name=raw.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase())
+    result.push({start,speaker:{name,slot:slots.get(raw)??0}})
+  }
+  return result.concat(words.slice(i))
 }
 export function spans(text,settings){
   const ranges=settings.hideCitations?citations(text).concat(raisedCitations(text).map(([a,b])=>widen(text,a,b-a))):[]

@@ -68,7 +68,28 @@ export function hueOf(color){
   if(!d)return 0
   return Math.round(60*(max===r?(g-b)/d+6:max===g?(b-r)/d+2:(r-g)/d+4))%360
 }
+// Space consecutive speakers apart around the theme accent, keeping labels muted.
+export const SPEAKER_COUNT=12
+export function speakerPalette(colors,dark){
+  const hue=hueOf(colors.accent)
+  const labels=Array.from({length:SPEAKER_COUNT},(_,i)=>{
+    const tone=fromHue((hue+i*150)%360)
+    return mix(mix(colors.page,colors.ink,.065),tone,dark ? .24 : .15)
+  })
+  const ink=readable(mix(colors.ink,colors.soft,.5),dark?'#ffffff':'#000000',labels)
+  const activeLabels=labels.map(bg=>mix(bg,colors.ink,.08))
+  const activeInk=readable(colors.ink,dark?'#ffffff':'#000000',activeLabels)
+  return {ink,labels,activeInk,activeLabels}
+}
 export function paletteVariables(id,color=''){
   const palette=paletteOf(id),light=withMainColor(palette.light,color,false),dark=withMainColor(palette.dark,color,true)
-  return Object.fromEntries(NAMES.map(n=>['--'+n,`light-dark(${light[n]},${dark[n]})`]))
+  const variables=Object.fromEntries(NAMES.map(n=>['--'+n,`light-dark(${light[n]},${dark[n]})`]))
+  const day=speakerPalette(light,false),night=speakerPalette(dark,true)
+  variables['--speaker-ink']=`light-dark(${day.ink},${night.ink})`
+  variables['--speaker-active-ink']=`light-dark(${day.activeInk},${night.activeInk})`
+  day.labels.forEach((label,i)=>{
+    variables['--speaker-'+i]=`light-dark(${label},${night.labels[i]})`
+    variables['--speaker-active-'+i]=`light-dark(${day.activeLabels[i]},${night.activeLabels[i]})`
+  })
+  return variables
 }

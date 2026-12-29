@@ -5,6 +5,7 @@ import { shallowRef, reactive, watch, toRefs, ref, computed, nextTick, onMounted
 import Workspace from './Workspace.vue'
 import {passageKey} from './learning.mjs'
 import {Sun,Moon} from 'lucide-vue-next'
+import SpeakerLabel from './SpeakerLabel.vue'
 import {useReadAloud} from './readAloud.mjs'
 import {useTheme} from './theme.mjs'
 import {RENAMED} from './palettes.mjs'
@@ -12,7 +13,7 @@ import ArticleList from './ArticleList.vue'
 import Report from './Report.vue'
 import {firstHearing,played,misheard,caughtWords} from './first-hearing.mjs'
 import {extractPattern} from './study.mjs'
-import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,plain} from './academic.mjs'
+import {spans,advance,simple,summary,aggregate,mark,newRun,citations,raisedCitations,visibleWords,speakable,dialogueWords,speakerSlots,plain} from './academic.mjs'
 import { Library, ChartColumn, Maximize2, Headphones, SpellCheck, GraduationCap, Layers, NotebookPen, BookOpen, Lightbulb, Volume2, Square, PencilLine, RotateCcw, ChevronRight, ChevronLeft, Keyboard, Settings2, BookA, X, EyeOff, Search, Check, CornerDownLeft, PanelLeft, PanelRight, ALargeSmall, Cloud, Play, Pause, AudioLines, Mic, Presentation, Star } from 'lucide-vue-next'
 import PracticeLayout from './PracticeLayout.vue'
 import WordNotebook from './WordNotebook.vue'
@@ -271,6 +272,9 @@ function refreshLive(){
 }
 // Hidden citations are skipped like auto-filled text, so the caret never stops inside one.
 const shownWords=text=>options.hideCitations?visibleWords(text,citations(text),raisedCitations(text)):visibleWords(text)
+const speakerMap=computed(()=>options.speakerLabels?speakerSlots(sentences.value):null)
+const displayWords=(text,list)=>speakerMap.value?dialogueWords(text,list,speakerMap.value):list
+const currentDisplay=computed(()=>displayWords(target.value,words.value))
 // Keep the passage layout in dictation, but replace each unfinished context word with a blank.
 const contextRanges=computed(()=>{
   const pending=new Map()
@@ -280,7 +284,7 @@ const contextRanges=computed(()=>{
       pending.set(id,spans(sentences.value[id]||'',options))
   return pending
 })
-function contextWords(id){return contextWordParts(shownWords(sentences.value[id]||''),contextRanges.value.has(id)?undefined:missesOf(id),contextRanges.value.get(id))}
+function contextWords(id){return displayWords(sentences.value[id]||'',contextWordParts(shownWords(sentences.value[id]||''),contextRanges.value.has(id)?undefined:missesOf(id),contextRanges.value.get(id)))}
 // The next two sentences are listened for as well, unless each sentence is heard first or said again.
 const spokenList=text=>{const filled=spans(text,options);return shownWords(text).map(w=>({...w,auto:!!w.raised||filledBy(filled,w)}))}
 const caught=ref({})  // how often each word of this sentence was heard; twice is enough
@@ -634,9 +638,9 @@ watch([typed,index,attempts,mask,concise,info],queueSave,{flush:'post'})
 // Natural voices take a few seconds per sentence. Prepare the current one and
 // the next half minute of speech while the reader types, so playback starts at once.
 watch(()=>options.voice,voice=>warmUp(voice),{immediate:true})
-watch([index,sentences,()=>options.voice,()=>options.articleSoundSpeed,()=>options.articleSound,reading],()=>{
+watch([index,sentences,()=>options.voice,()=>options.articleSoundSpeed,()=>options.articleSound,()=>options.speakerLabels,reading],()=>{
   // Read-aloud prepares its own sentences.
-  if(options.articleSound&&!reading.value)prepare([target.value,...nextSentences()].map(t=>t&&speakable(t)),options.voice,options.articleSoundSpeed,true)
+  if(options.articleSound&&!reading.value)prepare([target.value,...nextSentences()].map(t=>t&&speakable(t,options)).filter(Boolean),options.voice,options.articleSoundSpeed,true)
 })
 window.addEventListener('pagehide',()=>{savePracticeData();syncNote()})
 function practiceRows(items,label,descriptor={kind:'custom'},point,seed,{playAudio=true}={}){
@@ -1365,7 +1369,7 @@ function apply(){
 <PracticeLayout ref="layout" :concise="concise" :progress="progress" @exit="toggleConciseMode">
 <template #header>
 <header class="toolbar">
-  <div class="brand"><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Type Papers"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--fill)"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="#fff" fill="none"/><path stroke="#fff" stroke-opacity=".65" d="M17.5 12v6"/></svg><div class="where"><b :title="title">{{title}}</b><small v-if="target">{{sourceName}}</small></div></div>
+  <div class="brand" :title="title"><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Type Papers"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--fill)"/><path d="M6 10V7h10v3M11 7v10m-3 0h6" stroke="#fff" fill="none"/><path stroke="#fff" stroke-opacity=".65" d="M17.5 12v6"/></svg><div class="where"><h1>{{title}}</h1><small v-if="target">{{sourceName}}</small></div></div>
   <nav aria-label="Tools">
     <div class="tool-group" role="group" aria-label="Text">
       <button id="sources" title="Practice from sections and highlights (Alt + S)" @click="chooseSource()"><Layers/></button>
@@ -1406,29 +1410,31 @@ function apply(){
 </aside>
 <main @scroll="closeWordLookup();scrolled()" @wheel.passive="letGo" @pointerdown="letGo" @mousedown="keepListening" @click="drawer='';focus()" :class="pageLayout.class" :style="pageLayout.style">
   <div class="typing-article">
-    <h1>{{title}}</h1>
     <p v-if="message" role="status">{{message}}</p>
     <div v-else class="article-content" :class="{dictation:mask,'reading-mode':reading}">
       <input ref="input" class="mobile-input" id="input" aria-label="Type the current sentence"
         @beforeinput="e=>{if(e.inputType==='deleteContentBackward'){e.preventDefault();backspace()}}" autocomplete="off" spellcheck="false" autocapitalize="off"
         @input="type" @focus="focused=true" @blur="focused=false;last=0"/>
-      <article :class="{focused}">
+      <article :aria-label="title" :class="{focused}">
         <div class="section">
           <template v-for="item in paragraphs" :key="item.key">
-          <h3 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h3>
+          <h2 v-if="item.kind==='heading'" class="paper-heading" :class="'level'+Math.min(item.level,4)"><span v-if="item.number" class="num">{{item.number}}</span>{{item.text}}</h2>
           <div v-else class="para">
           <template v-for="id in item.ids" :key="id">
             <div v-if="id===index" class="line sentence" :data-id="id" @click="reading&&readFrom(index)" @contextmenu="contextMenu($event,index)" :class="{invalid:mistake,reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" id="target" :aria-label="mask?'Dictation':hidden?'Hidden sentence':target">
               <span class="ln" aria-hidden="true" :data-n="id+1"></span>
-              <span v-for="(word,i) in words" :key="i" class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
+              <template v-for="word in currentDisplay" :key="word.start">
+                <SpeakerLabel v-if="word.speaker" :speaker="word.speaker"/>
+                <span v-else class="word" :class="{current:word.current,raised:word.raised,autofill:filledIn(word)}">
                 <span class="word-wrap" :data-start="word.start" title="Look up word" @mouseenter="word.input.length<word.word.length&&hinted(word.start)" @click.stop="reading?readFrom(index):onArticleWordClick($event,word.word)">
                   <TypingWord :word="word" :is-typing="word.current" :ignore-case="ignoreCase" :dictation="dictationHidden(word)" :veil="hiddenIn(word)" :wrong="word.wrong" :misses="word.misses" :attempt="attempts"/>
                 </span>
                 <Space v-if="word.nextSpace" :is-wrong="!!word.spaceMiss" :is-wait="word.space"/>
-              </span>
+                </span>
+              </template>
               <TranslationText v-if="lineOf(id)" v-bind="lineOf(id)" :language="options.language" @allow="allow();focus()" @retry="retry();focus()"/>
             </div>
-            <div v-else v-memo="[id===index-1,contextDone(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,missesOf(id),lineOf(id),contextRanges.get(id)]" role="button" class="line context" :data-id="id" :aria-label="contextRanges.has(id)?'Hidden sentence '+(id+1):null" :class="{prior:id===index-1,typed:contextDone(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextRanges.has(id)?$event.preventDefault():contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><span v-for="w in contextWords(id)" :key="w.start" :data-start="w.start" :class="{raised:w.raised}"><span :class="{'masked-context-word':w.underline}" :aria-hidden="w.underline?true:null"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span><template v-for="(part,n) in w.gap" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span><TranslationText v-if="!contextRanges.has(id)&&lineOf(id)" v-bind="lineOf(id)" :language="options.language" @retry="retry();focus()"/></div>{{' '}}
+            <div v-else v-memo="[id===index-1,contextDone(id),sentences[id],readingAt===id,reading,spoken.has(id),options.hideCitations,speakerMap,missesOf(id),lineOf(id),contextRanges.get(id)]" role="button" class="line context" :data-id="id" :aria-label="contextRanges.has(id)?'Hidden sentence '+(id+1):null" :class="{prior:id===index-1,typed:contextDone(id),reading:readingAt===id,spoken:readingAt!==id&&spoken.has(id)}" :title="reading?'Read aloud from here':null" @click.stop="reading?readFrom(id):go(id)" @contextmenu="contextRanges.has(id)?$event.preventDefault():contextMenu($event,id)"><span class="ln" aria-hidden="true" :data-n="id+1"></span><template v-for="w in contextWords(id)" :key="w.start"><SpeakerLabel v-if="w.speaker" :speaker="w.speaker"/><span v-else :data-start="w.start" :class="{raised:w.raised}"><span :class="{'masked-context-word':w.underline}" :aria-hidden="w.underline?true:null"><template v-for="(part,n) in w.parts" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span><template v-for="(part,n) in w.gap" :key="n"><span v-if="part.missed" class="input-missed">{{part.text===' '?'\u00a0':part.text}}</span><template v-else>{{part.text}}</template></template></span></template><TranslationText v-if="!contextRanges.has(id)&&lineOf(id)" v-bind="lineOf(id)" :language="options.language" @retry="retry();focus()"/></div>{{' '}}
           </template>
           </div>
           </template>

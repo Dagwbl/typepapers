@@ -95,3 +95,29 @@ test('typing sounds honor the settings and can play after page restoration', () 
   assert.deepEqual(tones, [980,215])
   pagehide()
 })
+
+test('speaker labels stay silent in sentence and passage playback without shifting highlights', t => {
+  const queue=[], highlighted=[]
+  globalThis.window={addEventListener(){},speechSynthesis:{
+    getVoices:()=>[{voiceURI:'system',lang:'en-US',localService:true}],
+    addEventListener(){},cancel(){},speak:u=>queue.push(u)
+  }}
+  globalThis.SpeechSynthesisUtterance=class {constructor(text){this.text=text}}
+  const settings={voice:'system',articleSound:true,articleSoundSpeed:1,articleSoundVolume:100,speakerLabels:true}
+  const audio=usePlaySentenceAudio(settings)
+  t.after(audio.stop)
+  audio.playSentenceAudio({sentence:'MAN: Hello. ~MRS. WILLIAMS: Hi.'})
+  assert.equal(queue.shift().text,'Hello. Hi.')
+  audio.playSentenceAudio({sentence:'MAN:'})
+  let ends=0
+  const play=sentences=>audio.playPassage({sentences,from:1,onsentence:i=>highlighted.push(i),ended:()=>ends++})
+  play(['Earlier.','DOCTOR:', 'MAN: Hello.', 'WOMAN:', 'NOTE: Keep this.', 'MAN:'])
+  assert.deepEqual(queue.map(u=>u.text),['Hello.','NOTE: Keep this.'])
+  for(const u of queue){u.onstart();u.onend()}
+  assert.deepEqual(highlighted,[2,4])
+  play(['Earlier.','MAN:'])
+  assert.equal(ends,2)
+  settings.speakerLabels=false
+  audio.playSentenceAudio({sentence:'MAN: Hello.'})
+  assert.equal(queue.at(-1).text,'MAN: Hello.')
+})
