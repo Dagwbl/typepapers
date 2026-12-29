@@ -28,7 +28,7 @@ function set(id,key){
 }
 function capture(e,id){
   if(recording.value!==id)return
-  if(e.key==='Tab'){cancel();return}
+  if(e.key==='Tab'&&id!=='skip'&&id!=='previousWord'){cancel();return}
   e.preventDefault()
   e.stopPropagation()
   if(e.key==='Escape')return cancel()

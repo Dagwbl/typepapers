@@ -30,17 +30,34 @@ export function del(input, ranges=[]) {
   return input.slice(0,Math.max(0,(range?range[0]:input.length)-1))
 }
 
-// Skip the rest of the displayed word, including attached punctuation, and its following space.
-export function skipWord(sentence, input, ranges=[]) {
-  const remaining=sentence.slice(input.length)
-  let offset=input.length+remaining.match(/^\S*/)[0].length
-  while(offset<sentence.length){
-    const next=advance(ranges,offset)
-    if(next!==offset)offset=next
-    else if(/\s/.test(sentence[offset]))offset++
+// Ignore separators and automatic fills before choosing the word and after skipping it.
+function nextTypeable(sentence,at,ranges){
+  while(at<sentence.length){
+    const next=advance(ranges,at)
+    if(next>at)at=next
+    else if(/\s/.test(sentence[at]))at++
     else break
   }
-  return sentence.slice(0,offset)
+  return at
+}
+export function wordJump(sentence,at,ranges=[]){
+  const from=nextTypeable(sentence,at,ranges)
+  let end=from
+  while(end<sentence.length&&!/\s/.test(sentence[end]))end++
+  return {from,end,to:nextTypeable(sentence,end,ranges)}
+}
+export function skipWord(sentence,input,ranges=[]){
+  return sentence.slice(0,wordJump(sentence,input.length,ranges).to)
+}
+// Return to the nearest earlier editable word start, even across filled-in text.
+export function previousWord(sentence,at,ranges=[]){
+  let previous=advance(ranges,0)
+  for(const match of sentence.matchAll(/\S+/g)){
+    if(match.index>=at)break
+    const start=advance(ranges,match.index)
+    if(start<at&&start<match.index+match[0].length)previous=start
+  }
+  return previous
 }
 
 // Split a piece of a sentence that starts at offset start, putting the wrong keys (offset -> key typed)

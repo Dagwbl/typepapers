@@ -113,4 +113,35 @@ with sync_playwright() as p:
     assert all(not r['underlines'] for r in rows())
     assert not errors,errors
     print("Memory: only actually hidden words are underlined; normal mode stays unlined")
+    def current_start():
+        return int(page.locator("#target .current .word-wrap").get_attribute("data-start"))
+
+    for mode in ("type", "dictation", "memory"):
+        page.reload()
+        page.wait_for_function("typeof window.startPractice === 'function'")
+        configure(mask=mode=="dictation", veil=mode=="memory", skipSpace=True)
+        page.evaluate("async text=>window.startPractice(text,0,()=>{})", SOURCE)
+        page.locator("#input").focus()
+        page.keyboard.type("A")
+        page.keyboard.press("Tab")
+        assert current_start()==9  # pending space, skip "bright"
+        page.keyboard.press("Shift+Tab")
+        assert current_start()==2
+        page.keyboard.type("br ")
+        assert current_start()==2 and not page.locator("#target .input-missed").count()
+        page.keyboard.press("Tab")
+        assert current_start()==9
+        missed=page.locator("#target .input-missed").all_text_contents()
+        assert "".join(missed)==("" if mode=="type" else "ight")
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Shift+Tab")
+        assert current_start()==0
+        page.keyboard.type("A  ")
+        assert current_start()==2
+        if mode!="type":
+            configure(mask=mode=="dictation", veil=mode=="memory", spaceSkipsWord=True)
+            page.keyboard.press("Space")
+            assert current_start()==9
+    assert not errors,errors
+    print("Word navigation and optional Space skipping work across typing modes")
     browser.close()

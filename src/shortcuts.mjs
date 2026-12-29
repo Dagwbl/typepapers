@@ -20,7 +20,7 @@ export function formatKey(binding,isMac=mac){
   return binding.split('+').map(k=>names[k]||k).join(isMac?'':' + ')
 }
 export function bindingError(key,isMac=mac){
-  if(key==='Tab')return ''
+  if(key==='Tab'||key==='Shift+Tab')return ''
   if(!/^(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?([A-Z0-9]|Space|Enter|⬅|➡|⬆|⬇|F(?:[1-9]|1[0-2]))$/.test(key))
     return 'Use a letter, number, arrow, Return, Space or F1–F12 with a modifier.'
   if(!/^(Ctrl\+|Alt\+|(?:Shift\+)?Meta\+|F\d)/.test(key))
@@ -63,7 +63,8 @@ export const commands=[
   ['find','Find a sentence','Alt+J'],
   ['edit','Edit text','Alt+E'],
   ['help','Keyboard shortcuts','Alt+K'],
-  ['skip','Skip word in Type mode','Tab']
+  ['skip','Skip word','Tab'],
+  ['previousWord','Go back one word','Shift+Tab']
 ]
 
 export function defaultBindings(isMac=mac){
@@ -76,7 +77,7 @@ export function defaultBindings(isMac=mac){
 }
 export function shortcutError(id,key,bindings,isMac=mac){
   if(key==='')return ''
-  if(key==='Tab'&&id!=='skip')return 'Tab is reserved for navigation and skipping a word.'
+  if((key==='Tab'||key==='Shift+Tab')&&id!=='skip'&&id!=='previousWord')return 'Tab and Shift + Tab are reserved for word navigation.'
   const error=bindingError(key,isMac)
   if(error)return error
   const other=commands.find(([name])=>name!==id&&bindings[name]===key)

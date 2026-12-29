@@ -61,3 +61,11 @@ test('a finished word shows its own letters, an unfinished one the keys you pres
   assert.deepEqual(corrected(text,{1:'x',7:'y'},8),{1:'r',7:'y'})
   assert.deepEqual(corrected(text,{1:'x',7:'y'},12),{1:'r',7:'o'})
 })
+
+test('hidden skips score only unfinished characters, even at a boundary',()=>{
+  const sentence='The quick brown fox'
+  assert.deepEqual(giveUpWord(sentence,6,[]),{misses:{6:'i',7:'c',8:'k'},count:3,to:10})
+  assert.deepEqual(giveUpWord(sentence,9,[]),{misses:{10:'b',11:'r',12:'o',13:'w',14:'n'},count:5,to:16})
+  assert.deepEqual(giveUpWord('Use 28 days.',3,[[4,7],[11,12]]),{misses:{7:'d',8:'a',9:'y',10:'s'},count:4,to:12})
+  assert.equal(DEFAULTS.spaceSkipsWord,false)
+})

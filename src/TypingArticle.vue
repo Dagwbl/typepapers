@@ -33,7 +33,7 @@ import {cover,setCover,toggleCover,hiddenPart,isLong,giveUpWord,corrected} from 
 import TranslationNote from './TranslationNote.vue'
 import {getShortcutKey,commands} from './shortcuts.mjs'
 import {provideShortcuts} from './useShortcuts.js'
-import {onTyping, del, passWrong, filledBy, contextWordParts, filledBefore, skipWord} from './typing.mjs'
+import {onTyping, del, passWrong, filledBy, contextWordParts, filledBefore, skipWord, previousWord} from './typing.mjs'
 import {usePlaySentenceAudio,useKeySounds} from './speech.js'
 import {prepare,warmUp} from './natural.js'
 import {ear,earSetup,connectMicrophone,system,listensItself,startEar,stopEar,expectEar,forgetEar,muteEar,dictation,startDictation,stopDictation} from './ear.js'
@@ -865,18 +865,29 @@ function nextSentence(automatic=false){
   go(index.value+1,true,automatic)
 }
 function next(){nextSentence()}
-function backspace(){
+function rewindTo(offset){
   const wasDone=done.value
-  if(!mistake.value){
-    const remaining=del(typed.value,ranges.value)
-    typed.value=target.value.slice(0,advance(ranges.value,remaining.length))
-    misses.value=Object.fromEntries(Object.entries(misses.value).filter(([k])=>k<typed.value.length))
-    keepMisses()
-    if(typed.value.length===advance(ranges.value,0)){run.value.partial=false;if(!run.value.finished.includes(index.value))recorded=false}
+  typed.value=target.value.slice(0,advance(ranges.value,offset))
+  misses.value=Object.fromEntries(Object.entries(misses.value).filter(([k])=>k<typed.value.length))
+  keepMisses()
+  if(typed.value.length===advance(ranges.value,0)){
+    run.value.partial=false
+    if(!run.value.finished.includes(index.value))recorded=false
   }
   mistake.value=''
+  if(wasDone)save(index.value)
+}
+function backspace(){
+  if(mistake.value)mistake.value=''
+  else rewindTo(del(typed.value,ranges.value).length)
   if(options.typewriter)nextTick(followCaret)
-  if(wasDone) save(index.value)
+}
+function backOneWord(){
+  layout.value.hide()
+  closeWordLookup()
+  revealed.value=false
+  rewindTo(previousWord(target.value,typed.value.length,ranges.value))
+  nextTick(followCaret)
 }
 // The full stop typed out of habit after a sentence that filled it in and moved on.
 function endedWith(letter){
@@ -903,13 +914,26 @@ function closeKey(){
   else save(final.value?0:index.value+1)
   return true
 }
-function skipTypingWord(){
+function skipTypingWord(byHand=true){
   layout.value.hide()
   closeWordLookup()
   revealed.value=false
   mistake.value=''
-  typed.value=skipWord(target.value,typed.value,ranges.value)
-  if(!closeKey())nextTick(followCaret)
+  if(covered.value){
+    const word=giveUpWord(target.value,typed.value.length,ranges.value)
+    if(word.count){
+      const offsets=Object.keys(word.misses)
+      attempts.value+=word.count
+      sound(true)
+      wrong(+offsets[0],byHand&&!veil.value)
+      if(hearing)for(const i of offsets)misheard(hearing,target.value,+i,'')
+      misses.value={...misses.value,...word.misses}
+    }
+    typed.value=target.value.slice(0,word.to)
+  }else typed.value=skipWord(target.value,typed.value,ranges.value)
+  if(closeKey())return true
+  nextTick(followCaret)
+  return false
 }
 function type(e){
   if(e.isComposing) return
@@ -931,18 +955,11 @@ function type(e){
   for(const letter of plain(value).split('')){
     if(typed.value.length===advance(ranges.value,0) && (letter===' ' || endedWith(letter))) continue
     const at=typed.value.length,key=target.value[at]
-    // From memory, Space gives up a word, and letters beyond its end wait for the space. So a wrong word never shifts the rest.
-    if(covered.value&&letter===' '&&key!==' '){
-      if(ranges.value.some(([,b])=>b===at))continue  // after filled-in text, Space is a habit
-      const word=giveUpWord(target.value,at,ranges.value)
-      attempts.value+=word.count
-      sound(true)
-      wrong(at,byHand&&!veil.value)
-      if(hearing)for(const i of Object.keys(word.misses))misheard(hearing,target.value,+i,'')
-      mistake.value=''
-      misses.value={...misses.value,...word.misses}
-      typed.value=target.value.slice(0,word.to)
-      if(closeKey())return
+    // An extra space never consumes a letter. Preserve the old hidden-word
+    // shortcut only when requested, and ignore habitual spaces after auto-fill.
+    if(letter===' '&&key!==' '){
+      if(!covered.value||!options.spaceSkipsWord||ranges.value.some(([,b])=>b===at))continue
+      if(skipTypingWord(byHand))return
       continue
     }
     if(covered.value&&key===' '&&letter!==' '&&!options.skipSpace&&!options.stopOnError){
@@ -1313,7 +1330,8 @@ const actions={
   edit,
   help:()=>help.value.showModal(),
   escape:()=>{if(note.open)closeNote();else if(listenOptions.value?.close());else if(wordLookupState.visible)closeWordLookup();else if(drawer.value)drawer.value='';else if(readingPanel.value&&!concise.value)toggleReadingPanel(false);else if(reading.value)reader.end();else if(speaking.value)stop();else if(concise.value)toggleConciseMode();focus()},
-  skip:skipTypingWord
+  skip:skipTypingWord,
+  previousWord:backOneWord
 }
 // Behind the More button. The rest of the toolbar is for tools used while typing.
 const moreTools=computed(()=>[
@@ -1334,7 +1352,12 @@ function key(e){
   const chord=getShortcutKey(e)
   const id=chord==='Escape'?'escape':byKey.value.get(chord)
   if(id){
-    if(id==='skip'&&(!practice||saying.value||covered.value||reading.value||done.value))return
+    if(id==='skip'||id==='previousWord'){
+      if(!practice||saying.value||reading.value)return
+      if(id==='skip'&&done.value)return
+      // At the beginning, let Shift+Tab move focus out of the practice field.
+      if(id==='previousWord'&&typed.value.length===advance(ranges.value,0)&&e.key==='Tab'&&e.shiftKey)return
+    }
     if((id==='listen'&&mask.value&&!reading.value)||(id==='hint'&&!covered.value))return
     e.preventDefault()
     e.stopPropagation()
@@ -1493,7 +1516,7 @@ function apply(){
     <span v-else-if="audioError" class="error">{{audioError}}</span>
     <span v-else-if="voiceStatus">{{voiceStatus}}</span>
     <span v-else-if="mask"><Volume2/>Dictation{{keyLabel('hint')?' · '+keyLabel('hint')+' for a hint':''}}</span>
-    <span v-else-if="hidden"><EyeOff/>Forgot a word? Press Space</span>
+    <span v-else-if="hidden"><EyeOff/>Memory{{keyLabel('skip')?' · '+keyLabel('skip')+' to skip a word':''}}</span>
     <span v-else-if="!focused||!typed"><Keyboard/>{{focused?'Start typing the first word':'Click the passage to type'}}</span>
   </div>
   </div>

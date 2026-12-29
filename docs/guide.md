@@ -35,7 +35,8 @@ In the library, Type Papers uses the item's best supported PDF, EPUB, TXT, Markd
 - **Sentence notes** on the right (Alt + X) show the progress and time left in the section, the sentence's writing pattern, and its less common words with pronunciation and meaning from the offline dictionary. Click a word for its full entry, or the plus sign to add it to your word notebook. When the page is narrower, for example with Zotero's sidebar open, the outline and the notes take turns, and on a very narrow page they open over the text. The buttons in the bottom corners always switch them.
 - Practice the **whole paper**, one **detected section** (Alt + S), or your **PDF highlights**. Highlights can be filtered by color and can expand to the full sentence they sit in.
 - Move between sentences with **Alt + ←/→**, click a nearby sentence, or search by clicking the sentence counter. **Alt + R** retries a sentence and **Alt + J** jumps.
-- **Settings** has six pages: Typing, Filter, Speech, Words, Sync and backup, and About. On the Typing page you can ignore capital letters, accept missing spaces, or press Enter between sentences instead of advancing automatically.
+- While the passage has focus, **Tab** skips the unfinished word and its punctuation. If the caret is on a space, Tab skips the next word. **Shift + Tab** returns to the nearest earlier word start so you can retype from there. At the start of the sentence, Shift + Tab moves focus out of the passage. Both bindings can be changed in **Settings → Shortcuts**.
+- **Settings** has seven pages: Typing, Filter, Speech, Words, Shortcuts, Sync and backup, and About. On the Typing page you can ignore capital letters, accept missing spaces, or press Enter between sentences instead of advancing automatically.
 - **Filter** starts with one choice: Everything, Skip data, or Words only. An example sentence shows what is left to type. Below it you can adjust each kind of text, such as numbers, figure references, equations, links, punctuation and brackets. **Rules** take any word, phrase or symbol you never want to type, such as MPa, or a regular expression between slashes, such as `/\d+ days?/`, and show what matches in your paper. Turn on **Skip dialogue speaker labels** under **Filled in for you** to highlight and automatically fill uppercase dialogue roles and names (for example, MAN: or MRS. WILLIAMS:). Sentence playback and Read Aloud skip these labels. Speakers get colors in order of first appearance, following Zotero’s annotation toolbar from left to right (yellow, red, green, blue, purple, magenta, orange, gray). The colors repeat after eight speakers and stay consistent when you change themes. It is off by default because it uses a heuristic. Each rule has its own switch, and one for text in brackets, such as (by volume), is ready to turn on. You can also right-click a word in the paper and choose **Don’t type**.
 - **Citation markers** such as [12], [3, 5–7] or (Smith et al., 2020) are hidden by default and skipped while you type, so they do not break your concentration. A citation that is part of the sentence, as in "shown in [12]", stays. Turn **Hide citation markers** off in **Settings → Typing** to see them again. Speech never reads citation markers, whatever this setting.
 - **Color theme**: Zotero is the default and matches Zotero’s own window, light or dark. In the **Custom layout** panel (the Aa button) you can also choose [Flexoki](https://stephango.com/flexoki) (ink on warm paper), [Solarized](https://ethanschoonover.com/solarized/) (cream or deep teal), [Everforest](https://github.com/sainnhe/everforest) (soft green), [Nord](https://www.nordtheme.com) (cool blue-gray) or [Rosé Pine](https://rosepinetheme.com) (muted mauve).
@@ -57,7 +58,7 @@ Copying text you can see teaches little. Recalling it teaches more. Rest on the 
 
 A click on the button, or **Alt + D**, switches the way you chose last on and off.
 
-- Forgot a word? Press **Space** before you finish it. The word appears in red and you go on with the next one. Only want a hint? **Alt + H** shows the current word, and so does pointing at it.
+- Forgot a word? Press **Tab**. In Dictation and Memory the skipped part appears in red and counts as missed. In normal typing, skipping adds no errors. Space only advances at a space by default. To restore the old behavior, enable **Settings → Typing → Space skips unfinished hidden words**. Only want a hint? **Alt + H** shows the current word, and so does pointing at it.
 - When a word is finished you see it as the author wrote it, with the letters you missed in red. If your word is too long, the extra letters are left out until you press Space.
 - Words you forget here are not added to the word notebook, because forgetting is not misspelling.
 - With **Speak** on, the text hides once you have said the first word.
@@ -225,9 +226,10 @@ On macOS, ⌃ means Control, ⌘ Command, ⌥ Option, ⇧ Shift and ↩ Return. 
 | ⌃F | Alt + F | Focus mode |
 | ⌘↩ | Ctrl + Space | Replay sentence |
 | ⌃L | Alt + L | Read aloud from here |
-| Tab, in Type mode | Tab, in Type mode | Skip the current word, its attached punctuation, and the following space |
+| Tab | Tab | Skip a word in Type, Dictation or Memory |
+| Shift + Tab | Shift + Tab | Go back to retype a word |
 | ⌃D | Alt + D | Hide or show the text |
-| Space, in hidden text | Space, in hidden text | Show a word you forgot and go on |
+| Space | Space | Enter a space between words |
 | ⌥↩ | Alt + Enter | Speak instead of typing |
 | ⌃H | Alt + H | Reveal current word |
 | ⌃W | Alt + W | Look up word |

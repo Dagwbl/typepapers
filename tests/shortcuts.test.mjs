@@ -50,3 +50,14 @@ test('platform-specific remaps and disabled commands survive settings reload and
   assert.deepEqual(cleanShortcuts(null),{})
   assert.deepEqual(cleanShortcuts({mac:{focus:'Ctrl+K',help:'Ctrl+L',skip:42,unknown:'Ctrl+J'}}),{mac:{}})
 })
+
+test('word shortcuts can be changed independently and reserve Tab for navigation',()=>{
+  for(const mac of [true,false]){
+    const defaults=defaultBindings(mac)
+    assert.equal(defaults.skip,getShortcutKey({key:'Tab'}))
+    assert.equal(defaults.previousWord,getShortcutKey({key:'Tab',shiftKey:true}))
+    assert.ok(shortcutError('focus','Shift+Tab',{},mac))
+  }
+  const saved={mac:{skip:'Ctrl+Shift+J',previousWord:'Ctrl+Shift+K'},other:{skip:'',previousWord:''}}
+  assert.deepEqual(cleanShortcuts(saved),saved)
+})

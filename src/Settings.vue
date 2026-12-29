@@ -97,6 +97,7 @@ defineExpose({open})
           <SettingRow toggle title="Stop at a wrong key" hint="When off, the wrong key stays in red and you keep typing." v-model="options.stopOnError"/>
           <SettingRow toggle title="Ignore capital letters" v-model="options.ignoreCase"/>
           <SettingRow toggle title="Allow missing spaces" v-model="options.skipSpace"/>
+          <SettingRow toggle title="Space skips unfinished hidden words" hint="In Dictation and Memory, mark the rest of the word as missed and move on." v-model="options.spaceSkipsWord"/>
         </div>
         <h4>Sounds</h4>
         <div class="pref-group">

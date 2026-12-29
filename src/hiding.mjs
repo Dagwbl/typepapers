@@ -3,6 +3,7 @@
 //              them in mind (option veil, with their number in option wordsAhead)
 //   dictation  the text is never shown, only heard (option mask)
 import {advance} from './academic.mjs'
+import {wordJump} from './typing.mjs'
 // The numbers to choose from. The last one, REST, stands for the rest of the sentence.
 export const REST=0
 export const STEPS=[1,2,3,4,5,6,8,10,12,15,REST]
@@ -48,13 +49,12 @@ export function wordEnd(sentence,at){
   return end<0?sentence.length:end
 }
 
-// Space pressed before a hidden word is finished: "I don't remember this one".
-// The rest of the word counts as missed, and typing goes on at the next word.
+// Only the untyped part of a hidden word counts as missed, never its separator.
 export function giveUpWord(sentence,at,ranges){
-  const end=wordEnd(sentence,at),misses={}
+  const {from,end,to}=wordJump(sentence,at,ranges),misses={}
   let count=0
-  for(let i=at;i<end;i++)if(advance(ranges,i)===i){misses[i]=sentence[i];count++}
-  return {misses,count,to:advance(ranges,Math.min(sentence.length,end+1))}
+  for(let i=from;i<end;i++)if(advance(ranges,i)===i){misses[i]=sentence[i];count++}
+  return {misses,count,to}
 }
 
 // A hidden word shows its own letters once it is finished, with the missed ones still marked,

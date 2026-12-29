@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {onTyping,del,skipWord} from '../src/typing.mjs'
+import {onTyping,del,skipWord,previousWord} from '../src/typing.mjs'
 import {SYMBOLS,spans,skipEntries,skipPreview} from '../src/academic.mjs'
 import {READY_RULES} from '../src/settings.mjs'
 
@@ -34,7 +34,7 @@ test('strict mode requires the end punctuation',()=>{
 test('skipping a word consumes attached punctuation and leaves the next word to type',()=>{
   const text = 'Use “well-known,” terms.'
   assert.equal(skipWord(text,'Use “well'),'Use “well-known,” ')
-  assert.equal(skipWord(text,'Use'),'Use ')
+  assert.equal(skipWord(text,'Use'),'Use “well-known,” ')
   assert.equal(skipWord(text,'Use “well-known,” '),text)
 })
 
@@ -153,4 +153,27 @@ test('word blanks preserve spacing and normal context preserves wrong keys',asyn
   const completed=contextWordParts(words,{1:'x',3:'_'})
   assert.equal(completed.some(w=>w.underline),false)
   assert.deepEqual(completed[0].parts,[...pending[0].parts,...pending[0].gap])
+})
+
+test('word navigation handles a partial word, a pending space and the last word',()=>{
+  const text='The quick brown fox'
+  assert.equal(skipWord(text,'The qu'),'The quick ')
+  assert.equal(skipWord(text,'The quick'),'The quick brown ')
+  assert.equal(skipWord(text,'The quick brown '),text)
+  assert.equal(previousWord(text,text.length),16)
+  assert.equal(previousWord(text,16),10)
+  assert.equal(previousWord(text,12),10)
+  assert.equal(previousWord(text,9),4)
+  assert.equal(previousWord(text,0),0)
+})
+
+test('both directions ignore speaker labels, citations, extra spaces and automatic fills',()=>{
+  const text='MRS. WILLIAMS: Use  28 days [3] here.'
+  const ranges=spans(text,{speakerLabels:true,numbers:true,hideCitations:true})
+  const use=text.indexOf('Use'),days=text.indexOf('days'),here=text.indexOf('here')
+  assert.equal(skipWord(text,'',ranges),text.slice(0,days))
+  assert.equal(skipWord(text,text.slice(0,use+3),ranges),text.slice(0,here))
+  assert.equal(previousWord(text,here,ranges),days)
+  assert.equal(previousWord(text,days,ranges),use)
+  assert.equal(previousWord(text,use,ranges),use)
 })
