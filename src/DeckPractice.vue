@@ -87,7 +87,7 @@ async function hear(into){
   if(['on','starting'].includes(ear.state))return stopEar()
   into.value=''
   emit('stop')  // a voice still reading the word would be left out, and you with it
-  return startEar({text:text=>{into.value=text},expect:[answer.value]})
+  return startEar({engine:props.options.listenWith,text:text=>{into.value=text},expect:[answer.value]})
 }
 // Heard, answered or gone: the microphone is no longer needed.
 watch([saidOk,checked,card],()=>{if(trying.value||card.value?.step==='say')stopEar()})

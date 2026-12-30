@@ -1103,10 +1103,12 @@ const own=computed(()=>listensItself(options))
 const resting=computed(()=>own.value?['off','failed'].includes(ear.state):dictation.state==='ended')  // Speak is open but nothing listens
 watch(own,()=>{if(saying.value)toggleSpeak()})
 async function listenBy(engine){
-  toggleSpeak()
+  if(engine===options.listenWith)return
+  const wasSpeaking=saying.value
+  if(wasSpeaking)toggleSpeak()
   options.listenWith=engine
   await nextTick()
-  toggleSpeak()
+  if(wasSpeaking)toggleSpeak()
 }
 let lastHeard=0
 let before=''  // what was in the field when the plugin began to listen
@@ -1115,7 +1117,7 @@ async function dictate(){
   if(own.value){
     before=transcript.value
     stopAudio()
-    return startEar({text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
+    return startEar({engine:options.listenWith,text:text=>hearText([before,text].filter(Boolean).join(' '),true),expect:nearby.value})
   }
   await nextTick()
   if(!pendingPrompt&&saying.value&&!speaking.value)await startDictation(bridge.value)
@@ -1548,7 +1550,7 @@ function apply(){
 <VoiceInvite ref="invite" :options="options" :speaking="speaking" :system-spoke="systemSpoke" :concise="concise" @stop="stop()" @focus="focus" @settings="settings.open('speech')"/>
 </div>
 <div v-if="saying&&target" v-show="!reading" class="speak-bar" :class="{ready}" @mousedown="keepListening">
-  <ListenOptions v-if="system" ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
+  <ListenOptions ref="listenOptions" :engine="options.listenWith" @choose="listenBy"/>
   <label class="speak-repeat" title="Hear each sentence, then say it. When off, nothing is read aloud.">Repeat<input type="checkbox" class="switch" role="switch" v-model="options.repeatAfter"></label>
   <EarSetup v-if="earSetup" :bridge="bridge" @system="listenBy('system')"/>
   <div v-show="!earSetup" class="speak-field">

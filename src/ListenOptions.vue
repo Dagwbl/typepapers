@@ -3,7 +3,7 @@
 import {ref,onMounted,onUnmounted} from 'vue'
 import {Settings} from 'lucide-vue-next'
 import SegmentedControl from './SegmentedControl.vue'
-import {ENGINES,listenHint} from './settings.mjs'
+import {engines,listenHint} from './settings.mjs'
 import {system} from './ear.js'
 defineProps({engine:String})
 const emit=defineEmits(['choose'])
@@ -19,7 +19,7 @@ onUnmounted(()=>document.removeEventListener('pointerdown',outside))
   <button id="listen-options" type="button" :class="{selected:opened}" aria-haspopup="dialog" :aria-expanded="opened" :title="opened?null:'Choose what listens'" aria-label="Choose what listens" @click="opened=!opened"><Settings/></button>
   <div v-if="opened" class="card" role="dialog" aria-label="Listen with">
     <div class="card-head"><b>Listen with</b></div>
-    <SegmentedControl label="Listen with" :choices="ENGINES" :model-value="engine" @update:model-value="value=>emit('choose',value)"/>
+    <SegmentedControl label="Listen with" :choices="engines(system)" :model-value="!system&&engine==='system'?'own':engine" @update:model-value="value=>emit('choose',value)"/>
     <p>{{listenHint(engine,system)}}</p>
   </div>
 </div>

@@ -11,7 +11,7 @@ const access=computed(()=>ear.state==='failed'&&props.bridge?.microphone?.access
 <template>
 <div class="ear-setup" role="status">
   <template v-if="ear.state==='offer'">
-    <span>To hear you, Type Papers needs a speech model: one download of about 65 MB. After that it works offline and your voice stays on this computer.</span>
+    <span>Download <b>{{ear.model.name}}</b> once ({{ear.model.download}}). It works offline and your voice stays on this computer.</span>
     <button type="button" class="primary" id="ear-download" @click="downloadEar"><Download/>Download</button>
   </template>
   <template v-else-if="ear.state==='failed'">
@@ -24,7 +24,7 @@ const access=computed(()=>ear.state==='failed'&&props.bridge?.microphone?.access
     </template>
   </template>
   <template v-else>
-    <span>Downloading the speech model. Listening starts when it is ready.</span>
+    <span>Preparing {{ear.model.name}}. Listening starts when it is ready.</span>
     <div class="voice-progress"><div role="progressbar" aria-label="Download" :aria-valuenow="ear.percent" aria-valuemax="100"><i :style="{width:ear.percent+'%'}"></i></div><small>{{ear.percent}}%</small></div>
   </template>
 </div>

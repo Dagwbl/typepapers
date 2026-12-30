@@ -5,7 +5,7 @@ import ShortcutSettings from './ShortcutSettings.vue'
 import SettingRow from './SettingRow.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import {skipEntries,skipPreview,entryKind} from './academic.mjs'
-import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,typingSounds,resetSettings,sampleParts,ENGINES,listenHint} from './settings.mjs'
+import {FILLS,TYPING_LEVELS,typingLevel,addRules,switchRule,removeRule,autoRead,typingSounds,resetSettings,sampleParts,engines,listenHint} from './settings.mjs'
 import {HIGHLIGHT_COLORS} from './notebook.mjs'
 import {LINKS,PAY_CODES} from './about.mjs'
 import {NATURAL_VOICES,NATURAL_PREFIX,naturalDownloading} from './natural.js'
@@ -175,12 +175,10 @@ defineExpose({open})
           <SettingRow v-if="options.repeats>1" title="Pause between readings"><input type="range" aria-label="Pause between readings" min="0" max="5" step=".25" v-model.number="options.delay"><output>{{options.delay}} s</output></SettingRow>
           <SettingRow toggle title="Pronounce words when I open them" hint="In a paper, the word notebook and the Zotero sidebar." v-model="options.wordSound"/>
         </div>
-        <template v-if="system">
-          <h4>When you speak</h4>
-          <div class="pref-group">
-            <SettingRow title="Listen with" :hint="listenHint(options.listenWith,system)"><SegmentedControl label="Listen with" v-model="options.listenWith" :choices="ENGINES"/></SettingRow>
-          </div>
-        </template>
+        <h4>When you speak</h4>
+        <div class="pref-group">
+          <SettingRow title="Listen with" :hint="listenHint(options.listenWith,system)"><SegmentedControl label="Listen with" :model-value="!system&&options.listenWith==='system'?'own':options.listenWith" :choices="engines(system)" @update:model-value="value=>options.listenWith=value"/></SettingRow>
+        </div>
       </template>
 
       <template v-else-if="page==='words'">

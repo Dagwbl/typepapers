@@ -203,7 +203,7 @@ async function hear(){
   if(!own.value)return startDictation(props.bridge)
   emit('stop')
   // Rebuilding helps the recognizer with the paper's terms. Your own sentence is written down as it is heard.
-  await startEar({text:take,expect:at.value===2?[plain(game.value.text)]:[]})
+  await startEar({engine:props.options.listenWith,text:take,expect:at.value===2?[plain(game.value.text)]:[]})
 }
 function pressMic(){
   if(speaking.value&&(own.value?['on','starting'].includes(ear.state):dictation.state!=='ended')){speaking.value=false;stopEar();return settle()}
