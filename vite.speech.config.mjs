@@ -12,7 +12,7 @@ export default {
   ]},
   base: './',
   build: {outDir: here('addon/content/speech'), emptyOutDir: true, copyPublicDir: false,
-    lib: {entry: {voice: here('src/kokoro-worker.js'), listener: here('src/listen-worker.js'), grammar: here('src/grammar-worker.js')},
+    lib: {entry: {voice: here('src/kokoro-worker.js'), listener: here('src/listen-worker.js'), 'tiny-listener': here('src/tiny-listen-worker.js'), grammar: here('src/grammar-worker.js')},
       formats: ['es'], fileName: (_, name) => name + '.js'},
     rollupOptions: {output: {chunkFileNames: 'shared.js'}}},
   // Vite keeps the spaces in ES libraries, so take them out at the very end.

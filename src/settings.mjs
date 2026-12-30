@@ -3,6 +3,7 @@
 import {spans,citations,skipEntries,SYMBOLS} from './academic.mjs'
 import {cleanShortcuts} from './shortcuts.mjs'
 import {wordsFor} from './hiding.mjs'
+import {listener, LISTENERS} from './listener-models.js'
 
 // Rules that come with Type Papers. They can be switched off but not removed.
 // Text in brackets leaves brackets attached to a word, as in Al(OH)3.
@@ -24,6 +25,9 @@ export function loadSettings(options,values){
     else if(key==='rules'){
       const saved=(Array.isArray(value)?value:[]).filter(r=>r?.text&&typeof r.text==='string').map(({text,on})=>({text,on:on===true}))
       options.rules=[...READY_RULES.map(r=>({...r,on:saved.find(s=>s.text===r.text)?.on??r.on})),...saved.filter(r=>!readyRule(r.text))]
+    }
+    else if(key==='listenWith'){
+      if(value==='system'||Object.hasOwn(LISTENERS,value))options.listenWith=value
     }
     else if(typeof value===typeof options[key])options[key]=value
   }
@@ -50,9 +54,9 @@ export function resetSettings(options){
 }
 
 // What listens when you speak: the plugin's own model or the dictation of the computer.
-export const ENGINES=[['own','AI model'],['system','System']]
+export const engines = system => [...Object.entries(LISTENERS).map(([id,model])=>[id,model.name]),...(system?[['system','System']]:[])]
 export function listenHint(engine,system){
-  if(engine!=='system')return 'No extra window. Downloads about 65 MB once, then works offline. Your voice stays on this computer.'+(system==='mac'?' Your Mac asks once to allow the microphone.':'')
+  if(engine!=='system'||!system)return (engine==='tinyasr'?'Experimental English recognition. ':'English recognition. ')+'Downloads '+listener(engine).download+' the first time you use it. Works offline after that.'
   return system==='mac'?"Uses your Mac's dictation, which shows its own microphone. No download. Apple's privacy terms apply."
     :'Uses Windows voice typing, which shows its own window and sends your voice to Microsoft. No download, and light on slow computers.'
 }

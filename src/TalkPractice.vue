@@ -81,7 +81,7 @@ function leave(){clearInterval(clock);stopEar();if(stage.value!=='done')reset()}
 async function start(){
   reset();stage.value='waiting';emit('stop')
   await nextTick();main.value?.focus()
-  if(own.value)return startEar({text:t=>{before.value=said.value;said.value=t},pauses:p=>{pauses.value=[...p]},expect:list.value.map(p=>plain(p.text))})
+  if(own.value)return startEar({engine:props.options.listenWith,text:t=>{before.value=said.value;said.value=t},pauses:p=>{pauses.value=[...p]},expect:list.value.map(p=>plain(p.text))})
   field.value?.focus()
   await startDictation(props.bridge)
   run()

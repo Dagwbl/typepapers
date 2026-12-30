@@ -66,7 +66,10 @@ Listening in Speak, added 2026-12-22. content/speech/ shares Transformers.js 3.8
 and uses the ONNX Runtime above. Two models download on first use and are not included:
 Moonshine base by Useful Sensors (MIT), https://huggingface.co/onnx-community/moonshine-base-ONNX
 and Silero VAD by the Silero Team (MIT), https://huggingface.co/onnx-community/silero-vad
-See src/listen-worker.js and src/ear.js.
+See src/listen-worker.js and src/ear.js. The optional TinyASR English engine downloads
+its WebAssembly, model pack, and Silero VAD at first use from a pinned revision of
+https://github.com/dkaraush/tinyasr (Apache-2.0; Silero VAD is MIT). They are not included.
+See src/tiny-listen-worker.js.
 
 Grammar check, added 2026-12-23. content/speech/grammar.js uses Transformers.js and the ONNX
 Runtime above. Its model downloads when the reader asks for it and is not included:

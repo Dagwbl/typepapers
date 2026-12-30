@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {DEFAULTS,SAMPLE,FILLS,TYPING_LEVELS,typingLevel,READY_RULES,addRules,switchRule,removeRule,loadSettings,autoRead,typingSounds,resetSettings,sampleParts,readingLayout,READING_PRESETS,applyPreset,readingPreset,sidePanels} from '../src/settings.mjs'
+import {DEFAULTS,SAMPLE,FILLS,TYPING_LEVELS,typingLevel,READY_RULES,addRules,switchRule,removeRule,loadSettings,autoRead,typingSounds,resetSettings,sampleParts,readingLayout,READING_PRESETS,applyPreset,readingPreset,sidePanels,engines,listenHint} from '../src/settings.mjs'
 import {SYMBOLS} from '../src/academic.mjs'
 
 test('one automatic reading choice maps to the two stored switches',()=>{
@@ -64,6 +64,20 @@ test('saved settings load safely, and the old Punctuation choice becomes every s
   assert.deepEqual(load({rules:[{text:'%',on:true},3,null,{text:''}]}).rules,[...READY_RULES,{text:'%',on:true}])
   assert.ok(SYMBOLS.every(key=>load({ignoreSymbol:true})[key]))
   assert.ok(SYMBOLS.every(key=>!load({ignoreSymbol:false})[key]))
+})
+
+test('offline recognition choices persist without changing older speech settings',()=>{
+  for(const listenWith of ['own','tinyasr','system']){
+    const o={...DEFAULTS}
+    loadSettings(o,JSON.parse(JSON.stringify({listenWith})))
+    assert.equal(o.listenWith,listenWith)
+  }
+  const o={...DEFAULTS}
+  loadSettings(o,{listenWith:'unknown'})
+  assert.equal(o.listenWith,DEFAULTS.listenWith)
+  assert.deepEqual(engines('').map(([id])=>id),['own','tinyasr'])
+  assert.deepEqual(engines('mac').map(([id])=>id),['own','tinyasr','system'])
+  assert.match(listenHint('tinyasr','mac'),/experimental.*works offline/i)
 })
 
 test('typing levels set every fill, and the default is Skip data',()=>{

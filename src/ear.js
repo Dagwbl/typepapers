@@ -1,6 +1,6 @@
 import {reactive, computed} from 'vue'
 import {answerCache, stored} from './model-files.js'
-import {MODEL_FILES} from './listener-models.js'
+import {listener, LISTENERS} from './listener-models.js'
 
 // Listens with the plugin's own recognizer, so no window of the system's dictation appears.
 // On Windows and Mac the reader can choose the system's dictation instead (Settings, Speech).
@@ -10,16 +10,18 @@ export const listensItself = options => system ? options?.listenWith !== 'system
 // state: off, offer (needs its one-time download), downloading, starting, on, finishing or failed.
 // asking: macOS is asking whether the microphone may be used.
 // blocked: the computer refused the microphone, which only its own settings can change.
-export const ear = reactive({state: 'off', percent: 0, level: 0, error: '', blocked: false, asking: false})
+export const ear = reactive({state: 'off', model: LISTENERS.own, percent: 0, level: 0, error: '', blocked: false, asking: false})
 export const earSetup = computed(() => ['offer', 'downloading'].includes(ear.state) || ear.state === 'failed' && ear.blocked)
 const NAP = 3 * 60000  // the microphone is not left on when nobody speaks
 
-let worker, loaded = false, asked = false, wish = null, mic = null, round = 0, muted = false, unmute, heardAt = 0, ended = null
+let worker, loaded = false, wish = null, mic = null, round = 0, muted = false, unmute, heardAt = 0, ended = null
+addEventListener('pagehide', () => { close(); worker?.terminate() }, {once: true})
 function connect() {
   if (worker) return
-  worker = new Worker(new URL('speech/listener.js', document.baseURI), {type: 'module'})
-  worker.onmessage = ({data}) => {
-    if (data.type === 'cache') answerCache(worker, data)
+  const active = worker = new Worker(new URL('speech/' + ear.model.worker, document.baseURI), {type: 'module'})
+  active.onmessage = ({data}) => {
+    if (active !== worker) return
+    if (data.type === 'cache') answerCache(active, data)
     else if (data.type === 'progress') ear.percent = data.percent
     else if (data.type === 'ready') {
       loaded = true
@@ -29,15 +31,17 @@ function connect() {
     else if (data.type === 'ended' && data.round === round) ended?.()
     else if (data.type === 'text' && data.round === round && wish) { heardAt = Date.now(); wish.text(data.text) }
   }
-  worker.onerror = event => { event.preventDefault?.(); fail('The speech model could not start.', event.message) }
-  addEventListener('pagehide', () => { close(); worker?.terminate() }, {once: true})
+  active.onerror = event => {
+    event.preventDefault?.()
+    if (active === worker) fail('The speech model could not start.', event.message)
+  }
 }
 function fail(error, detail) {
   console.warn('Type Papers listening', error, detail)
   close()
   worker?.terminate()
   worker = null
-  loaded = asked = false
+  loaded = false
   ear.error = error
   ear.blocked = false
   ear.state = 'failed'
@@ -87,8 +91,6 @@ async function open() {
   const mine = ++round
   ear.state = 'starting'
   ear.asking = false
-  connect()
-  worker.postMessage({type: 'load'})
   let opened
   // A sound system that does not answer would leave the page waiting.
   const slow = setTimeout(() => { if (mine === round && ear.state === 'starting') { round++; ear.error = 'The microphone did not answer.'; ear.blocked = false; ear.state = 'failed' } }, 15000)
@@ -136,12 +138,23 @@ function hear(sound) {
 // text(all) receives everything heard since the start, or since forgetEar. It may still change.
 // expect: the sentences you may be saying, which help with technical terms.
 // pauses(list) receives the seconds of every pause of two seconds or more, up to now.
-export async function startEar({text, expect = [], pauses}) {
-  const mine = wish = {text, expect, pauses}
+export async function startEar({engine, text, expect = [], pauses}) {
+  const model = listener(engine), mine = wish = {text, expect, pauses}
+  if (ear.model.worker !== model.worker) {
+    close()
+    worker?.terminate()
+    worker = null
+    loaded = false
+    ear.model = model
+    ear.state = 'off'
+  }
   if (ear.state === 'downloading') return
-  if (mic) close()
-  if (!loaded && !asked && !await stored(MODEL_FILES)) { if (wish === mine) ear.state = 'offer'; return }
-  if (wish === mine) await open()
+  close()
+  if (loaded) return open()
+  const available = await stored(model.files)
+  if (wish !== mine) return
+  if (available) downloadEar()
+  else ear.state = 'offer'
 }
 export function stopEar() {
   stopDictation()
@@ -167,11 +180,12 @@ export async function finishEar() {
   stopEar()
 }
 export function downloadEar() {
-  asked = true
   ear.percent = 0
   ear.state = 'downloading'
-  connect()
-  worker.postMessage({type: 'load'})
+  try {
+    connect()
+    worker.postMessage({type: 'load'})
+  } catch (error) { fail('The speech model could not start.', error) }
 }
 
 // The computer's own dictation writes into the field with the focus.
